@@ -1080,17 +1080,60 @@ export default function AgendaBoard({
   
   const maxDuration = Math.max(...dayDurations.map(d => d.totalMinutes));
 
+  // Premium view filtering
+  const [summitView, setSummitView] = useState<'full' | 'core'>('full');
+  const filteredDays = summitView === 'core' 
+    ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
+    : dayDurations;
+
   return (
-    <div className="bg-white h-full flex flex-col">
-      {/* Google Calendar Header */}
-      <div className="border-b border-gray-200 bg-white px-6 py-4 flex-shrink-0">
+    <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
+      {/* Premium Executive Header */}
+      <div className="border-b border-slate-200/60 bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0 shadow-sm">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <h1 className="text-xl font-medium text-gray-900">Tangoo Sync Summit 2025</h1>
+          <div className="flex items-center space-x-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-xl flex items-center justify-center shadow-lg">
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
+                <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
+              </div>
+            </div>
+            
+            {/* Premium View Selector */}
+            <div className="flex items-center space-x-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                <button
+                  onClick={() => setSummitView('full')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                    summitView === 'full' 
+                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white shadow-md' 
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  Full Summit (5 Days)
+                </button>
+                <button
+                  onClick={() => setSummitView('core')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                    summitView === 'core' 
+                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white shadow-md' 
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  Core Summit (3 Days)
+                </button>
+              </div>
+            </div>
+            
             {showProposalButtons && proposals && onProposalChange && (
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
+                  <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl transition-all duration-200">
                     <MessageSquare className="w-4 h-4 mr-2" />
                     Propose Overall Change
                   </Button>
@@ -1120,39 +1163,49 @@ export default function AgendaBoard({
               </Dialog>
             )}
           </div>
-          <div className="text-sm text-gray-500">
-            Week View • {dayDurations.length} Days
+          <div className="text-sm text-slate-500 font-medium">
+            {summitView === 'full' ? 'Complete' : 'Core'} View • {filteredDays.length} Days
           </div>
         </div>
       </div>
       
-      {/* Google Calendar Week View Grid */}
-      <div className="flex-1 overflow-auto">
-        <div className="grid grid-cols-6 min-h-full">
-          {/* Time Column */}
-          <div className="border-r border-gray-200 bg-gray-50">
-            <div className="h-12 border-b border-gray-200"></div>
+      {/* Premium Executive Calendar Grid */}
+      <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} min-h-full shadow-inner`}>
+          {/* Elegant Time Column */}
+          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+            <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
+            </div>
             {Array.from({ length: 12 }, (_, i) => {
               const hour = 8 + i;
               const timeStr = hour <= 12 ? `${hour}:00 AM` : `${hour - 12}:00 PM`;
               return (
-                <div key={hour} className="h-16 border-b border-gray-100 text-xs text-gray-500 p-2">
+                <div key={hour} className="h-20 border-b border-slate-100/60 text-xs text-slate-600 p-3 flex items-start font-medium">
                   {timeStr}
                 </div>
               );
             })}
           </div>
           
-          {/* Day Columns */}
-          {dayDurations.map((dayInfo) => (
-            <div key={dayInfo.dayId} className="border-r border-gray-200 relative">
-              {/* Day Header */}
-              <div className="h-12 border-b border-gray-200 bg-white px-3 py-2 flex items-center justify-between">
-                <div className="font-medium text-gray-900">{dayInfo.title}</div>
+          {/* Premium Day Columns */}
+          {filteredDays.map((dayInfo) => (
+            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30">
+              {/* Premium Day Header */}
+              <div className="h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                    </div>
+                  </div>
+                </div>
                 {showProposalButtons && proposals && onProposalChange && (
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="text-blue-600 hover:bg-blue-50">
+                      <Button variant="ghost" size="sm" className="text-blue-600 hover:bg-blue-50/80 backdrop-blur-sm">
                         <MessageSquare className="w-3 h-3" />
                       </Button>
                     </DialogTrigger>
@@ -1176,12 +1229,12 @@ export default function AgendaBoard({
                 )}
               </div>
               
-              {/* Time Grid */}
+              {/* Refined Time Grid */}
               {Array.from({ length: 12 }, (_, i) => (
-                <div key={i} className="h-16 border-b border-gray-100"></div>
+                <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
-              {/* Session Blocks */}
+              {/* Premium Session Blocks */}
               {dayInfo.items?.map((item: any, index: number) => {
                 // Calculate position based on time
                 let sessionStartTime = timeToMinutes(dayInfo.startTime);
@@ -1191,81 +1244,113 @@ export default function AgendaBoard({
                 
                 const dayStartMinutes = 8 * 60; // 8:00 AM
                 const minutesFromStart = sessionStartTime - dayStartMinutes;
-                const topPosition = (minutesFromStart / 60) * 64; // 64px per hour
-                const height = (item.duration / 60) * 64; // Height based on duration
+                const topPosition = (minutesFromStart / 60) * 80; // 80px per hour (increased from 64)
+                const height = (item.duration / 60) * 80; // Height based on duration
                 
                 const startTimeStr = minutesToTime(sessionStartTime);
                 
                 return (
                   <div
                     key={index}
-                    className={`absolute left-1 right-1 rounded group cursor-pointer transition-all ${getItemClass(item.title)} border border-white/20 hover:shadow-lg hover:z-20`}
+                    className={`absolute left-2 right-2 rounded-xl group cursor-pointer transition-all duration-300 ${getItemClass(item.title)} border border-white/30 hover:shadow-2xl hover:z-20 hover:-translate-y-0.5 backdrop-blur-sm`}
                     style={{
-                      top: `${48 + topPosition}px`, // 48px offset for header
-                      height: `${Math.max(height, 24)}px`,
-                      zIndex: 10
+                      top: `${64 + topPosition}px`, // 64px offset for header
+                      height: `${Math.max(height, 32)}px`,
+                      zIndex: 10,
+                      background: `linear-gradient(135deg, ${getItemClass(item.title).includes('bg-blue') ? '#3B82F6' : 
+                        getItemClass(item.title).includes('bg-emerald') ? '#10B981' :
+                        getItemClass(item.title).includes('bg-amber') ? '#F59E0B' :
+                        getItemClass(item.title).includes('bg-purple') ? '#8B5CF6' :
+                        '#6366F1'} 0%, ${getItemClass(item.title).includes('bg-blue') ? '#1E40AF' : 
+                        getItemClass(item.title).includes('bg-emerald') ? '#047857' :
+                        getItemClass(item.title).includes('bg-amber') ? '#D97706' :
+                        getItemClass(item.title).includes('bg-purple') ? '#7C3AED' :
+                        '#4F46E5'} 100%)`
                     }}
                   >
-                    {/* Event Content */}
-                    <div className="p-2 h-full overflow-hidden">
-                      <div className="text-xs font-semibold text-white truncate">
-                        {item.title}
+                    {/* Premium Event Content */}
+                    <div className="p-3 h-full overflow-hidden flex flex-col justify-between">
+                      <div>
+                        <div className="text-xs font-bold text-white truncate leading-tight">
+                          {item.title}
+                        </div>
+                        <div className="text-xs text-white/90 truncate mt-1 font-medium">
+                          {startTimeStr}
+                        </div>
                       </div>
-                      <div className="text-xs text-white/80 truncate">
-                        {startTimeStr}
+                      <div className="text-xs text-white/80 font-medium">
+                        {item.duration}min
                       </div>
                     </div>
                     
-                    {/* Google Calendar-Style Hover Popover */}
-                    <div className="absolute left-full top-0 ml-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 opacity-0 group-hover:opacity-100 transition-all duration-200 z-30 pointer-events-none">
-                      <div className="p-4 space-y-3">
-                        {/* Header */}
-                        <div className="border-b border-gray-100 pb-3">
-                          <h3 className="font-semibold text-gray-900 text-sm leading-tight">
+                    {/* Premium Hover Popover with Delightful Animation */}
+                    <div className="absolute left-full top-0 ml-4 w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 opacity-0 group-hover:opacity-100 transition-all duration-300 z-30 pointer-events-none transform scale-95 group-hover:scale-100 group-hover:-translate-y-2">
+                      <div className="p-6 space-y-5">
+                        {/* Elegant Header */}
+                        <div className="border-b border-slate-100 pb-4">
+                          <h3 className="font-bold text-slate-900 text-lg leading-tight mb-3">
                             {item.title}
                           </h3>
-                          <div className="flex items-center space-x-4 mt-2 text-xs text-gray-600">
-                            <span className="flex items-center">
-                              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                              {startTimeStr} - {minutesToTime(sessionStartTime + item.duration)}
-                            </span>
-                            <span>•</span>
-                            <span>{item.duration} min</span>
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            {/* Left Column - Temporal Information */}
+                            <div className="space-y-3">
+                              <div className="flex items-center space-x-2 text-slate-600">
+                                <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
+                                  <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
+                                </div>
+                                <span className="font-medium">{startTimeStr} - {minutesToTime(sessionStartTime + item.duration)}</span>
+                              </div>
+                              <div className="flex items-center space-x-2 text-slate-600">
+                                <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
+                                  <svg className="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                  </svg>
+                                </div>
+                                <span className="font-medium">{item.duration} minutes</span>
+                              </div>
+                            </div>
+                            
+                            {/* Right Column - Content Information */}
+                            <div className="space-y-3">
+                              {item.facilitator && (
+                                <div className="flex items-center space-x-2 text-slate-600">
+                                  <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
+                                    <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                  </div>
+                                  <span className="font-medium truncate">{item.facilitator}</span>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                         
-                        {/* Content */}
-                        <div className="space-y-2">
-                          {item.facilitator && (
-                            <div>
-                              <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Facilitator</div>
-                              <div className="text-sm text-gray-900">{item.facilitator}</div>
-                            </div>
-                          )}
-                          
+                        {/* Content Sections */}
+                        <div className="space-y-4">
                           {item.objectives && (
-                            <div>
-                              <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Objectives</div>
-                              <div className="text-sm text-gray-700 leading-relaxed">{item.objectives}</div>
+                            <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
+                              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
+                              <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
                             </div>
                           )}
                           
                           {item.description && (
-                            <div>
-                              <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Description</div>
-                              <div className="text-sm text-gray-700 leading-relaxed">{item.description}</div>
+                            <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
+                              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
+                              <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
                             </div>
                           )}
                         </div>
                         
-                        {/* Propose Note Button */}
+                        {/* Premium Action Footer */}
                         {showProposalButtons && (
-                          <div className="pt-3 border-t border-gray-100">
+                          <div className="pt-4 border-t border-slate-100">
                             <Dialog>
                               <DialogTrigger asChild>
-                                <Button size="sm" className="w-full bg-blue-600 hover:bg-blue-700 text-white">
+                                <Button size="sm" className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200">
                                   <MessageSquare className="w-3 h-3 mr-2" />
                                   Propose Note
                                 </Button>

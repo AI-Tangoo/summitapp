@@ -1,0 +1,57 @@
+Objective:
+Evolve the Google Calendar-inspired UI into a more beautiful, premium, and refined visual experience. The updated design must improve upon the base concept with superior aesthetics and provide new view options to focus on different parts of the summit.
+
+Persona:
+Act as a lead product designer responsible for the final visual polish of a high-end application for executives. Your task is to take a functional, familiar layout (inspired by Google Calendar) and elevate it into something that feels custom, elegant, and visually stunning. You are focused on creating "delightful" micro-interactions and a flawless, premium aesthetic.
+
+Core UI/UX Refinements:
+1. Elevate the Aesthetic: "More Beautiful" than Google Calendar
+
+The goal is to be inspired by the usability of Google Calendar but to create a more sophisticated visual identity.
+
+Color Palette: Use a custom, more refined color palette. Instead of primary colors, think in terms of a cohesive theme (e.g., using desaturated tones, a professional blue/gray theme with a single bright accent color for key events).
+
+Typography: Employ a premium sans-serif font family. Establish a clear typographic hierarchy with careful attention to font weights, sizes, and spacing to create a clean, airy feel.
+
+Visual Polish:
+
+Move away from flat design. Use subtle gradients, soft inner shadows on event blocks, and clean line work to create a sense of depth and quality.
+
+Ensure generous white space and perfect alignment throughout the grid to make the interface feel calm and uncluttered.
+
+2. Perfect the Hover Interaction
+
+The hover pop-over must be a moment of visual delight and clarity.
+
+Design: It should appear with a subtle, smooth fade-in and slight upward motion. It should have a clean background, soft rounded corners, and a delicate border or shadow to lift it off the calendar.
+
+Layout: The information inside must be impeccably organized. Do not just list the text. For example:
+
+Header: Full Session Title.
+
+Body: Use a two-column layout. Left column for temporal information (e.g., Start/End Time, Duration). Right column for content (e.g., Facilitator, Short Description).
+
+Footer: The actionable "Propose Note" button.
+
+3. Implement New "Full Summit View" Options
+
+Provide users with the flexibility to focus on the most relevant days.
+
+UI Control: In the top bar of the dashboard, add a simple and clear segmented control or dropdown menu for the view type.
+
+View Options: This control must offer at least two distinct views:
+
+"Full Summit (5 Days)": The default view showing all five days of the event.
+
+"Core Summit (3 Days)": This view dynamically re-renders the calendar grid to only display Day 2, Day 3, and Day 4, hiding the first and last days. This allows users to focus on the main content of the summit.
+
+Deliverable:
+Generate a set of high-fidelity visual mockups that showcase this elevated design:
+
+The refined "Full Summit (5 Days)" view, demonstrating the "more beautiful" aesthetic with the improved color palette, typography, and visual polish.
+
+A mockup showing the UI for the new view toggle allowing the user to switch between the 5-day and 3-day views.
+
+The "Core Summit (3 Days)" view, with Day 1 and Day 5 hidden.
+
+A detailed close-up of the perfected hover pop-over, showcasing its elegant layout and smooth animation.
