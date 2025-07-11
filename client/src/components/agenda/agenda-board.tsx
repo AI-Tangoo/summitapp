@@ -4,6 +4,15 @@ import { apiRequest } from "@/lib/queryClient";
 import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { 
+  timeToMinutes, 
+  minutesToTime, 
+  calculateDuration, 
+  calculateEndTime, 
+  calculateStartTime, 
+  isValidTime,
+  formatTimeForInput
+} from "@/lib/time-utils";
 import {
   DndContext,
   closestCenter,
@@ -49,6 +58,7 @@ interface SortableItemProps {
   onCancelEdit: () => void;
   onDelete: (item: AgendaItem) => void;
   setEditValue: (value: string) => void;
+  onTimeUpdate: (item: AgendaItem, field: 'startTime' | 'endTime' | 'duration', value: string) => void;
 }
 
 function SortableItem({
@@ -64,7 +74,8 @@ function SortableItem({
   onSaveEdit,
   onCancelEdit,
   onDelete,
-  setEditValue
+  setEditValue,
+  onTimeUpdate
 }: SortableItemProps) {
   const {
     attributes,
@@ -168,7 +179,13 @@ function SortableItem({
                 <Input
                   type="number"
                   value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
+                  onChange={(e) => {
+                    const newDuration = e.target.value;
+                    setEditValue(newDuration);
+                    if (newDuration && !isNaN(parseInt(newDuration))) {
+                      onTimeUpdate(item, 'duration', newDuration);
+                    }
+                  }}
                   className="text-sm font-medium text-tangoo-primary w-20"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') onSaveEdit();
@@ -188,16 +205,104 @@ function SortableItem({
                   </svg>
                 </button>
               </div>
+            ) : editingItem === item.id.toString() && editingField === 'startTime' ? (
+              <div className="flex items-center space-x-2 mt-1">
+                <Input
+                  type="time"
+                  value={editValue}
+                  onChange={(e) => {
+                    const newStartTime = e.target.value;
+                    setEditValue(newStartTime);
+                    if (isValidTime(newStartTime)) {
+                      onTimeUpdate(item, 'startTime', newStartTime);
+                    }
+                  }}
+                  className="text-sm font-medium text-tangoo-primary w-20"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onSaveEdit();
+                    if (e.key === 'Escape') onCancelEdit();
+                  }}
+                  autoFocus
+                />
+                <span className="text-sm font-medium text-tangoo-primary">to</span>
+                <span className="text-sm font-medium text-tangoo-primary">{endTime}</span>
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            ) : editingItem === item.id.toString() && editingField === 'endTime' ? (
+              <div className="flex items-center space-x-2 mt-1">
+                <span className="text-sm font-medium text-tangoo-primary">{startTime}</span>
+                <span className="text-sm font-medium text-tangoo-primary">to</span>
+                <Input
+                  type="time"
+                  value={editValue}
+                  onChange={(e) => {
+                    const newEndTime = e.target.value;
+                    setEditValue(newEndTime);
+                    if (isValidTime(newEndTime)) {
+                      onTimeUpdate(item, 'endTime', newEndTime);
+                    }
+                  }}
+                  className="text-sm font-medium text-tangoo-primary w-20"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onSaveEdit();
+                    if (e.key === 'Escape') onCancelEdit();
+                  }}
+                  autoFocus
+                />
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
             ) : (
-              <p 
-                className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onStartEdit(item, 'duration');
-                }}
-              >
-                {startTime} - {endTime} ({item.duration} min)
-              </p>
+              <div className="flex items-center space-x-2">
+                <span 
+                  className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStartEdit(item, 'startTime');
+                  }}
+                  title="Click to edit start time"
+                >
+                  {startTime}
+                </span>
+                <span className="text-sm font-medium text-tangoo-primary">-</span>
+                <span 
+                  className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStartEdit(item, 'endTime');
+                  }}
+                  title="Click to edit end time"
+                >
+                  {endTime}
+                </span>
+                <span 
+                  className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStartEdit(item, 'duration');
+                  }}
+                  title="Click to edit duration"
+                >
+                  ({item.duration} min)
+                </span>
+              </div>
             )}
           </div>
         </div>
@@ -458,9 +563,92 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
     setEditingField(field);
     if (field === 'duration') {
       setEditValue(item.duration.toString());
+    } else if (field === 'startTime') {
+      // Use stored start time or calculate from day schedule
+      const currentStartTime = item.startTime || calculateItemStartTime(item);
+      setEditValue(formatTimeForInput(currentStartTime));
+    } else if (field === 'endTime') {
+      // Use stored end time or calculate from start time + duration
+      const currentEndTime = item.endTime || calculateItemEndTime(item);
+      setEditValue(formatTimeForInput(currentEndTime));
     } else {
       setEditValue(item[field as keyof AgendaItem] as string || '');
     }
+  };
+
+  // Helper functions to calculate times
+  const calculateItemStartTime = (item: AgendaItem): string => {
+    if (item.startTime) return item.startTime;
+    // Calculate based on day schedule and position
+    const dayData = agendaByDay[item.dayId];
+    if (!dayData) return '09:00';
+    
+    let currentTime = timeToMinutes(dayData.startTime);
+    const dayItems = dayData.items.sort((a, b) => a.position - b.position);
+    
+    for (const dayItem of dayItems) {
+      if (dayItem.id === item.id) break;
+      currentTime += dayItem.duration;
+    }
+    
+    return minutesToTime(currentTime);
+  };
+
+  const calculateItemEndTime = (item: AgendaItem): string => {
+    const startTime = calculateItemStartTime(item);
+    return calculateEndTime(startTime, item.duration);
+  };
+
+  // Handle bidirectional time updates
+  const handleTimeUpdate = (item: AgendaItem, field: 'startTime' | 'endTime' | 'duration', value: string) => {
+    let updateData: any = {};
+    
+    if (field === 'duration') {
+      const newDuration = parseInt(value);
+      if (isNaN(newDuration) || newDuration <= 0) return;
+      
+      updateData.duration = newDuration;
+      
+      // Rule B: Duration change updates end time (keep start time fixed)
+      if (item.startTime) {
+        updateData.endTime = calculateEndTime(item.startTime, newDuration);
+      }
+    } else if (field === 'startTime') {
+      if (!isValidTime(value)) return;
+      
+      updateData.startTime = value;
+      
+      // Rule A: Start time change updates duration (keep end time fixed)
+      if (item.endTime) {
+        const newDuration = calculateDuration(value, item.endTime);
+        if (newDuration > 0) {
+          updateData.duration = newDuration;
+        }
+      } else {
+        // If no end time stored, update end time based on duration
+        updateData.endTime = calculateEndTime(value, item.duration);
+      }
+    } else if (field === 'endTime') {
+      if (!isValidTime(value)) return;
+      
+      updateData.endTime = value;
+      
+      // Rule A: End time change updates duration (keep start time fixed)
+      const currentStartTime = item.startTime || calculateItemStartTime(item);
+      const newDuration = calculateDuration(currentStartTime, value);
+      if (newDuration > 0) {
+        updateData.duration = newDuration;
+        if (!item.startTime) {
+          updateData.startTime = currentStartTime;
+        }
+      }
+    }
+    
+    // Apply the update
+    updateMutation.mutate({ 
+      id: item.id, 
+      data: updateData
+    });
   };
 
   const saveEdit = () => {
@@ -558,8 +746,9 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <div key={dayId} className="space-y-2">
             {dayData.items.map((item: AgendaItem) => {
-              const startTimeStr = minutesToTime(currentTime);
-              const endTimeStr = minutesToTime(currentTime + item.duration);
+              // Use stored times if available, otherwise calculate from schedule
+              const startTimeStr = item.startTime || minutesToTime(currentTime);
+              const endTimeStr = item.endTime || minutesToTime(currentTime + item.duration);
               const isExpanded = expandedItems.has(item.id.toString());
               
               const element = (
@@ -578,10 +767,16 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
                   onCancelEdit={cancelEdit}
                   onDelete={handleDelete}
                   setEditValue={setEditValue}
+                  onTimeUpdate={handleTimeUpdate}
                 />
               );
               
-              currentTime += item.duration;
+              // Update currentTime for next item - use stored time if available for better accuracy
+              if (item.endTime) {
+                currentTime = timeToMinutes(item.endTime);
+              } else {
+                currentTime += item.duration;
+              }
               return element;
             })}
           </div>
