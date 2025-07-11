@@ -1404,6 +1404,11 @@ export default function AgendaBoard({
                         <div className="text-xs text-white/90 truncate mt-1 font-medium">
                           {startTimeStr}
                         </div>
+                        {item.objective && (
+                          <div className="text-xs text-white/75 truncate mt-1 italic">
+                            {item.objective}
+                          </div>
+                        )}
                       </div>
                       <div className="text-xs text-white/80 font-medium">
                         {item.duration}min
@@ -1645,8 +1650,8 @@ export default function AgendaBoard({
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</label>
                   <textarea
-                    value={editFormData.objectives || ''}
-                    onChange={(e) => handleEditFormChange('objectives', e.target.value)}
+                    value={editFormData.objective || ''}
+                    onChange={(e) => handleEditFormChange('objective', e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-vertical"
                     rows={3}
                     placeholder="What will participants learn or achieve?"
@@ -1689,10 +1694,10 @@ export default function AgendaBoard({
               </>
             ) : (
               <>
-                {item.objectives && (
+                {item.objective && (
                   <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
                     <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
-                    <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                    <div className="text-sm text-slate-700 leading-relaxed">{item.objective}</div>
                   </div>
                 )}
                 
