@@ -181,7 +181,7 @@ function SortableItem({
       )}
       
       <div className="flex items-start justify-between">
-        <div className="flex items-start space-x-3">
+        <div className="flex items-start space-x-3 flex-1">
           {!isReadOnly && (
             <span 
               className="drag-handle text-slate-400 hover:text-tangoo-primary pt-1 cursor-grab active:cursor-grabbing"
@@ -193,7 +193,7 @@ function SortableItem({
               </svg>
             </span>
           )}
-          <div>
+          <div className="flex-1">
             {editingItem === item.id.toString() && editingField === 'title' ? (
               <div className="flex items-center space-x-2">
                 <Input
@@ -218,7 +218,7 @@ function SortableItem({
                 </button>
               </div>
             ) : (
-              <h3 className="font-semibold text-slate-700">{item.title}</h3>
+              <h3 className="font-semibold text-slate-700 mb-2">{item.title}</h3>
             )}
             {editingItem === item.id.toString() && editingField === 'duration' ? (
               <div className="flex items-center space-x-2 mt-1">
@@ -316,20 +316,31 @@ function SortableItem({
                 </button>
               </div>
             ) : (
-              <div className="flex items-center space-x-2">
-                {isReadOnly ? (
-                  <>
-                    <span className="text-sm font-medium text-tangoo-primary">
-                      {startTime}
-                    </span>
-                    <span className="text-sm font-medium text-tangoo-primary">-</span>
-                    <span className="text-sm font-medium text-tangoo-primary">
-                      {endTime}
-                    </span>
-                    <span className="text-sm font-medium text-tangoo-primary">
-                      ({item.duration} min)
-                    </span>
-                  </>
+              <div className="bg-gradient-to-r from-tangoo-primary/10 to-tangoo-secondary/10 rounded-lg px-4 py-2 border-l-4 border-tangoo-primary">
+                <div className="text-lg font-bold text-tangoo-primary tracking-wider">
+                  {startTime} - {endTime}
+                </div>
+                <div className="text-sm text-slate-600 font-medium">
+                  {item.duration} minutes
+                </div>
+              </div>
+            )}
+            
+            {/* Hide other details unless expanded */}
+            {isExpanded && (
+              <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                {/* Time editing controls */}
+                <div className="flex items-center space-x-2">
+                  {isReadOnly ? (
+                    <>
+                      <span className="text-sm font-medium text-tangoo-primary">
+                        {startTime}
+                      </span>
+                      <span className="text-sm font-medium text-tangoo-primary">-</span>
+                      <span className="text-sm font-medium text-tangoo-primary">
+                        {endTime}
+                      </span>
+                    </>
                 ) : (
                   <>
                     <span 
@@ -406,15 +417,15 @@ function SortableItem({
               </div>
             )}
           </div>
+          <span 
+            className="text-slate-400 p-1 transition-transform"
+            style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </span>
         </div>
-        <span 
-          className="text-slate-400 p-1 transition-transform"
-          style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
-          </svg>
-        </span>
       </div>
       
       <div className={`details-content pl-8 pt-2 space-y-3 ${isExpanded ? 'expanded' : ''}`}>
@@ -1448,23 +1459,17 @@ export default function AgendaBoard({
                         }}
                         draggable={!isReadOnly && !isDraftMode}
                   >
-                    {/* Premium Event Content */}
+                    {/* Clean Tile Content - Title Only */}
                     <div className="p-3 h-full overflow-hidden flex flex-col justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-white truncate leading-tight">
+                      <div className="flex-1 flex flex-col justify-center">
+                        <div className="text-sm font-bold text-white truncate leading-tight text-center">
                           {item.title}
                         </div>
-                        <div className="text-xs text-white/90 truncate mt-1 font-medium">
+                      </div>
+                      <div className="mt-auto">
+                        <div className="text-lg font-bold text-white/95 tracking-wider text-center bg-black/20 rounded px-2 py-1 backdrop-blur-sm">
                           {startTimeStr}
                         </div>
-                        {item.objective && (
-                          <div className="text-xs text-white/75 truncate mt-1 italic">
-                            {item.objective}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-xs text-white/80 font-medium">
-                        {item.duration}min
                       </div>
                     </div>
                   </div>
