@@ -574,6 +574,7 @@ export default function AgendaBoard({
   const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
+  const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const queryClient = useQueryClient();
 
   // Drag and drop sensors
@@ -1174,7 +1175,7 @@ export default function AgendaBoard({
       
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} min-h-full shadow-inner`}>
+        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} min-h-full shadow-inner relative`}>
           {/* Elegant Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
@@ -1193,7 +1194,7 @@ export default function AgendaBoard({
           
           {/* Premium Day Columns */}
           {filteredDays.map((dayInfo) => (
-            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30">
+            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               {/* Premium Day Header */}
               <div className="h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
                 <div className="flex items-center space-x-3">
@@ -1310,6 +1311,13 @@ export default function AgendaBoard({
                         getItemClass(item.title).includes('bg-purple') ? '#7C3AED' :
                         '#4F46E5'} 100%)`
                         }}
+                        onMouseEnter={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setHoveredItem({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                        }}
+                        onMouseLeave={() => {
+                          setHoveredItem(null);
+                        }}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!isReadOnly) {
@@ -1345,147 +1353,91 @@ export default function AgendaBoard({
                         {item.duration}min
                       </div>
                     </div>
-                    
-                    {/* Interactive Hover Popover with Edit Mode */}
-                    <div className={`absolute left-full top-0 ml-4 w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform ${
-                      isInEditMode 
-                        ? 'opacity-100 scale-100 -translate-y-2 pointer-events-auto' 
-                        : 'opacity-0 group-hover:opacity-100 scale-95 group-hover:scale-100 group-hover:-translate-y-2 pointer-events-none group-hover:pointer-events-auto'
-                    }`}>
-                      <div className="p-6 space-y-5">
-                        {/* Elegant Header with Edit Controls */}
-                        <div className="border-b border-slate-100 pb-4">
-                          {isInEditMode ? (
-                            <div className="space-y-3">
-                              <input
-                                type="text"
-                                value={editValue || item.title}
-                                onChange={(e) => setEditValue(e.target.value)}
-                                className="w-full font-bold text-slate-900 text-lg leading-tight border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="Session title..."
-                              />
-                              <div className="flex space-x-2">
-                                <button
-                                  onClick={() => {
-                                    // Save logic here
-                                    setEditMode(null);
-                                    setEditValue('');
-                                  }}
-                                  className="px-3 py-1 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setEditMode(null);
-                                    setEditValue('');
-                                  }}
-                                  className="px-3 py-1 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-300 transition-colors"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <h3 className="font-bold text-slate-900 text-lg leading-tight mb-3">
-                              {item.title}
-                            </h3>
-                          )}
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            {/* Left Column - Temporal Information */}
-                            <div className="space-y-3">
-                              <div className="flex items-center space-x-2 text-slate-600">
-                                <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
-                                  <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                  </svg>
-                                </div>
-                                <span className="font-medium">{startTimeStr} - {minutesToTime(sessionStartTime + item.duration)}</span>
-                              </div>
-                              <div className="flex items-center space-x-2 text-slate-600">
-                                <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
-                                  <svg className="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                  </svg>
-                                </div>
-                                <span className="font-medium">{item.duration} minutes</span>
-                              </div>
-                            </div>
-                            
-                            {/* Right Column - Content Information */}
-                            <div className="space-y-3">
-                              {item.facilitator && (
-                                <div className="flex items-center space-x-2 text-slate-600">
-                                  <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
-                                    <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                    </svg>
-                                  </div>
-                                  <span className="font-medium truncate">{item.facilitator}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        
-                        {/* Content Sections */}
-                        <div className="space-y-4">
-                          {item.objectives && (
-                            <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
-                              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
-                              <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
-                            </div>
-                          )}
-                          
-                          {item.description && (
-                            <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
-                              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
-                              <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
-                            </div>
-                          )}
-                        </div>
-                        
-                        {/* Premium Action Footer */}
-                        {showProposalButtons && (
-                          <div className="pt-4 border-t border-slate-100">
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button size="sm" className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200">
-                                  <MessageSquare className="w-3 h-3 mr-2" />
-                                  Propose Note
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>Propose Note for {item.title}</DialogTitle>
-                                </DialogHeader>
-                                <div className="space-y-4">
-                                  <Textarea
-                                    placeholder="Share your suggestions for this session..."
-                                    value={proposals?.sessions[item.id] || ''}
-                                    onChange={(e) => onProposalChange?.({
-                                      ...proposals,
-                                      sessions: { ...proposals.sessions, [item.id]: e.target.value }
-                                    })}
-                                  />
-                                  <Button className="w-full">Submit Session Proposal</Button>
-                                </div>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                      </div>
-                    );
-                  })
+                  </div>
                 );
-              })()}
+              })
+            );
+          })()}
+        </div>
+      ))}
+    </div>
+  </div>
+  
+  {/* Floating Popover Portal - Always on top */}
+  {hoveredItem && (() => {
+    const item = agendaItems.find(i => i.id === hoveredItem.itemId);
+    if (!item) return null;
+    
+    const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === hoveredItem.dayId;
+    
+    return (
+      <div 
+        className={`fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform ${
+          isInEditMode 
+            ? 'opacity-100 scale-100 -translate-y-2 pointer-events-auto' 
+            : 'opacity-100 scale-100 -translate-y-2 pointer-events-none'
+        }`}
+        style={{
+          left: `${hoveredItem.rect.right + 16}px`,
+          top: `${hoveredItem.rect.top}px`,
+        }}
+        onMouseEnter={() => setHoveredItem(hoveredItem)}
+        onMouseLeave={() => setHoveredItem(null)}
+      >
+        <div className="p-6 space-y-5">
+          {/* Elegant Header */}
+          <div className="border-b border-slate-100 pb-4">
+            <h3 className="font-bold text-slate-900 text-lg leading-tight mb-3">
+              {item.title}
+            </h3>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2 text-slate-600">
+                  <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
+                    <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <span className="font-medium">{item.duration} minutes</span>
+                </div>
+              </div>
+              <div className="space-y-3">
+                {item.facilitator && (
+                  <div className="flex items-center space-x-2 text-slate-600">
+                    <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                    <span className="font-medium truncate">{item.facilitator}</span>
+                  </div>
+                )}
+              </div>
             </div>
-          ))}
+          </div>
+          
+          {/* Content Sections */}
+          <div className="space-y-4">
+            {item.objectives && (
+              <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
+                <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
+                <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+              </div>
+            )}
+            
+            {item.description && (
+              <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
+                <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
+                <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  })()}
+  
+  </div>
+);
 }
 
