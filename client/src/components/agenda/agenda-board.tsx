@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -565,6 +566,7 @@ export default function AgendaBoard({
   onProposalChange,
   showProposalButtons = false
 }: AgendaBoardProps) {
+  const { canEditContent } = useAuth();
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
@@ -1395,7 +1397,7 @@ export default function AgendaBoard({
                 {item.title}
               </h3>
               <div className="flex items-center space-x-2">
-                {!isInEditMode && !isReadOnly && (
+                {!isInEditMode && canEditContent && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
