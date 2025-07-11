@@ -93,15 +93,3 @@ The application currently uses in-memory storage for development but is architec
 - Single command deployment with `npm start`
 
 The architecture supports easy scaling from development to production with minimal configuration changes, particularly around database connectivity and static asset serving.
-
-## Recent Changes: Latest modifications with dates
-
-### July 11, 2025 - Google Single Sign-On Implementation
-- **Added Google OAuth 2.0 Authentication**: Implemented comprehensive Google SSO system with passport-google-oauth20
-- **Domain Security**: Added @tangoomedia.com email domain validation for enterprise security
-- **Authentication Flow**: Created login page, user session management, and logout functionality
-- **UI Components**: Built Google Sign-In button with proper branding and user profile dropdown
-- **Database Schema**: Extended user table with Google ID, profile images, and display names
-- **Session Management**: Implemented secure session storage with PostgreSQL
-- **Error Handling**: Added proper error states for missing OAuth credentials
-- **Status**: Requires Google OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) to be fully functional
