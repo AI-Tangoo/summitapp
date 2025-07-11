@@ -6,9 +6,7 @@ import { users, agendaItems, speakers, type User, type InsertUser, type AgendaIt
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateUser(id: number, user: Partial<InsertUser>): Promise<User>;
   // Agenda management
   getAgendaItems(): Promise<AgendaItem[]>;
   getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]>;
@@ -48,23 +46,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user || undefined;
-  }
 
-  async updateUser(id: number, updateData: Partial<InsertUser>): Promise<User> {
-    const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
-    const [user] = await db
-      .update(users)
-      .set(updateData)
-      .where(eq(users.id, id))
-      .returning();
-    return user;
-  }
 
   async getAgendaItems(): Promise<AgendaItem[]> {
     const { db } = await import("./db");
