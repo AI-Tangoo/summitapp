@@ -14,24 +14,46 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       return;
     }
 
-    // Dynamically load jsPDF and html2canvas
+    console.log('Starting PDF generation with', agendaItems.length, 'items');
+
+    // Dynamically load jsPDF and html2canvas with better error handling
     if (!window.jsPDF) {
+      console.log('Loading jsPDF...');
       const jsPDFScript = document.createElement('script');
       jsPDFScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
       document.head.appendChild(jsPDFScript);
       
-      await new Promise((resolve) => {
-        jsPDFScript.onload = resolve;
+      await new Promise((resolve, reject) => {
+        jsPDFScript.onload = () => {
+          console.log('jsPDF loaded successfully');
+          resolve(true);
+        };
+        jsPDFScript.onerror = () => {
+          console.error('Failed to load jsPDF');
+          reject(new Error('Failed to load jsPDF'));
+        };
+        // Timeout after 10 seconds
+        setTimeout(() => reject(new Error('jsPDF loading timeout')), 10000);
       });
     }
 
     if (!window.html2canvas) {
+      console.log('Loading html2canvas...');
       const html2canvasScript = document.createElement('script');
       html2canvasScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
       document.head.appendChild(html2canvasScript);
       
-      await new Promise((resolve) => {
-        html2canvasScript.onload = resolve;
+      await new Promise((resolve, reject) => {
+        html2canvasScript.onload = () => {
+          console.log('html2canvas loaded successfully');
+          resolve(true);
+        };
+        html2canvasScript.onerror = () => {
+          console.error('Failed to load html2canvas');
+          reject(new Error('Failed to load html2canvas'));
+        };
+        // Timeout after 10 seconds
+        setTimeout(() => reject(new Error('html2canvas loading timeout')), 10000);
       });
     }
 
@@ -113,13 +135,16 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
     element.innerHTML = htmlContent;
     document.body.appendChild(element);
 
+    console.log('Generating canvas...');
     // Generate PDF
     const canvas = await window.html2canvas(element, {
       scale: 2,
       useCORS: true,
-      logging: false
+      logging: false,
+      backgroundColor: '#ffffff'
     });
 
+    console.log('Canvas generated, creating PDF...');
     const imgData = canvas.toDataURL('image/png');
     const pdf = new window.jsPDF.jsPDF({
       orientation: 'portrait',
@@ -144,8 +169,10 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       heightLeft -= pageHeight;
     }
 
+    console.log('Saving PDF...');
     pdf.save('tangoo-sync-summit-agenda.pdf');
     document.body.removeChild(element);
+    console.log('PDF generation completed successfully!');
   } catch (error) {
     console.error('Error generating PDF:', error);
     alert('Error generating PDF. Please try again.');
