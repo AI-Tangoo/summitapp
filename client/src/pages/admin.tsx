@@ -75,6 +75,23 @@ export default function Admin() {
   const [inviteRole, setInviteRole] = useState('viewer');
   const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
 
+  // Add safety checks for user data
+  if (authLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center text-red-600">Please log in to access this page.</div>
+      </div>
+    );
+  }
+
   // Redirect if not authenticated or authorized
   useEffect(() => {
     if (!authLoading && (!isAuthenticated || !canManageUsers)) {
@@ -449,25 +466,25 @@ export default function Admin() {
                   <div className="text-center py-8 text-gray-500">No users found</div>
                 ) : (
                   <div className="space-y-4">
-                    {users.map((userItem) => (
+                    {users.filter(Boolean).map((userItem) => (
                       <div key={userItem.id} className="flex items-center justify-between p-4 border rounded-lg">
                         <div className="flex-1">
                           <div className="flex items-center gap-3 mb-2">
                             <h3 className="font-semibold">
-                              {userItem.firstName} {userItem.lastName}
+                              {userItem.firstName || ''} {userItem.lastName || ''}
                             </h3>
-                            <Badge variant={getRoleBadgeVariant(userItem.role)}>
-                              {roleOptions.find(r => r.value === userItem.role)?.label || userItem.role}
+                            <Badge variant={getRoleBadgeVariant(userItem.role || 'viewer')}>
+                              {roleOptions.find(r => r.value === (userItem.role || 'viewer'))?.label || (userItem.role || 'viewer')}
                             </Badge>
                           </div>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{userItem.email}</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{userItem.email || 'No email'}</p>
                           <p className="text-xs text-gray-500">
-                            Joined {new Date(userItem.createdAt).toLocaleDateString()}
+                            Joined {userItem.createdAt ? new Date(userItem.createdAt).toLocaleDateString() : 'Unknown'}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
                           <Select
-                            value={userItem.role}
+                            value={userItem.role || 'viewer'}
                             onValueChange={(role) => {
                               if (userItem.id !== user?.id) {
                                 updateRoleMutation.mutate({ userId: userItem.id, role });
@@ -500,7 +517,7 @@ export default function Admin() {
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Delete User</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Are you sure you want to delete {userItem.firstName} {userItem.lastName}? This action cannot be undone.
+                                    Are you sure you want to delete {userItem.firstName || ''} {userItem.lastName || ''}? This action cannot be undone.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
