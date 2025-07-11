@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Architecture of Influence | Speaker Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F8F7F4; }
+        h1, h2, h3, h4, h5 { font-family: 'Lexend', sans-serif; }
+        .active-speaker-tab { background-color: #374151; color: #ffffff; }
+        .inactive-speaker-tab { background-color: #F3F4F6; color: #4B5563; }
+        
+        #comparison-view th {
+            position: sticky;
+            top: 0;
+            background-color: #F3F4F6;
+        }
+        #video-popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+        }
+        #video-popup-content {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+        }
+        .theme-card .speaker-list {
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-[#F8F7F4] text-gray-700 antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-10">
+
+        <header class="text-center mb-6">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800"> Speakers Analysis </h1>
+            <p class="mt-4 text-lg text-gray-600"> Keynote Speaker Selection</p>
+        </header>
+
+        <div class="text-center mb-12 flex justify-center gap-4">
+            <button id="view-toggle-btn" class="px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition-colors">
+                Switch to Comparison View
+            </button>
+        </div>
+
+        <main class="space-y-16">
+            
+            <section id="profile-view">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">Candidate Explorer</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">Select a speaker to see their detailed profile.</p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-2 mb-6" id="speaker-tabs">
+                </div>
+                <div id="speaker-profile-content" class="bg-white rounded-xl shadow-lg p-6 md:p-8 min-h-[300px]">
+                </div>
+            </section>
+
+            <section id="comparison-view" class="hidden">
+                 <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">Comparison View</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">Compare all candidates side-by-side.</p>
+                </div>
+                <div class="overflow-x-auto bg-white rounded-xl shadow-lg">
+                    <table class="w-full text-sm text-left text-gray-500">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                            <tr>
+                                <th scope="col" class="px-6 py-3">Speaker</th>
+                                <th scope="col" class="px-6 py-3">Primary Domain</th>
+                                <th scope="col" class="px-6 py-3">Tone & Energy</th>
+                                <th scope="col" class="px-6 py-3">Ideal Event Types</th>
+                                <th scope="col" class="px-6 py-3">Languages</th>
+                                <th scope="col" class="px-6 py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-table-body">
+                            <!-- Comparison rows will be dynamically inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="infographic-insights">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">Top Speakers Themes</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">Hover over a theme to see the associated speakers.</p>
+                </div>
+                <div id="themes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+                    <!-- Theme cards will be dynamically inserted here -->
+                </div>
+            </section>
+            
+        </main>
+    </div>
+
+    <div id="video-popup-overlay" class="hidden">
+        <div id="video-popup-content" class="bg-black p-4 rounded-lg shadow-2xl w-11/12 md:w-2/3 lg:w-1/2">
+            <div class="relative" style="padding-top: 56.25%;">
+                <iframe id="video-iframe" class="absolute top-0 left-0 w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+            <div class="flex justify-between items-center mt-4">
+                 <a id="watch-more-btn" href="#" target="_blank" class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">Watch more from this speaker</a>
+                <button id="close-popup-btn" class="px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const speakerData = {
+                'tez': { name: 'Amy Tez', role: 'CEO Whisperer & Communications Strategist', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/v47L603M/Amy-Tez.jpg', linkedin: 'https://www.linkedin.com/in/supatez/', video: 'https://youtu.be/dKDV0ZS7OlE?si=Dj7Zk_PI3Lkq_5dp', domain: 'Leadership Communication, Executive Presence, Storytelling', signatureConcepts: 'Empowering leaders to “Speak Like a Leader”—own the pause, tell compelling stories, and assert ideas with clarity while under pressure.', style: 'Dynamic, theatrical, interactive—leveraging acting techniques for authentic communication.', idealEvents: 'Corporate leadership summits, startup pitch events, executive masterclasses, women-in-leadership forums.', languages: 'English', toneAndEnergy: 'Passionate, direct, and empowering with a strong stage presence.' },
+                'lancaster': { name: 'Simon Lancaster', role: 'Speechwriter & Author', status: 'Not Available', country: 'United Kingdom', image: 'https://i.ibb.co/0pBrqzLk/Simon-Lancaster.jpg', linkedin: 'https://www.linkedin.com/in/simon-lancaster-speechwriter/', video: 'https://youtu.be/bGBamfWasNQ?si=4YQrfBpISREBR7cA', domain: 'Rhetoric, Speechwriting, Executive Communication', signatureConcepts: '"The Language of Leadership" – emphasizing rhetorical techniques like metaphors and parallelism to influence effectively.', style: 'Energetic, rhetorical, interactive—often includes live experiments.', idealEvents: 'Corporate leadership summits, executive workshops, TED/TEDx stages, academic forums.', languages: 'English', toneAndEnergy: 'Intellectual, witty, and engaging with a fast-paced, academic flair.' },
+                'warren': { name: 'Lee Warren', role: 'Persuasion Expert & Magician', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/KPSNg8H/Lee-Warren.jpg', linkedin: 'https://www.linkedin.com/in/leewarrenspeaker/', video: 'https://youtu.be/o4B426CAlEo?si=1RRcbFqEmkfDNLsb', domain: 'Sales Persuasion, Business Communication, Networking', signatureConcepts: 'Integrates magic, psychology, and theatre to dramatically enhance persuasion and communication.', style: 'Interactive, humorous cabaret, mixing live demos and audience engagement.', idealEvents: 'Sales conferences, leadership training, corporate workshops.', languages: 'English', toneAndEnergy: 'High-energy, entertaining, and charismatic with a blend of humor and practical insights.' },
+                'bryant': { name: 'Andrew Bryant', role: 'Self-Leadership Coach & Author', status: 'In Review', country: 'Portugal', image: 'https://i.ibb.co/r2Vpn6Cg/Andrew-Bryant.jpg', linkedin: 'https://www.linkedin.com/in/adbryant0/', video: 'https://www.youtube.com/watch?v=CkPRMvmnxAY', domain: 'Self‑leadership & executive development', signatureConcepts: 'Self-Leadership, Modern Stoicism, The New Leadership Playbook', style: 'High-energy, interactive, research-informed, humor-laced', idealEvents: 'Leadership forums, C-level masterclasses, global summits', languages: 'English (with global cultural fluency)', toneAndEnergy: 'Dynamic, pragmatic, and motivational with a grounded, approachable style.' },
+                'burkhart': { name: 'Jon Burkhart', role: 'Brand Strategist & Author', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/XZvqLkhY/Jon-Burkhart.jpg', linkedin: 'https://www.linkedin.com/in/jonburkhart/', video: 'https://www.youtube.com/watch?v=cZ0lJwNmGAg', domain: 'Brand Strategy, Customer Engagement, Content Marketing', signatureConcepts: '"Constant Curiosity" framework to solve marketing and culture problems in surprising ways.', style: 'High-energy, interactive, and gamified, using "firecracker questions" to spark creativity.', idealEvents: 'Marketing summits, creative team offsites, innovation conferences.', languages: 'English', toneAndEnergy: 'Extremely high-energy, playful, and unconventional.' },
+                'goyder': { name: 'Caroline Goyder', role: 'Voice Coach & Author', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/x8fC4ysX/Caroline-Goyder.jpg', linkedin: 'https://www.linkedin.com/in/carolinegoyder/', video: 'https://youtu.be/DSxIv55pj2g?si=-cdGQn-9r0pSCZ3p', domain: 'Executive Presence, Confidence, Public Speaking', signatureConcepts: 'The "Gravitas Method," a system that integrates voice, breathwork, and mindfulness to build authentic presence.', style: 'Warm, engaging, and highly practical, blending performance techniques with psychological insights.', idealEvents: 'Executive coaching, leadership development programs, workshops for women in business.', languages: 'English', toneAndEnergy: 'Calm, poised, and inspirational, with a focus on empowerment.' },
+                'storr': { name: 'Will Storr', role: 'Author & Journalist', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/RpG4zh6z/Will-Storr.jpg', linkedin: 'https://www.linkedin.com/in/willstorr/', video: 'https://youtu.be/P2CVIGuRg4E?si=U48H6FzwnDTDv5vR', domain: 'Narrative Science, Storytelling, Persuasion', signatureConcepts: 'An evidence-based approach to storytelling that uses psychology and neuroscience to explain why stories are so powerful.', style: 'Incisive, thought-provoking, and deeply analytical, drawing on extensive research.', idealEvents: 'Business leadership events, marketing conferences, writer\'s workshops.', languages: 'English', toneAndEnergy: 'Cerebral, meticulous, and authoritative.' },
+                'mccandless': { name: 'David McCandless', role: 'Data-Journalist & Information Designer', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/gLbZb48N/David-Mc-Candless.jpg', linkedin: 'https://www.linkedin.com/in/davidmccandless/', video: 'https://www.ted.com/talks/david_mccandless_the_beauty_of_data_visualization', domain: 'Data Visualization, Visual Storytelling, Information Design', signatureConcepts: 'Using elegant design and data analysis to reveal unseen patterns and stories in complex information.', style: 'Visually-driven, analytical, and insightful, making complex data accessible and beautiful.', idealEvents: 'Tech conferences, design summits, data literacy workshops.', languages: 'English', toneAndEnergy: 'Insightful, visually engaging, and clear.' },
+                'harford': { name: 'Tim Harford', role: 'Economist & Journalist', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/Vc3vjYmh/Tim-Harford.jpg', linkedin: 'https://timharford.com/', video: 'https://youtu.be/yjYrxcGSWX4?si=RS_8MjAeJZQ8fTuR', domain: 'Data Literacy, Critical Thinking, Economics', signatureConcepts: 'Making complex economic and statistical ideas accessible and engaging through storytelling.', style: 'Witty, insightful, and story-driven, with a talent for illuminating the economics of everyday life.', idealEvents: 'Business conferences, academic forums, events on data literacy.', languages: 'English', toneAndEnergy: 'Curious, articulate, and intellectually stimulating.' },
+                'treasure': { name: 'Julian Treasure', role: 'Sound & Communication Expert', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/kgjWQJFq/Julian-Treasure.jpg', linkedin: 'https://www.linkedin.com/in/juliantreasure/', video: 'https://youtu.be/eIho2S0ZahI?si=vCunSWgkWdgiItmU', domain: 'Listening Skills, Sound Environments, Conscious Communication', signatureConcepts: '"Conscious listening" and designing sound environments to improve well-being and productivity.', style: 'Experiential, engaging, and often includes auditory exercises.', idealEvents: 'Conferences on workplace design, marketing, HR, and well-being.', languages: 'English', toneAndEnergy: 'Resonant, mindful, and deeply engaging.' },
+                'phillips': { name: 'David JP Phillips', role: 'Public Speaker & Author', status: 'In Review', country: 'Sweden', image: 'https://i.ibb.co/ZsHBb87/David-JP-Phillips.jpg', linkedin: 'https://www.linkedin.com/in/davidjpphillips/', video: 'https://youtu.be/Nj-hdQMa3uA?si=tf1WbHuoOzSdc_aj', domain: 'Communication Skills, Public Speaking, Storytelling', signatureConcepts: 'A systematic approach based on "110 Core Skills" of communication.', style: 'Highly structured, practical, and energetic.', idealEvents: 'Corporate training, skill-development workshops, educational seminars.', languages: 'English, Swedish', toneAndEnergy: 'Passionate, technical, and highly energetic.' },
+                'mullarkey': { name: 'Neil Mullarkey', role: 'Communication Expert & Comedian', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/CK79cPyB/Neil-Mullarkey.jpg', linkedin: 'https://www.linkedin.com/in/neilmullarkey/', video: 'https://www.youtube.com/watch?v=YA-yCq3j944', domain: 'Improv for Business, Creativity, Communication', signatureConcepts: 'Using theatre improvisation techniques to improve business communication.', style: 'Entertaining, highly interactive, and confidence-building.', idealEvents: 'Team-building workshops, management training, creative offsites.', languages: 'English', toneAndEnergy: 'Humorous, spontaneous, and collaborative.' },
+                'leberecht': { name: 'Tim Leberecht', role: 'Author & Co-founder, House of Beautiful Business', status: 'In Review', country: 'Germany/USA', image: 'https://i.ibb.co/4R0mkfvy/Tim-Leberecht.jpg', linkedin: 'https://www.linkedin.com/in/tleberecht/', video: 'https://youtu.be/neJ5unIOtzk?si=q0KTvsoUwOFoBOxi', domain: 'Business Romanticism, Future of Work, Leadership', signatureConcepts: 'Argues for bringing romance, beauty, and humanity into business.', style: 'Eloquent, philosophical, and deeply insightful.', idealEvents: 'Leadership summits, future-of-work conferences, brand strategy events.', languages: 'English, German', toneAndEnergy: 'Thoughtful, poetic, and human-centric.' },
+                'bajer': { name: 'Javier Bajer', role: 'Cultural Architect & Behavioral Scientist', status: 'In Review', country: 'Argentina/UK', image: 'https://i.ibb.co/xtYZqsWd/Javier-Bajer.jpg', linkedin: 'https://www.linkedin.com/in/javierbajer/', video: 'https://www.youtube.com/watch?v=7IkOthW1Eqg', domain: 'Cultural Change, Leadership, Behavioral Science', signatureConcepts: '"Cultural Architecture" - a methodology for rapidly changing organizational habits.', style: 'Engaging and thought-provoking, designed to inspire immediate action.', idealEvents: 'Leadership offsites, corporate change initiatives, HR conferences.', languages: 'English, Spanish', toneAndEnergy: 'Provocative, insightful, and action-oriented.' },
+                'pomaro': { name: 'Alessio Pomaro', role: 'Head of AI & Author', status: 'In Review', country: 'Italy', image: 'https://i.ibb.co/zWdLwvZ5/Alessio-Pomaro.jpg', linkedin: 'https://www.linkedin.com/in/alessiopomaro/', video: 'https://youtu.be/5Tg-1hQzeOw?si=QTNH4nbe9HRnS0fy', domain: 'Artificial Intelligence, Voice Technology, SEO', signatureConcepts: 'Exploring the intersection of AI, voice, and branding for conversational marketing.', style: 'Informative and forward-looking, providing deep technical insights.', idealEvents: 'AI and tech festivals, digital marketing conferences, SEO summits.', languages: 'Italian, English', toneAndEnergy: 'Technical, educational, and forward-thinking.' },
+                'mollick': { name: 'Ethan Mollick', role: 'Professor & AI Expert', status: 'In Review', country: 'United States', image: 'https://i.ibb.co/8Szmc2C/Ethan-Mollick.jpg', linkedin: 'https://www.linkedin.com/in/emollick/', video: 'https://youtu.be/KEQjwE7hDjk?si=7YrylAbVVTp2hAZD', domain: 'AI in Business, Innovation, Entrepreneurship', signatureConcepts: 'Advocates for embracing AI as a powerful tool for productivity and creativity.', style: 'Enthusiastic, optimistic, and highly practical.', idealEvents: 'AI conferences, future of work summits, corporate strategy sessions.', languages: 'English', toneAndEnergy: 'Optimistic, data-driven, and highly practical.' },
+                'bartoletti': { name: 'Ivana Bartoletti', role: 'Global Data Privacy Expert', status: 'In Review', country: 'United Kingdom', image: 'https://i.ibb.co/VpWX1LLv/Ivana-Bartoletti.jpg', linkedin: 'https://www.linkedin.com/in/ivana-bartoletti-77b2b29/', video: 'https://youtu.be/ksqdW9_xYSY?si=nDwY9VNG0S81B8FR', domain: 'Data Privacy, AI Ethics, Cybersecurity', signatureConcepts: 'Focuses on the ethical implications of technology and the importance of privacy by design.', style: 'Authoritative, clear, and insightful.', idealEvents: 'Tech policy forums, cybersecurity conferences, corporate governance events.', languages: 'English, Italian', toneAndEnergy: 'Serious, informative, and thought-provoking.' }
+            };
+
+            let currentProfileKey = 'tez';
+
+            const speakerTabsContainer = document.getElementById('speaker-tabs');
+            const speakerProfileContent = document.getElementById('speaker-profile-content');
+            const viewToggleButton = document.getElementById('view-toggle-btn');
+            const profileView = document.getElementById('profile-view');
+            const comparisonView = document.getElementById('comparison-view');
+            const comparisonTableBody = document.getElementById('comparison-table-body');
+            const videoPopupOverlay = document.getElementById('video-popup-overlay');
+            const videoIframe = document.getElementById('video-iframe');
+            const watchMoreBtn = document.getElementById('watch-more-btn');
+            const closePopupBtn = document.getElementById('close-popup-btn');
+
+            function getStatusClass(status) {
+                switch (status) {
+                    case 'Not Available': return 'bg-red-200 text-red-800';
+                    case 'In Review': return 'bg-yellow-200 text-yellow-800';
+                    default: return 'bg-gray-200 text-gray-800';
+                }
+            }
+
+            function updateProfile(speakerKey) {
+                currentProfileKey = speakerKey;
+                const speaker = speakerData[speakerKey];
+                if (!speaker) {
+                    speakerProfileContent.innerHTML = `<p class="text-center text-gray-500 py-10">No speakers to display.</p>`;
+                    return;
+                };
+                
+                speakerProfileContent.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-start gap-6 mb-4">
+                        <img src="${speaker.image}" alt="Headshot of ${speaker.name}" class="w-32 h-32 rounded-full object-cover border-4 border-white shadow-md" onerror="this.onerror=null;this.src='https://placehold.co/150x150/E2E8F0/4A5568?text=Image+Not+Found';">
+                        <div class="flex-1">
+                            <div class="flex flex-col sm:flex-row justify-between items-start">
+                                <div>
+                                    <h3 class="text-2xl font-bold text-gray-800">${speaker.name}</h3>
+                                    <p class="text-indigo-600 font-semibold">${speaker.role}</p>
+                                    <p class="text-sm text-gray-500 font-medium mt-1">Country: ${speaker.country}</p>
+                                </div>
+                                <div class="flex items-center gap-4 mt-3 sm:mt-0">
+                                    <span class="px-3 py-1 text-sm font-medium rounded-full ${getStatusClass(speaker.status)}">${speaker.status}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t border-gray-200 pt-4 mt-4">
+                        <div class="space-y-4">
+                            <div><h4 class="text-lg font-semibold text-gray-800 mb-1">Primary Domain</h4><p class="text-gray-600">${speaker.domain}</p></div>
+                            <div><h4 class="text-lg font-semibold text-gray-800 mb-1">Tone & Energy</h4><p class="text-gray-600">${speaker.toneAndEnergy}</p></div>
+                            <div><h4 class="text-lg font-semibold text-gray-800 mb-1">Ideal Event Types</h4><p class="text-gray-600">${speaker.idealEvents}</p></div>
+                        </div>
+
+                        <h4 class="text-lg font-semibold text-gray-800 mb-3 mt-6 pt-4 border-t border-gray-200">Resources</h4>
+                        <div class="flex flex-wrap gap-4 items-center">
+                            <a href="${speaker.linkedin}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors">
+                                LinkedIn
+                            </a>
+                            <button class="watch-video-btn inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors" data-key="${speakerKey}">
+                                Watch in Action
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                document.querySelectorAll('#speaker-tabs button').forEach(tab => {
+                    tab.classList.toggle('active-speaker-tab', tab.dataset.key === speakerKey);
+                    tab.classList.toggle('inactive-speaker-tab', tab.dataset.key !== speakerKey);
+                });
+            }
+
+            function populateTabs() {
+                speakerTabsContainer.innerHTML = '';
+                const speakersToDisplay = Object.keys(speakerData);
+                
+                speakersToDisplay.forEach(key => {
+                    const speaker = speakerData[key];
+                    const tab = document.createElement('button');
+                    tab.textContent = speaker.name;
+                    tab.dataset.key = key;
+                    tab.className = 'px-4 py-2 text-sm font-semibold rounded-md transition-colors inactive-speaker-tab';
+                    tab.addEventListener('click', () => updateProfile(key));
+                    speakerTabsContainer.appendChild(tab);
+                });
+
+                if (speakersToDisplay.includes(currentProfileKey)) {
+                     updateProfile(currentProfileKey);
+                } else if (speakersToDisplay.length > 0) {
+                    updateProfile(speakersToDisplay[0]);
+                } else {
+                    updateProfile(null);
+                }
+            }
+            
+            function populateComparisonTable() {
+                comparisonTableBody.innerHTML = '';
+                const speakersToDisplay = Object.keys(speakerData);
+
+                speakersToDisplay.forEach(key => {
+                    const speaker = speakerData[key];
+                    const row = document.createElement('tr');
+                    row.dataset.key = key;
+                    row.className = 'bg-white border-b';
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${speaker.name}</td>
+                        <td class="px-6 py-4">${speaker.domain}</td>
+                        <td class="px-6 py-4">${speaker.toneAndEnergy}</td>
+                        <td class="px-6 py-4">${speaker.idealEvents}</td>
+                        <td class="px-6 py-4">${speaker.languages}</td>
+                        <td class="px-6 py-4"><span class="px-2 py-1 text-xs font-medium rounded-full ${getStatusClass(speaker.status)}">${speaker.status}</span></td>
+                    `;
+                    comparisonTableBody.appendChild(row);
+                });
+            }
+
+            function getYouTubeID(url) {
+                const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+                const match = url.match(regExp);
+                return (match && match[2].length === 11) ? match[2] : null;
+            }
+
+            function openVideoPopup(speakerKey) {
+                const speaker = speakerData[speakerKey];
+                const videoId = getYouTubeID(speaker.video);
+                if (videoId) {
+                    videoIframe.src = `https://www.youtube.com/embed/${videoId}`;
+                    watchMoreBtn.href = `http://www.youtube.com/results?search_query=${encodeURIComponent(speaker.name)}`;
+                    videoPopupOverlay.classList.remove('hidden');
+                }
+            }
+
+            function closeVideoPopup() {
+                videoIframe.src = '';
+                videoPopupOverlay.classList.add('hidden');
+            }
+
+            function handleInteraction(e) {
+                const target = e.target;
+                if (target.matches('.watch-video-btn')) {
+                    openVideoPopup(target.dataset.key);
+                }
+            }
+
+            function toggleView() {
+                profileView.classList.toggle('hidden');
+                comparisonView.classList.toggle('hidden');
+                viewToggleButton.textContent = profileView.classList.contains('hidden') 
+                    ? 'Switch to Profile View' 
+                    : 'Switch to Comparison View';
+            }
+            
+            function refreshViews() {
+                populateTabs();
+                populateComparisonTable();
+                createInfographics();
+            }
+
+            function createInfographics() {
+                // --- Define Themes and Keywords ---
+                const themes = {
+                    'Storytelling': {
+                        keywords: ['Storytelling', 'Narrative', 'Rhetoric', 'Speechwriting', 'Persuasion'],
+                        icon: 'M10 20l4-4m0 0l4-4m-4 4H4'
+                    },
+                    'Leadership & Culture': {
+                        keywords: ['Leadership', 'Executive Presence', 'Self-leadership', 'Culture', 'Behavioral', 'Business Romanticism', 'Future of Work'],
+                        icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M15 21v-1.131M12 11.354a4 4 0 110-5.292M12 11.354v9.646'
+                    },
+                    'Communication & Presence': {
+                        keywords: ['Communication', 'Networking', 'Confidence', 'Public Speaking', 'Listening', 'Improv', 'Creativity'],
+                        icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z'
+                    },
+                    'Technology & Data': {
+                        keywords: ['Data', 'Visualization', 'Information Design', 'Literacy', 'Economics', 'AI', 'Artificial Intelligence', 'Technology', 'SEO', 'Innovation', 'Entrepreneurship', 'Cybersecurity', 'Privacy'],
+                        icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4'
+                    },
+                    'Marketing & Brand Strategy': {
+                        keywords: ['Brand', 'Marketing', 'Customer Engagement', 'Content'],
+                        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
+                    }
+                };
+
+                const themedSpeakers = {};
+                for (const themeName in themes) {
+                    themedSpeakers[themeName] = [];
+                }
+
+                // --- Map Speakers to Themes ---
+                Object.values(speakerData).forEach(speaker => {
+                    const assignedThemes = new Set();
+                    const speakerTopics = speaker.domain.toLowerCase();
+
+                    for (const [themeName, themeData] of Object.entries(themes)) {
+                        for (const keyword of themeData.keywords) {
+                            if (speakerTopics.includes(keyword.toLowerCase())) {
+                                if (!assignedThemes.has(themeName)) {
+                                    themedSpeakers[themeName].push(speaker);
+                                    assignedThemes.add(themeName);
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // --- Render Theme Cards ---
+                const themesContainer = document.getElementById('themes-container');
+                themesContainer.innerHTML = ''; // Clear previous content
+
+                for (const [themeName, speakers] of Object.entries(themedSpeakers)) {
+                    const card = document.createElement('div');
+                    card.className = 'theme-card relative bg-white p-6 rounded-xl shadow-lg flex flex-col items-center justify-center text-center cursor-pointer transition-transform duration-300 hover:-translate-y-2';
+                    
+                    const speakerListHTML = speakers.map(s => `
+                        <li class="flex items-center gap-3">
+                            <img src="${s.image}" class="w-8 h-8 rounded-full object-cover" alt="${s.name}" onerror="this.onerror=null;this.src='https://placehold.co/32x32/E2E8F0/4A5568?text=X';">
+                            <span class="text-sm font-medium">${s.name}</span>
+                        </li>
+                    `).join('');
+
+                    card.innerHTML = `
+                        <svg class="w-12 h-12 mb-4 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${themes[themeName].icon}" />
+                        </svg>
+                        <h4 class="text-xl font-bold text-gray-800">${themeName}</h4>
+                        <div class="speaker-list absolute bottom-full mb-2 w-64 bg-slate-800 text-white p-4 rounded-lg shadow-2xl opacity-0 invisible pointer-events-none transition-opacity duration-300">
+                            <ul class="space-y-3">${speakerListHTML}</ul>
+                        </div>
+                    `;
+                    
+                    themesContainer.appendChild(card);
+
+                    const speakerList = card.querySelector('.speaker-list');
+                    card.addEventListener('mouseenter', () => {
+                        speakerList.classList.remove('invisible', 'opacity-0');
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        speakerList.classList.add('invisible', 'opacity-0');
+                    });
+                }
+            }
+            
+            refreshViews();
+            viewToggleButton.addEventListener('click', toggleView);
+            closePopupBtn.addEventListener('click', closeVideoPopup);
+            videoPopupOverlay.addEventListener('click', (e) => {
+                if(e.target === videoPopupOverlay) {
+                    closeVideoPopup();
+                }
+            });
+            document.addEventListener('click', handleInteraction);
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tangoo Sync Summit - Scheduling Dashboard v3.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PDF Export Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'tangoo-primary': '#FF6A00',
+                        'tangoo-secondary': '#003366',
+                        'tangoo-neutral': '#F5F5F5',
+                        'color-logistics': '#E0E0E0',
+                        'color-break': '#D6EAF8',
+                        'color-meal': '#D5F5E3',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F5F5F5; }
+        .drag-handle { cursor: grab; }
+        .dragging { opacity: 0.5; background-color: #FFDAB9; border: 2px dashed #FF6A00; }
+        .drag-over { background-color: #e0e7ff; }
+        .placeholder { background-color: #e0e7ff; border: 2px dashed #003366; border-radius: 0.5rem; margin: 0.5rem 0; }
+        .details-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        .details-content.expanded { max-height: 500px; transition: max-height 0.5s ease-in; }
+        .view-toggle-btn.active { background-color: #003366; color: white; }
+        .day-tab.active { border-color: #FF6A00; color: #FF6A00; font-weight: 600; }
+        .modal.hidden { display: none; }
+        
+        /* Color Coding */
+        .agenda-item.logistics-tile { background-color: #E0E0E0; border-color: #BDBDBD; }
+        .agenda-item.break-tile { background-color: #D6EAF8; border-color: #AED6F1; }
+        .agenda-item.meal-tile { background-color: #D5F5E3; border-color: #A9DFBF; }
+
+        .agenda-item .edit-controls { opacity: 0; transition: opacity 0.2s ease-in-out; }
+        .agenda-item:hover .edit-controls { opacity: 1; }
+        .agenda-item.editing { box-shadow: 0 0 0 2px #FF6A00; cursor: default; }
+        [contenteditable="true"] { background-color: #fff; outline: 1px dashed #FF6A00; padding: 2px; border-radius: 2px; }
+    </style>
+</head>
+<body class="bg-tangoo-neutral text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-30">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+             <div class="flex items-center space-x-4">
+                <svg class="h-8 w-8 text-tangoo-primary" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                <div><h1 class="text-xl font-bold text-tangoo-secondary">Tangoo Sync Summit</h1></div>
+            </div>
+            <div class="relative">
+                <button id="downloadBtn" class="bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all">Download Agenda</button>
+                <div id="downloadDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-xl z-20">
+                    <a href="#" id="downloadPdfBtn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Download as PDF</a>
+                    <a href="#" id="downloadJsonBtn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Download as Code (.json)</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Disclaimer Note -->
+        <div class="bg-amber-100 border-l-4 border-amber-500 text-amber-700 p-4 rounded-md mb-8 shadow" role="alert">
+            <p class="font-bold">Heads up!</p>
+            <p>This interactive planner is for real-time collaboration during meetings. Changes are not saved automatically. To keep your final version, please use the download option.</p>
+        </div>
+
+        <!-- Introduction Section -->
+        <section class="bg-white p-6 rounded-lg shadow mb-8 text-center">
+            <h2 class="text-3xl font-bold text-tangoo-primary">ETNA RISING</h2>
+            <p class="mt-4 max-w-4xl mx-auto text-slate-600">
+                This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they’ll leave as a team forged in fire. This isn't just a meeting; it's a mission to face the unknown, manage a roadmap before the mountain manages them, and emerge stronger. Welcome to Etna Rising.
+            </p>
+        </section>
+
+        <!-- Controls -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="bg-white p-1 rounded-lg shadow-sm">
+                <button id="view-single" class="view-toggle-btn active px-4 py-2 text-sm font-semibold rounded-md transition-colors">Single Day View</button>
+                <button id="view-full" class="view-toggle-btn px-4 py-2 text-sm font-semibold rounded-md transition-colors">Full Agenda View</button>
+            </div>
+            <button id="openModalBtn" class="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-plus-circle-fill" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/></svg>
+                <span>Add Session</span>
+            </button>
+        </div>
+
+        <!-- Agenda Board -->
+        <div id="agenda-board"></div>
+    </main>
+
+    <!-- Modals -->
+    <div id="addSessionModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center"></div>
+    <div id="deleteConfirmModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center"></div>
+
+    <script>
+        // --- DATA (Populated from source document) ---
+        let initialAgenda = {
+            'day-1': {
+                title: 'Day 1: Sep 9', startTime: '16:30', items: [
+                    { id: 'd1-item-1', title: 'Individual Arrivals & Check-in', duration: 210, objective: 'To ensure a smooth and welcoming arrival for all participants, allowing them time to settle in and transition into the summit\'s atmosphere.', description: 'Individual participants will arrive at Catania Airport (CTA) and receive private transfers to the hotel. This period is for checking in, settling into the room, and taking a moment to decompress before the evening activities begin.', facilitator: '', resources: [] },
+                    { id: 'd1-item-2', title: 'Sicilian Welcome Dinner at the Hotel', duration: 180, objective: 'To officially kick off the summit and begin fostering connections between colleagues from different offices in a relaxed, authentic Sicilian setting.', description: 'To accommodate tired travelers, a Sicilian Dinner will be held at the UnaHotel, complete with Sicilian music to create an authentic atmosphere. Seating will be strategically arranged to mix people from each office, with the goal of helping colleagues bond and get to know each other better.', facilitator: '', resources: [] }
+                ]
+            },
+            'day-2': {
+                title: 'Day 2: Sep 10', startTime: '08:00', items: [
+                    { id: 'd2-item-1', title: 'Mindfulness practice or wellness session', duration: 60, objective: 'To offer a moment for mindfulness and physical well-being, allowing participants to center themselves before a day of strategic workshops.', description: 'An optional wellness session to start the day, helping to center minds and bodies in preparation for the upcoming sessions.', facilitator: '', resources: [] },
+                    { id: 'd2-item-2', title: 'Free Time', duration: 60, objective: 'A break in the schedule.', description: 'A break in the schedule.', facilitator: '', resources: [] },
+                    { id: 'd2-item-3', title: 'Opening Remarks & P2 Celebration', duration: 30, objective: 'To energize the team by celebrating past successes and setting a clear, exciting stage for the company\'s next chapter.', description: 'Luke and Marino will officially kick off the sessions by celebrating the immense sense of accomplishment from the P2 roadmap closing. This moment of celebration will be coupled with key company announcements.', facilitator: 'Luke and Marino', resources: [] },
+                    { id: 'd2-item-4', title: 'Climate Survey Launch', duration: 45, objective: 'To officially launch the climate survey, explain its importance and benefits, outline the next steps, and answer questions.', description: 'A dedicated session to kick off the climate survey project. The team will learn about the goals of the survey, the positive impact of their feedback, and what to expect after the results are collected. Includes a Q&A to ensure clarity and buy-in.', facilitator: 'Human Capital', resources: [] },
+                    { id: 'd2-item-5', title: 'Coffee Break', duration: 15, objective: 'A short break for coffee and refreshments.', description: 'A short break for coffee and refreshments.', facilitator: '', resources: [] },
+                    { id: 'd2-item-6', title: 'Programmatic & Bid Manager Workshop', duration: 90, objective: 'To sharpen collective programmatic expertise and align on best practices for bid management.', description: 'A focused workshop for team members to dive deep into programmatic strategies and bid management techniques, ensuring alignment and sharing of advanced knowledge.', facilitator: 'Francesco De Grazia and Matteo', resources: [{ label: 'Workshop Document', url: 'https://docs.google.com/document/d/1uocFiUmcJHseVQRKF6veOw618Dx8t-4Y1rHy3wDG4fE/edit?usp=sharing' }] },
+                    { id: 'd2-item-7', title: 'Lunch', duration: 90, objective: 'Break for lunch.', description: 'Lunch will be served at the hotel.', facilitator: '', resources: [] },
+                    { id: 'd2-item-8', title: 'Free Time', duration: 30, objective: 'A break in the schedule.', description: 'A break in the schedule.', facilitator: '', resources: [] },
+                    { id: 'd2-item-9', title: 'Vulnerability Workshop', duration: 120, objective: 'To build deeper psychological safety and trust within the team.', description: 'Inspired by the 5H session from the last summit or frameworks like "5 Dysfunctions of a Team," this powerful workshop focuses on vulnerability and constructive feedback to build psychological safety.', facilitator: '', resources: [] },
+                    { id: 'd2-item-10', title: 'Free Time', duration: 180, objective: 'Time to rest and recharge.', description: 'Time to rest, recharge, and get ready for the evening.', facilitator: '', resources: [] },
+                    { id: 'd2-item-11', title: 'Dinner & Wine Tasting', duration: 180, objective: 'To enjoy a beautiful evening with a group dinner and integrated wine tasting experience.', description: 'The team will travel to a group dinner that includes a curated wine tasting experience, providing a change of scenery and another opportunity for connection.', facilitator: '', resources: [] }
+                ]
+            },
+            'day-3': {
+                 title: 'Day 3: Sep 11', startTime: '09:30', items: [
+                    { id: 'd3-item-1', title: 'Mindfulness or Wellness Session', duration: 30, objective: 'To provide a centering and rejuvenating start to the day.', description: 'An optional morning session to promote wellness and focus ahead of the day\'s workshops.', facilitator: '', resources: [] },
+                    { id: 'd3-item-2', title: 'Company Announcement: SOP for Wide Employees Pool', duration: 45, objective: 'To announce and explain the new SOP for a company-wide employee pool.', description: 'A session dedicated to announcing the new SOP, detailing its benefits, how it will work.', facilitator: '', resources: [] },
+                    { id: 'd3-item-3', title: 'Coffee Break', duration: 15, objective: 'A short break for coffee and refreshments.', description: 'A short break for coffee and refreshments.', facilitator: '', resources: [] },
+                    { id: 'd3-item-4', title: 'P3 Roadmap Opening Presentations', duration: 120, objective: 'To officially launch and align on the forward-looking P3 roadmap.', description: 'Teams present their forward-looking P3 Roadmaps, creating clarity, alignment, and excitement for the journey ahead.', facilitator: '', resources: [] },
+                    { id: 'd3-item-5', title: 'Lunch', duration: 90, objective: 'Break for lunch.', description: 'Lunch will be served at the hotel.', facilitator: '', resources: [] },
+                    { id: 'd3-item-6', title: 'Free Time', duration: 30, objective: 'A break in the schedule.', description: 'A break in the schedule.', facilitator: '', resources: [] },
+                    { id: 'd3-item-7', title: 'RAGB Workshop: Shaping Our 2026 Picture of Success', duration: 120, objective: 'To collaboratively gather key data and insights that will shape the company\'s picture of success for 2026.', description: 'An integrated RAGB (Stop, Start, Continue, Ideas) workshop designed to harness the collective intelligence of the team. This session will focus on gathering the essential data needed to define and shape our strategic goals and picture of success for 2026.', facilitator: 'Luke, supported by others', resources: [] },
+                    { id: 'd3-item-8', title: 'Free Time & Welcoming Clients', duration: 120, objective: 'To provide a period of rest for the team while beginning to welcome arriving clients.', description: 'A period of free time for the team to recharge. During this time, we will also begin to welcome our clients as they arrive at the hotel.', facilitator: '', resources: [] },
+                    { id: 'd3-item-9', title: 'Beach Walkthrough & Aperitivo Dinner', duration: 180, objective: 'To integrate clients with the team in a relaxed, informal, and scenic setting.', description: 'The evening begins with a walkthrough to the beach, followed by an aperitivo dinner. The dinner arrangement is flexible, allowing some team members to dine freely while others will join clients to foster connections.', facilitator: '', resources: [] }
+                 ]
+            },
+            'day-4': {
+                title: 'Day 4: Sep 12', startTime: '09:00', items: [
+                    { id: 'd4-item-1', title: 'Team Building with Clients & Lunch', duration: 360, objective: 'To build strong bonds between the team and clients through a fun, collaborative, and active experience that includes lunch.', description: 'A hands-on team-building activity with clients, designed to break down barriers and foster collaboration in a dynamic setting. The activity will conclude by 15:00. Options include:\nMount Etna Treasure Hunt & Lunch: Teams will embark on a guided treasure hunt across the unique volcanic landscape of Mount Etna. Following clues and solving challenges together, they will "find" the items and ingredients needed to prepare a simple, rustic meat lunch, which will be enjoyed together on the mountain.\nAlcantara Gorges Rafting & Lunch: For a more adventurous option, teams will navigate the stunning Alcantara Gorges on a guided rafting experience. This activity requires communication and teamwork to paddle through the cool waters and breathtaking scenery, and will be followed by lunch at a nearby restaurant or back at the hotel.', facilitator: '', resources: [] },
+                    { id: 'd4-item-2', title: 'Keynote: The Art of Storytelling', duration: 60, objective: 'To inspire the unified group with a lesson on building a shared narrative of success.', description: 'An inspiring keynote presentation on the art of storytelling, framed not as a sales tactic, but as a powerful method for building a shared vision and connection. The dashboard for defining and finalizing the keynote speaker can be found here: Speaker Dashboard', facilitator: 'Keynote Speaker', resources: [{ label: 'Speaker Dashboard', url: '#' }] },
+                    { id: 'd4-item-3', title: 'Coffee Break', duration: 15, objective: 'A short break for coffee and refreshments.', description: 'A short break for coffee and refreshments.', facilitator: '', resources: [] },
+                    { id: 'd4-item-4', title: 'Build Your AI Tool: Co-Creation Workshop', duration: 105, objective: 'To dissolve the client-vendor boundary by co-creating tangible solutions to real challenges in real-time.', description: 'A high-impact, interactive workshop. Each client will sit at a table with Tangooers to analyze their biggest challenges. The mixed teams will then have 45 minutes to build a prototype AI tool using Replit to address the client\'s pain point. After showing the initial build to the client, teams will have another 15 minutes for iterations to finalize the product. The session culminates in a dynamic showcase where each team presents their tool. Clients will get access to the tool they helped create for three months. Additionally, internal teams that used the AI performance budget will present their use cases and share how other AI tools have improved their workflow or operations.', facilitator: '', resources: [] },
+                    { id: 'd4-item-5', title: 'Free Time', duration: 120, objective: 'Time to rest and recharge.', description: 'Time to rest, recharge, and get ready for the evening.', facilitator: '', resources: [] },
+                    { id: 'd4-item-6', title: 'Cooking Class, Dinner & After-Party in Taormina', duration: 180, objective: 'To celebrate the summit\'s success with a fun, hands-on, and memorable culinary experience, strengthening bonds with clients in a relaxed and interactive setting.', description: 'For the grand finale, we will travel to the beautiful town of Taormina for a special evening. We\'ll join our clients in a hands-on cooking class to learn how to make traditional Sicilian dishes, including arancini. Afterwards, we will all enjoy the delicious meal we\'ve prepared together. To end the summit on a high note, we\'ll continue the celebration with an after-party at the same venue or another location nearby.', facilitator: '', resources: [] }
+                ]
+            },
+            'day-5': {
+                title: 'Day 5: Sep 13', startTime: '09:30', items: [
+                    { id: 'd5-item-1', title: 'Breakfast & Farewells', duration: 150, objective: 'To provide a relaxed, informal closing to the event, allowing for final goodbyes and reflection.', description: 'A final shared breakfast with no formal sessions. This time is reserved for quiet reflection and informal goodbyes, ensuring everyone leaves feeling reconnected, reset, and ready to carry the energy of the summit into the future.', facilitator: '', resources: [] },
+                    { id: 'd5-item-2', title: 'Departures', duration: 180, objective: 'Coordinated departures.', description: 'Departures are scheduled between 12:00 and 15:00.', facilitator: '', resources: [] }
+                ]
+            }
+        };
+
+        // --- STATE ---
+        let viewMode = 'single';
+        let activeSingleDay = 'day-1';
+        let draggedItem = null;
+        let placeholder = null;
+
+        // --- DOM ELEMENTS ---
+        const agendaBoard = document.getElementById('agenda-board');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadDropdown = document.getElementById('downloadDropdown');
+
+        // --- CORE LOGIC ---
+        function render() {
+            agendaBoard.innerHTML = '';
+            if (viewMode === 'single') renderSingleDayView();
+            else renderFullAgendaView();
+            addEventListeners();
+        }
+
+        function renderSingleDayView() {
+            const tabsContainer = document.createElement('div');
+            tabsContainer.className = 'flex border-b border-slate-200 mb-4 overflow-x-auto';
+            Object.keys(initialAgenda).forEach(dayId => {
+                const dayData = initialAgenda[dayId];
+                const tab = document.createElement('button');
+                tab.textContent = dayData.title;
+                tab.className = `day-tab flex-shrink-0 px-4 py-2 border-b-2 transition-colors ${dayId === activeSingleDay ? 'active' : 'border-transparent'}`;
+                tab.dataset.dayId = dayId;
+                tabsContainer.appendChild(tab);
+            });
+
+            const dayColumn = document.createElement('div');
+            dayColumn.id = activeSingleDay;
+            dayColumn.className = 'bg-white rounded-lg shadow p-4 space-y-4';
+            const itemsContainer = document.createElement('div');
+            itemsContainer.className = 'agenda-items space-y-2';
+            dayColumn.appendChild(itemsContainer);
+            
+            agendaBoard.appendChild(tabsContainer);
+            agendaBoard.appendChild(dayColumn);
+            updateDay(activeSingleDay, itemsContainer);
+        }
+
+        function renderFullAgendaView() {
+            const fullContainer = document.createElement('div');
+            fullContainer.id = 'full-agenda-container';
+            fullContainer.className = 'space-y-4';
+            Object.keys(initialAgenda).forEach(dayId => {
+                const dayData = initialAgenda[dayId];
+                const daySection = document.createElement('div');
+                daySection.id = dayId;
+                daySection.className = 'bg-white rounded-lg shadow p-4 space-y-4 day-column';
+                daySection.innerHTML = `<h2 class="text-lg font-bold text-tangoo-secondary border-b-2 border-tangoo-primary pb-2">${dayData.title}</h2>`;
+                const itemsContainer = document.createElement('div');
+                itemsContainer.className = 'agenda-items space-y-2';
+                daySection.appendChild(itemsContainer);
+                fullContainer.appendChild(daySection);
+                updateDay(dayId, itemsContainer);
+            });
+            agendaBoard.appendChild(fullContainer);
+        }
+
+        function updateDay(dayId, container) {
+            container.innerHTML = '';
+            let currentTime = timeToMinutes(initialAgenda[dayId].startTime);
+            initialAgenda[dayId].items.forEach(item => {
+                const startTimeStr = minutesToTime(currentTime);
+                const endTimeStr = minutesToTime(currentTime + item.duration);
+                const tile = createTile(item, startTimeStr, endTimeStr);
+                container.appendChild(tile);
+                currentTime += item.duration;
+            });
+            container.addEventListener('dragover', onDragOver);
+            container.addEventListener('dragleave', onDragLeave);
+            container.addEventListener('drop', onDrop);
+        }
+
+        function createTile(item, startTimeStr, endTimeStr) {
+            const tile = document.createElement('div');
+            tile.id = item.id;
+            tile.dataset.itemId = item.id;
+            
+            const titleLower = item.title.toLowerCase();
+            let tileColorClass = '';
+            if (titleLower.includes('arrival') || titleLower.includes('departure') || titleLower.includes('free time')) {
+                tileColorClass = 'logistics-tile';
+            } else if (titleLower.includes('coffee break')) {
+                tileColorClass = 'break-tile';
+            } else if (titleLower.includes('lunch') || titleLower.includes('dinner')) {
+                tileColorClass = 'meal-tile';
+            }
+            
+            tile.className = `agenda-item group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer ${tileColorClass}`;
+            
+            let resourcesHtml = item.resources?.map(r => `<a href="${r.url}" target="_blank" class="inline-block bg-tangoo-secondary text-white text-xs font-semibold px-3 py-1 rounded-full hover:bg-opacity-80">${r.label}</a>`).join('') || '';
+
+            tile.innerHTML = `
+                <div class="edit-controls absolute top-2 right-2 flex space-x-2 z-10">
+                    <button class="edit-btn p-1 bg-white rounded-full shadow hover:bg-slate-200"><svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.536L16.732 3.732z"></path></svg></button>
+                    <button class="delete-btn p-1 bg-white rounded-full shadow hover:bg-slate-200"><svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                </div>
+                <div class="flex items-start justify-between">
+                    <div class="flex items-start space-x-3">
+                        <span class="drag-handle text-slate-400 hover:text-tangoo-primary pt-1"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg></span>
+                        <div>
+                            <h3 class="item-title font-semibold text-slate-700">${item.title}</h3>
+                            <p class="item-duration-display text-sm font-medium text-tangoo-primary">${startTimeStr} - ${endTimeStr} (${item.duration} min)</p>
+                        </div>
+                    </div>
+                    <span class="expand-icon text-slate-400 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                </div>
+                <div class="details-content pl-8 pt-2 space-y-3">
+                    <div><strong class="text-sm text-tangoo-secondary">Objective:</strong><p class="item-objective text-sm text-slate-600">${item.objective}</p></div>
+                    <div><strong class="text-sm text-tangoo-secondary">Description:</strong><p class="item-description text-sm text-slate-600">${item.description}</p></div>
+                    ${item.facilitator ? `<div><strong class="text-sm text-tangoo-secondary">Facilitators:</strong><p class="item-facilitator text-sm text-slate-600">${item.facilitator}</p></div>` : ''}
+                    ${resourcesHtml ? `<div><strong class="text-sm text-tangoo-secondary">Resources:</strong><div class="mt-1">${resourcesHtml}</div></div>` : ''}
+                    <div class="edit-actions hidden space-x-2 pt-2"><button class="save-edit-btn px-3 py-1 text-xs bg-tangoo-primary text-white rounded">Save</button><button class="cancel-edit-btn px-3 py-1 text-xs bg-slate-200 rounded">Cancel</button></div>
+                </div>
+            `;
+            tile.draggable = true;
+            return tile;
+        }
+
+        // --- EVENT LISTENERS & HANDLERS ---
+        function addEventListeners() {
+            document.getElementById('view-single').addEventListener('click', () => { viewMode = 'single'; render(); });
+            document.getElementById('view-full').addEventListener('click', () => { viewMode = 'full'; render(); });
+            document.querySelectorAll('.day-tab').forEach(tab => tab.addEventListener('click', (e) => { activeSingleDay = e.target.dataset.dayId; render(); }));
+            document.getElementById('openModalBtn').addEventListener('click', showAddSessionModal);
+            document.querySelectorAll('.agenda-item').forEach(item => {
+                item.addEventListener('click', onToggleDetails);
+                item.addEventListener('dragstart', onDragStart);
+                item.addEventListener('dragend', onDragEnd);
+                item.querySelector('.edit-btn').addEventListener('click', onEdit);
+                item.querySelector('.delete-btn').addEventListener('click', onDelete);
+            });
+            downloadBtn.addEventListener('click', (e) => { e.stopPropagation(); downloadDropdown.classList.toggle('hidden'); });
+            document.getElementById('downloadJsonBtn').addEventListener('click', downloadJSON);
+            document.getElementById('downloadPdfBtn').addEventListener('click', downloadPDF);
+        }
+
+        function onToggleDetails(e) {
+            if (e.target.closest('.edit-controls, .edit-actions, [contenteditable="true"], .item-duration-select')) return;
+            const details = e.currentTarget.querySelector('.details-content');
+            const icon = e.currentTarget.querySelector('.expand-icon');
+            const isExpanded = details.classList.toggle('expanded');
+            icon.style.transform = isExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function onEdit(e) {
+            e.stopPropagation();
+            const tile = e.target.closest('.agenda-item');
+            if (tile.classList.contains('editing')) return;
+            
+            tile.classList.add('editing');
+            const itemData = findItem(tile.dataset.itemId);
+
+            const fields = ['title', 'objective', 'description', 'facilitator'];
+            fields.forEach(field => {
+                const el = tile.querySelector(`.item-${field}`);
+                if (el) el.contentEditable = true;
+            });
+
+            // Duration Dropdown
+            const durationDisplay = tile.querySelector('.item-duration-display');
+            const durationSelect = document.createElement('select');
+            durationSelect.className = 'item-duration-select mt-1 p-1 border rounded';
+            const durationOptions = [15, 30, 45, 60, 90, 105, 120, 150, 180, 210, 360];
+            durationOptions.forEach(d => {
+                const option = document.createElement('option');
+                option.value = d;
+                option.textContent = `${d} min`;
+                if (d === itemData.duration) option.selected = true;
+                durationSelect.appendChild(option);
+            });
+            durationDisplay.innerHTML = '';
+            durationDisplay.appendChild(durationSelect);
+
+            tile.querySelector('.edit-actions').classList.remove('hidden');
+            tile.querySelector('.save-edit-btn').onclick = (ev) => saveEdit(ev, tile);
+            tile.querySelector('.cancel-edit-btn').onclick = (ev) => cancelEdit(ev, tile);
+        }
+
+        function saveEdit(e, tile) {
+            e.stopPropagation();
+            const itemId = tile.dataset.itemId;
+            const itemData = findItem(itemId);
+            if (!itemData) return;
+
+            itemData.title = tile.querySelector('.item-title').innerText;
+            itemData.objective = tile.querySelector('.item-objective').innerText;
+            itemData.description = tile.querySelector('.item-description').innerText;
+            itemData.duration = parseInt(tile.querySelector('.item-duration-select').value);
+            const facilitatorEl = tile.querySelector('.item-facilitator');
+            if (facilitatorEl) itemData.facilitator = facilitatorEl.innerText;
+            
+            exitEditMode(tile);
+            render();
+        }
+
+        function cancelEdit(e, tile) {
+            e.stopPropagation();
+            exitEditMode(tile);
+            render();
+        }
+
+        function exitEditMode(tile) {
+            tile.classList.remove('editing');
+            const fields = ['title', 'objective', 'description', 'facilitator'];
+            fields.forEach(field => {
+                const el = tile.querySelector(`.item-${field}`);
+                if (el) el.contentEditable = false;
+            });
+            tile.querySelector('.edit-actions').classList.add('hidden');
+        }
+
+        function onDelete(e) {
+            e.stopPropagation();
+            const itemId = e.target.closest('.agenda-item').dataset.itemId;
+            showDeleteConfirmModal(itemId);
+        }
+
+        // --- MODAL FUNCTIONS ---
+        function showAddSessionModal() {
+            const modalContainer = document.getElementById('addSessionModal');
+            modalContainer.innerHTML = `
+                <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-lg m-4">
+                    <h3 class="text-2xl font-bold text-tangoo-secondary mb-6">Create New Session</h3>
+                    <form id="addSessionForm" class="space-y-4">
+                        <input type="text" name="title" placeholder="Session Title" class="w-full p-2 border rounded" required>
+                        <input type="text" name="objective" placeholder="Objective" class="w-full p-2 border rounded" required>
+                        <textarea name="description" placeholder="Description" class="w-full p-2 border rounded" rows="3" required></textarea>
+                        <input type="text" name="facilitators" placeholder="Facilitators" class="w-full p-2 border rounded">
+                        <select name="duration" class="w-full p-2 border rounded" required><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>60 min</option><option value="90">90 min</option><option value="120">120 min</option><option value="180">180 min</option></select>
+                        <div class="mt-8 flex justify-end space-x-4">
+                            <button type="button" class="cancel-modal-btn px-4 py-2 bg-slate-200 rounded">Cancel</button>
+                            <button type="submit" class="px-4 py-2 bg-tangoo-primary text-white rounded">Save Session</button>
+                        </div>
+                    </form>
+                </div>`;
+            modalContainer.classList.remove('hidden');
+            modalContainer.querySelector('.cancel-modal-btn').addEventListener('click', () => modalContainer.classList.add('hidden'));
+            modalContainer.querySelector('#addSessionForm').addEventListener('submit', handleAddSession);
+        }
+        function handleAddSession(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const newSession = { id: `session-${Date.now()}`, title: formData.get('title'), objective: formData.get('objective'), description: formData.get('description'), facilitator: formData.get('facilitators'), duration: parseInt(formData.get('duration')), resources: [] };
+            initialAgenda[activeSingleDay].items.push(newSession);
+            document.getElementById('addSessionModal').classList.add('hidden');
+            render();
+        }
+        function showDeleteConfirmModal(itemId) {
+            const modalContainer = document.getElementById('deleteConfirmModal');
+            modalContainer.innerHTML = `
+                <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-sm m-4 text-center">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">Are you sure?</h3>
+                    <p class="text-slate-600 mb-6">Do you really want to delete this session? This action cannot be undone.</p>
+                    <div class="flex justify-center space-x-4">
+                        <button class="cancel-modal-btn px-6 py-2 bg-slate-200 rounded">Cancel</button>
+                        <button id="confirmDeleteBtn" class="px-6 py-2 bg-red-600 text-white rounded">Delete</button>
+                    </div>
+                </div>`;
+            modalContainer.classList.remove('hidden');
+            modalContainer.querySelector('.cancel-modal-btn').addEventListener('click', () => modalContainer.classList.add('hidden'));
+            modalContainer.querySelector('#confirmDeleteBtn').addEventListener('click', () => {
+                findAndRemoveItem(itemId);
+                modalContainer.classList.add('hidden');
+                render();
+            });
+        }
+
+        // --- DRAG & DROP FUNCTIONS ---
+        function onDragStart(e) {
+            if (e.target.closest('[contenteditable="true"]') || e.target.closest('.editing')) { e.preventDefault(); return; }
+            draggedItem = e.currentTarget;
+            setTimeout(() => draggedItem.classList.add('dragging'), 0);
+            placeholder = document.createElement('div');
+            placeholder.className = 'placeholder';
+            placeholder.style.height = `${draggedItem.offsetHeight}px`;
+        }
+        function onDragEnd() { if (draggedItem) draggedItem.classList.remove('dragging'); draggedItem = null; if (placeholder?.parentNode) placeholder.parentNode.removeChild(placeholder); placeholder = null; }
+        function onDragOver(e) { e.preventDefault(); const container = e.currentTarget; const afterElement = getDragAfterElement(container, e.clientY); if (afterElement == null) container.appendChild(placeholder); else container.insertBefore(placeholder, afterElement); }
+        function onDragLeave(e) { }
+        function onDrop(e) {
+            e.preventDefault();
+            const targetContainer = e.currentTarget;
+            if (!targetContainer || !draggedItem) return;
+            const itemData = findAndRemoveItem(draggedItem.dataset.itemId);
+            if (!itemData) return;
+            const targetDayId = targetContainer.closest('.day-column').id;
+            const placeholderIndex = Array.from(targetContainer.children).indexOf(placeholder);
+            initialAgenda[targetDayId].items.splice(placeholderIndex, 0, itemData);
+            render();
+        }
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.agenda-item:not(.dragging)')];
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) return { offset: offset, element: child };
+                else return closest;
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // --- DATA UTILS ---
+        function findItem(itemId) { for (const dayId in initialAgenda) { const item = initialAgenda[dayId].items.find(i => i.id === itemId); if (item) return item; } return null; }
+        function findAndRemoveItem(itemId) { for (const dayId in initialAgenda) { const itemIndex = initialAgenda[dayId].items.findIndex(i => i.id === itemId); if (itemIndex > -1) return initialAgenda[dayId].items.splice(itemIndex, 1)[0]; } return null; }
+        function timeToMinutes(timeStr) { const [hours, minutes] = timeStr.split(':').map(Number); return hours * 60 + minutes; }
+        function minutesToTime(totalMinutes) { const hours = Math.floor(totalMinutes / 60); const minutes = totalMinutes % 60; return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`; }
+
+        // --- EXPORT FUNCTIONS ---
+        function downloadJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(initialAgenda, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "agenda.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+            let y = 20;
+            const pageHeight = doc.internal.pageSize.height;
+            const margin = 15;
+            const contentWidth = doc.internal.pageSize.width - (margin * 2);
+
+            doc.setFontSize(18);
+            doc.setTextColor('#003366');
+            doc.text("Tangoo Sync Summit: ETNA RISING", margin, y);
+            y += 10;
+
+            Object.values(initialAgenda).forEach(day => {
+                if (y > pageHeight - 30) { doc.addPage(); y = 20; }
+                doc.setFontSize(14);
+                doc.setTextColor('#FF6A00');
+                doc.text(day.title, margin, y);
+                y += 8;
+
+                let currentTime = timeToMinutes(day.startTime);
+                day.items.forEach(item => {
+                    const startTimeStr = minutesToTime(currentTime);
+                    const endTimeStr = minutesToTime(currentTime + item.duration);
+                    
+                    const itemBlockHeight = calculatePdfBlockHeight(doc, item, contentWidth);
+                    if (y + itemBlockHeight > pageHeight - 15) { doc.addPage(); y = 20; }
+
+                    doc.setFontSize(11);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor('#003366');
+                    doc.text(`${startTimeStr} - ${endTimeStr} | ${item.title} (${item.duration} min)`, margin, y);
+                    y += 6;
+
+                    doc.setFont(undefined, 'normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor('#475569');
+
+                    if (item.facilitator) {
+                        doc.setFont(undefined, 'bold');
+                        doc.text("Facilitators:", margin, y);
+                        doc.setFont(undefined, 'normal');
+                        doc.text(item.facilitator, margin + 20, y);
+                        y += 5;
+                    }
+                    
+                    doc.setFont(undefined, 'bold');
+                    doc.text("Objective:", margin, y);
+                    doc.setFont(undefined, 'normal');
+                    const objectiveLines = doc.splitTextToSize(item.objective, contentWidth - 20);
+                    doc.text(objectiveLines, margin + 20, y);
+                    y += (objectiveLines.length * 3.5) + 2;
+
+                    doc.setFont(undefined, 'bold');
+                    doc.text("Description:", margin, y);
+                    doc.setFont(undefined, 'normal');
+                    const descLines = doc.splitTextToSize(item.description, contentWidth - 20);
+                    doc.text(descLines, margin + 20, y);
+                    y += (descLines.length * 3.5) + 2;
+
+                    if (item.resources && item.resources.length > 0) {
+                        doc.setFont(undefined, 'bold');
+                        doc.text("Resources:", margin, y);
+                        doc.setFont(undefined, 'normal');
+                        doc.setTextColor('#007BFF');
+                        doc.textWithLink(item.resources[0].label, margin + 20, y, { url: item.resources[0].url });
+                        y += 5;
+                    }
+
+                    y += 4; // Spacing between items
+                    currentTime += item.duration;
+                });
+                y += 5;
+            });
+
+            doc.save('Tangoo_Sync_Summit_Agenda_Detailed.pdf');
+        }
+        
+        function calculatePdfBlockHeight(doc, item, contentWidth) {
+            let height = 10; // Initial for title
+            doc.setFontSize(9);
+            if(item.facilitator) height += 5;
+            height += (doc.splitTextToSize(item.objective, contentWidth - 20).length * 3.5) + 2;
+            height += (doc.splitTextToSize(item.description, contentWidth - 20).length * 3.5) + 2;
+            if(item.resources?.length > 0) height += 5;
+            return height;
+        }
+
+        // --- INITIAL RENDER & GLOBAL LISTENERS ---
+        document.addEventListener('DOMContentLoaded', render);
+        document.addEventListener('click', (e) => {
+            if (!downloadBtn.contains(e.target)) {
+                downloadDropdown.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

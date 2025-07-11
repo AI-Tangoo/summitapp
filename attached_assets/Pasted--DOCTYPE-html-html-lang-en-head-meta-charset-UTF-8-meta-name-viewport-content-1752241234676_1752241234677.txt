@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tangoo Sync Summit 2025</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom styles to apply brand colors and font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Define brand colors for easier use in Tailwind config (or custom CSS) */
+        :root {
+            --tangoo-primary: #FF6A00;
+            --tangoo-secondary: #003366;
+            --tangoo-neutral: #F5F5F5;
+            --tangoo-dark-text: #1a202c; /* A dark grey, almost black */
+        }
+        
+        /* Custom utility classes using brand colors */
+        .bg-tangoo-primary { background-color: var(--tangoo-primary); }
+        .text-tangoo-primary { color: var(--tangoo-primary); }
+        .border-tangoo-primary { border-color: var(--tangoo-primary); }
+        .hover\:bg-tangoo-primary-dark:hover { background-color: #E65A00; } /* A slightly darker shade for hover */
+
+        .bg-tangoo-secondary { background-color: var(--tangoo-secondary); }
+        .text-tangoo-secondary { color: var(--tangoo-secondary); }
+        .border-tangoo-secondary { border-color: var(--tangoo-secondary); }
+        .hover\:bg-tangoo-secondary-dark:hover { background-color: #002244; }
+
+        /* Background with overlay for text legibility */
+        .background-container {
+            background-image: url('https://images.unsplash.com/photo-1587579698239-a9471191506a?q=80&w=2574&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .background-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 51, 102, 0.7); /* Using secondary color for the overlay */
+            z-index: 1;
+        }
+        
+        /* Ensure content is above the overlay */
+        .content-container {
+            position: relative;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body class="bg-gray-900">
+
+    <!-- Main container for the landing page -->
+    <div class="background-container flex items-center justify-center min-h-screen w-full">
+        
+        <!-- Content container, centered on the page -->
+        <div class="content-container text-center text-white p-8 max-w-4xl mx-auto">
+            
+            <!-- Main Title -->
+            <h1 class="text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-4">
+                Tangoo Sync Summit 2025
+            </h1>
+            
+            <!-- Mission Statement -->
+            <p class="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-12">
+                For the Executive Leadership and Project Teams of Tangoo. Streamlining decision-making for a faster, more effective planning process.
+            </p>
+            
+            <!-- Call-to-Action Buttons Container -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                
+                <!-- Primary CTA: Launch Agenda Planner -->
+                <a href="https://sites.google.com/tangoomedia.com/speakers/agenda" target="_blank" rel="noopener noreferrer" class="group w-full sm:w-auto">
+                    <div class="bg-tangoo-primary text-white font-bold py-4 px-8 rounded-lg shadow-lg transform transition-transform duration-300 ease-in-out hover:scale-105 hover:bg-tangoo-primary-dark">
+                        <span class="text-xl">Launch Agenda Planner</span>
+                        <p class="text-sm font-normal text-orange-100 mt-1">For agenda proposal and finalization.</p>
+                    </div>
+                </a>
+                
+                <!-- Secondary CTA: View Keynote Speakers -->
+                <a href="https://sites.google.com/tangoomedia.com/speakers/speakers" target="_blank" rel="noopener noreferrer" class="group w-full sm:w-auto">
+                     <div class="bg-transparent border-2 border-tangoo-primary text-tangoo-primary font-bold py-4 px-8 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-tangoo-primary hover:text-white">
+                        <span class="text-xl">View Keynote Speakers</span>
+                     </div>
+                </a>
+
+            </div>
+            
+        </div>
+    </div>
+
+</body>
+</html>
