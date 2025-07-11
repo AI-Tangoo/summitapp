@@ -1375,41 +1375,41 @@ export default function AgendaBoard({
     
     // Smart positioning: determine if popover should appear on left or right
     const popoverWidth = 384; // w-96 = 24rem = 384px
-    const popoverHeight = 400; // Estimated height for content
     const screenWidth = window.innerWidth;
     const screenHeight = window.innerHeight;
+    
+    // Calculate available space in each direction
     const spaceOnRight = screenWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
-    const spaceBelow = screenHeight - popoverData.rect.bottom;
+    const spaceBelow = screenHeight - popoverData.rect.top;
     const spaceAbove = popoverData.rect.top;
     
-    // Show on left if there's not enough space on right, or if left has more space
+    // Horizontal positioning
     const showOnLeft = spaceOnRight < popoverWidth + 32 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 32);
-    
     const leftPosition = showOnLeft 
-      ? `${popoverData.rect.left - popoverWidth - 16}px`
-      : `${popoverData.rect.right + 16}px`;
+      ? `${Math.max(16, popoverData.rect.left - popoverWidth - 16)}px`
+      : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 16)}px`;
     
-    // Vertical positioning: ensure popover doesn't go off screen
+    // Vertical positioning - always ensure popover fits in viewport
+    const maxAvailableHeight = Math.max(200, screenHeight - 64); // Minimum 200px, with 32px margin on top/bottom
     let topPosition = popoverData.rect.top;
     
-    // If popover would go below screen, move it up
-    if (topPosition + popoverHeight > screenHeight - 16) {
-      topPosition = screenHeight - popoverHeight - 16;
+    // If popover would extend beyond bottom, adjust position
+    const estimatedContentHeight = Math.min(600, maxAvailableHeight); // Reasonable estimate
+    if (topPosition + estimatedContentHeight > screenHeight - 32) {
+      topPosition = Math.max(32, screenHeight - estimatedContentHeight - 32);
     }
     
-    // If popover would go above screen, keep it at minimum distance from top
-    if (topPosition < 16) {
-      topPosition = 16;
-    }
+    // Ensure popover doesn't go above screen
+    topPosition = Math.max(32, topPosition);
     
     return (
       <div 
-        className="fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 -translate-y-2 pointer-events-auto"
+        className="fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto"
         style={{
           left: leftPosition,
           top: `${topPosition}px`,
-          maxHeight: `${screenHeight - 32}px`, // Ensure content fits in viewport
+          maxHeight: `${Math.max(200, screenHeight - topPosition - 32)}px`
         }}
         onMouseEnter={() => {
           if (!isFixed) {
