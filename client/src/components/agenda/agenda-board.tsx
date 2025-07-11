@@ -1293,13 +1293,13 @@ export default function AgendaBoard({
                     return (
                       <div
                         key={`${dayInfo.dayId}-${item.originalIndex}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 ${getItemClass(item.title)} border border-white/30 hover:shadow-2xl hover:z-20 hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-30' : ''}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 ${getItemClass(item.title)} border border-white/30 hover:shadow-2xl hover:z-50 hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-50' : ''}`}
                         style={{
                           top: `${64 + topPosition}px`, // 64px offset for header
                           left: `${8 + leftPercentage * 0.01 * (100 - 16)}%`, // Dynamic left positioning
                           width: `${widthPercentage * 0.94}%`, // Dynamic width with small gap
                           height: `${Math.max(height, 32)}px`,
-                          zIndex: isInEditMode ? 30 : 10,
+                          zIndex: isInEditMode ? 50 : 10,
                       background: `linear-gradient(135deg, ${getItemClass(item.title).includes('bg-blue') ? '#3B82F6' : 
                         getItemClass(item.title).includes('bg-emerald') ? '#10B981' :
                         getItemClass(item.title).includes('bg-amber') ? '#F59E0B' :
@@ -1347,7 +1347,7 @@ export default function AgendaBoard({
                     </div>
                     
                     {/* Interactive Hover Popover with Edit Mode */}
-                    <div className={`absolute left-full top-0 ml-4 w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-40 transform ${
+                    <div className={`absolute left-full top-0 ml-4 w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[100] transform ${
                       isInEditMode 
                         ? 'opacity-100 scale-100 -translate-y-2 pointer-events-auto' 
                         : 'opacity-0 group-hover:opacity-100 scale-95 group-hover:scale-100 group-hover:-translate-y-2 pointer-events-none group-hover:pointer-events-auto'
