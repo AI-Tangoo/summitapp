@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a React-based event management platform built for the Tangoo Sync Summit 2025. The application provides tools for managing event agendas and speaker analysis with an interactive dashboard interface. The system uses a full-stack TypeScript architecture with React frontend and Express backend, utilizing PostgreSQL for data persistence through Drizzle ORM.
+This is a comprehensive React-based event management platform built for the Tangoo Sync Summit 2025. The application provides tools for managing event agendas and speaker analysis with an interactive dashboard interface. The system features a complete role-based access control system with 5 distinct user roles (Super Admin, Admin, Approver, Proposer, Viewer) and includes draft agenda functionality, proposal workflows, and AI-assisted planning capabilities. The system uses a full-stack TypeScript architecture with React frontend and Express backend, utilizing PostgreSQL for data persistence through Drizzle ORM.
 
 ## User Preferences
 
@@ -57,7 +57,34 @@ Preferred communication style: Simple, everyday language.
 3. **Data Layer**: Storage interface abstracts database operations
 4. **Response**: Type-safe data transfer using shared schema definitions
 
-The application currently uses in-memory storage for development but is architected to easily switch to PostgreSQL database operations.
+The application uses PostgreSQL database with comprehensive schema including users, agenda items, draft agenda items, proposals, comments, notifications, and invitations. Key features include:
+
+## Recent Changes (July 2025)
+
+### Major Architecture Evolution
+- **Proposer Role System**: Evolved from basic commenter role to full proposer capability with draft agenda functionality
+- **Draft Agenda Management**: Added complete draft agenda system allowing proposers to create, edit, and submit full agenda proposals
+- **Enhanced Proposal Workflow**: Supports both individual item changes and complete agenda proposals
+- **Link-based Invitation System**: Implemented shareable invitation links with automatic role assignment
+- **AI Helper Integration**: Prepared infrastructure for AI-assisted agenda planning and suggestions
+
+### Database Schema Updates
+- Added `draftAgendaItems` table for proposer draft management
+- Extended `proposals` table to support full agenda proposals and AI suggestions
+- Updated user roles to include 'proposer' replacing 'commenter'
+- Enhanced invitation system with token-based links
+
+### API Enhancements
+- Complete draft agenda API endpoints (`/api/draft-agenda/*`)
+- Copy live agenda to draft functionality
+- Submit draft as proposal endpoint
+- Enhanced role-based authentication middleware
+
+### Frontend Improvements
+- Updated admin dashboard with new role management
+- Enhanced agenda page with draft mode toggle
+- Improved role-based UI permissions
+- Better error handling and user feedback
 
 ## External Dependencies
 

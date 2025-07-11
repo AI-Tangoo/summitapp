@@ -208,6 +208,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Draft agenda API routes (for proposers)
+  app.get("/api/draft-agenda", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const userId = req.currentUser.id;
+      const draftItems = await storage.getDraftAgendaItems(userId);
+      res.json(draftItems);
+    } catch (error) {
+      console.log(`Error getting draft agenda items: ${error}`);
+      res.status(500).json({ error: "Failed to get draft agenda items" });
+    }
+  });
+
+  app.post("/api/draft-agenda", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const userId = req.currentUser.id;
+      const itemData = { ...req.body, draftId: userId };
+      const item = await storage.createDraftAgendaItem(itemData);
+      res.status(201).json(item);
+    } catch (error) {
+      console.log(`Error creating draft agenda item: ${error}`);
+      res.status(400).json({ error: "Failed to create draft agenda item" });
+    }
+  });
+
+  app.put("/api/draft-agenda/:id", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const item = await storage.updateDraftAgendaItem(parseInt(id), req.body);
+      res.json(item);
+    } catch (error) {
+      console.log(`Error updating draft agenda item: ${error}`);
+      res.status(400).json({ error: "Failed to update draft agenda item" });
+    }
+  });
+
+  app.delete("/api/draft-agenda/:id", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteDraftAgendaItem(parseInt(id));
+      res.status(204).send();
+    } catch (error) {
+      console.log(`Error deleting draft agenda item: ${error}`);
+      res.status(500).json({ error: "Failed to delete draft agenda item" });
+    }
+  });
+
+  app.post("/api/draft-agenda/copy-live", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const userId = req.currentUser.id;
+      await storage.copyLiveAgendaToDraft(userId);
+      res.status(204).send();
+    } catch (error) {
+      console.log(`Error copying live agenda to draft: ${error}`);
+      res.status(500).json({ error: "Failed to copy live agenda to draft" });
+    }
+  });
+
+  app.post("/api/draft-agenda/submit", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const userId = req.currentUser.id;
+      const { description } = req.body;
+      const proposal = await storage.submitDraftAsProposal(userId, description);
+      res.status(201).json(proposal);
+    } catch (error) {
+      console.log(`Error submitting draft as proposal: ${error}`);
+      res.status(500).json({ error: "Failed to submit draft as proposal" });
+    }
+  });
+
+  app.post("/api/draft-agenda/clear", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const userId = req.currentUser.id;
+      await storage.clearDraftAgenda(userId);
+      res.status(204).send();
+    } catch (error) {
+      console.log(`Error clearing draft agenda: ${error}`);
+      res.status(500).json({ error: "Failed to clear draft agenda" });
+    }
+  });
+
   // Speaker API routes
   app.get("/api/speakers", async (req, res) => {
     try {

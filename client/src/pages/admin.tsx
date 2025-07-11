@@ -41,7 +41,7 @@ interface Proposal {
 
 const roleOptions = [
   { value: 'viewer', label: 'Viewer', description: 'Can only view content' },
-  { value: 'commenter', label: 'Commenter', description: 'Can view and comment' },
+  { value: 'proposer', label: 'Proposer', description: 'Can create draft agendas and proposals' },
   { value: 'approver', label: 'Approver', description: 'Can approve proposals' },
   { value: 'admin', label: 'Admin', description: 'Can manage content and users' },
   { value: 'super_admin', label: 'Super Admin', description: 'Full system access' }

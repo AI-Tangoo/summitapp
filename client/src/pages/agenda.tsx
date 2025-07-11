@@ -1,17 +1,24 @@
 import { useState } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
+import DraftModeToggle from "@/components/agenda/draft-mode-toggle";
 import { downloadPDF } from "@/lib/pdf-export";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
   const [isModalOpen, setIsModalOpen] = useState(false);
-
+  const [isDraftMode, setIsDraftMode] = useState(false);
+  const { isProposer } = useAuth();
+  const { toast } = useToast();
 
   const handleDownloadPDF = async () => {
-    if (agendaItems) {
-      await downloadPDF(agendaItems);
+    const items = isDraftMode ? draftItems : agendaItems;
+    if (items) {
+      await downloadPDF(items);
     }
   };
 
@@ -23,6 +30,42 @@ export default function Agenda() {
       return response.json();
     }
   });
+
+  const { data: draftItems, isLoading: draftLoading } = useQuery({
+    queryKey: ['/api/draft-agenda'],
+    enabled: isProposer && isDraftMode,
+  });
+
+  const copyLiveToDraft = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/draft-agenda/copy-live', { method: 'POST' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/draft-agenda'] });
+      toast({
+        title: "Success",
+        description: "Live agenda copied to draft for editing.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to copy live agenda to draft",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleToggleDraftMode = () => {
+    setIsDraftMode(!isDraftMode);
+  };
+
+  const handleCopyLiveToDraft = () => {
+    copyLiveToDraft.mutate();
+  };
+
+  const currentItems = isDraftMode ? draftItems : agendaItems;
+  const currentLoading = isDraftMode ? draftLoading : isLoading;
 
 
 
@@ -63,6 +106,13 @@ export default function Agenda() {
           </button>
         </div>
         <div className="flex space-x-4">
+          <DraftModeToggle
+            isDraftMode={isDraftMode}
+            onToggleDraftMode={handleToggleDraftMode}
+            onCopyLiveToDraft={handleCopyLiveToDraft}
+            isProposer={isProposer}
+            hasDraftItems={!!draftItems && draftItems.length > 0}
+          />
           <button
             onClick={() => setIsModalOpen(true)}
             className="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
@@ -86,12 +136,16 @@ export default function Agenda() {
       </div>
 
       {/* Agenda Board */}
-      {isLoading ? (
+      {currentLoading ? (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
         </div>
       ) : (
-        <AgendaBoard viewMode={viewMode} agendaItems={agendaItems} />
+        <AgendaBoard 
+          viewMode={viewMode} 
+          agendaItems={currentItems} 
+          isDraftMode={isDraftMode}
+        />
       )}
 
       {/* Session Modal */}

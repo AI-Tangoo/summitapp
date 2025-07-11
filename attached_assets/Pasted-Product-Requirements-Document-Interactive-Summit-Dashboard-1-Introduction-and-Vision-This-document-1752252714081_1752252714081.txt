@@ -1,0 +1,270 @@
+Product Requirements Document: Interactive Summit Dashboard
+1. Introduction and Vision
+This document outlines the requirements for a comprehensive, interactive dashboard for the "Tangoo Sync Summit." The vision is to create a centralized, dynamic platform that moves beyond a static agenda. This tool will serve as a single source of truth for planning, finalizing, and experiencing the summit. It is designed for the executive leadership team and project organizers to streamline decision-making, facilitate real-time collaboration, and provide a seamless user experience for all participants.
+
+2. User Roles and Permissions
+The dashboard will operate on a Role-Based Access Control (RBAC) model to ensure security and proper workflow.
+
+Role
+
+Description
+
+Key Permissions
+
+Super Admin
+
+The system owner with full control.
+
+Has all Admin permissions; Can manage other Super Admins; Manages system settings.
+
+Admin
+
+Manages the dashboard, content, and users.
+
+Has all Approver and Editor permissions; Can invite, edit, and remove users (except Super Admins).
+
+Approver
+
+Reviews and validates proposed changes.
+
+Can view all content and proposals; Can approve or reject changes proposed by Commenters.
+
+Editor
+
+Manages the agenda content directly.
+
+Has all Commenter permissions; Can directly create, edit, delete, and reorder agenda items.
+
+Commenter / Proposer
+
+Suggests changes and provides feedback.
+
+Can view all content; Can add comments, which function as proposals for changes.
+
+Viewer
+
+Read-only access for attendees.
+
+Can view the final agenda and expand items for details; Cannot edit or comment.
+
+
+Export to Sheets
+3. Feature Breakdown
+3.1. Home View & Authentication
+
+Landing Page: A simple, visually appealing home screen that welcomes users.
+
+Authentication: Users must log in via a secure Single Sign-On (SSO) method (e.g., Google SSO). The system must restrict access to authorized users only.
+
+Navigation: The home view will feature two primary calls-to-action:
+
+A button to navigate to the "Interactive Agenda Tool."
+
+A button linking to the "Shortlisted Keynote Speakers" page.
+
+3.2. The Interactive Agenda
+
+View Modes: Users can toggle between:
+
+Single Day View: Focus on one day at a time with clear navigation between days.
+
+Full Agenda View: A continuous vertical scroll of all summit days.
+
+Agenda Items: Each session will be a "tile" displaying its title and time.
+
+Click-to-Expand: Clicking anywhere on the tile will expand it to show deep-dive information: a detailed description, session objectives, and facilitators.
+
+Resource Links: The expanded view will contain clickable buttons for any associated documents or links (e.g., "View Presentation Deck").
+
+Color Coding: Tiles will be color-coded for easy identification (e.g., a specific color for workshops, another for breaks, lunches, dinners, etc.).
+
+3.3. Dynamic Scheduling & Editing (For Admins/Editors)
+
+Drag-and-Drop: Users with editing privileges can reorder the agenda by dragging and dropping tiles to a new time slot or a different day.
+
+Bidirectional Time/Duration Editing:
+
+The start time, end time, and duration of each agenda item are editable.
+
+Logic: Changing the start/end time will automatically update the duration. Changing the duration will automatically update the end time. This ensures the schedule remains logically consistent.
+
+3.4. User Management Dashboard (For Admins/Super Admins)
+
+Admin Interface: A dedicated "Admin" or "Manage Users" section.
+
+Invite Users: Admins can invite new users by entering their email address and assigning them a role from a dropdown menu. The system will send an email invitation.
+
+Edit & Remove Users: The interface will display a list of all users. Admins can change a user's role or remove them from the dashboard. The permissions hierarchy will be enforced (e.g., an Admin cannot remove a Super Admin).
+
+3.5. Proposal and Approval Workflow
+
+Proposing Changes: A Commenter/Proposer can suggest a change to an agenda item by leaving a comment. The comment is then formally submitted as a "proposal."
+
+Review Interface: Proposed changes will be clearly highlighted in the UI for Approvers, Admins, and Super Admins. They will be notified of pending proposals.
+
+Approval/Rejection: Approvers will have "Approve" and "Reject" buttons for each proposal.
+
+On Approval: The proposed change is automatically applied to the agenda item.
+
+On Rejection: The proposal is marked as "Rejected," and the proposer is notified.
+
+3.6. Export and Data Management
+
+Disclaimer: A note will be visible stating that changes are not auto-saved to a permanent file and that users must download the agenda to preserve their version.
+
+Download Options: A "Download" button will provide two formats:
+
+PDF: A clean, print-friendly document of the entire agenda, including all the deep-dive information from the expanded tiles.
+
+Code (JSON): A JSON file representing the current state of the agenda data, useful for backup or technical purposes.
+
+4. Technical Considerations
+Backend: A robust backend will manage authentication, user roles, permissions logic, and database interactions.
+
+Database: A database (e.g., Replit DB, Firestore, etc.) will store user data, roles, and all agenda content.
+
+Frontend: The UI will be built with a modern JavaScript framework (e.g., React, Vue) to handle the dynamic and interactive components.
+
+5. Success Metrics
+Adoption Rate: Percentage of invited summit organizers and leaders actively using the dashboard.
+
+Time to Finalize Agenda: A reduction in the time it takes to finalize the summit agenda compared to previous methods (e.g., email chains, spreadsheets).
+
+User Satisfaction: Positive feedback gathered through a simple survey regarding the dashboard's ease of use and effectiveness.
+
+Feature Usage: Analytics on the usage of key features like drag-and-drop, the proposal system, and the download options.
+
+
+
+
+
+
+
+so for commenter role I want to
+
+
+
+they have the ability to edit, delete, add sessions to the agenda planner but when they are done they can press the button that says send entire proposal and it will be received as a proposal from approver and above to view and then approve or reject it
+
+
+
+then as a commenter they can have the AI Helper where it can answer more information for the agenda planner or help them suggest anythingg. If there is any suggestion it should come to approver and above the proposal to be rejected or approved
+
+
+
+Then as a commenter on each workshop session there is a comment section that they can give a comment about that
+
+
+
+
+Show thinking
+Of course. This is an excellent evolution of the "Commenter" role, turning it into a more active "Proposer" and introducing an AI assistant to enhance the planning process. This requires a significant update to the product's features and logic.
+
+Here is the updated Product Requirements Document (PRD).
+
+Product Requirements Document: Advanced Proposal Workflow & AI Helper
+1. Introduction
+This document outlines a major revision to the User Management and Permissions system for the Interactive Summit Dashboard. The "Commenter" role will be evolved into a "Proposer" with full drafting capabilities, and a new "AI Helper" will be introduced to assist in agenda planning. The goal is to create a powerful, collaborative environment where team members can propose comprehensive agenda versions for a streamlined approval process.
+
+2. Revised User Roles and Permissions
+The Commenter role is now redefined as Proposer.
+
+Role
+
+Description
+
+Key Permissions
+
+Super Admin
+
+System owner with full control.
+
+• Has all permissions of an Admin and Approver.
+
+Admin
+
+Manages dashboard, content, users, and approvals.
+
+• Has all permissions of an Approver and Editor.
+
+Approver
+
+Reviews and validates proposed agenda versions.
+
+• Can view the live agenda and all submitted proposals.
+• Can approve or reject an entire proposed agenda version.
+• Cannot directly edit content.
+
+Proposer (formerly Commenter)
+
+Drafts and proposes new versions of the agenda.
+
+• Can view the live agenda.
+• Has full editing rights (add, edit, delete sessions) in a personal "Draft Mode."
+• Can submit their entire draft agenda as a single proposal for review.
+• Can add discussion comments to individual sessions.
+
+Viewer
+
+Read-only access.
+
+• Can view the live agenda only.
+
+
+Export to Sheets
+3. Feature Breakdown
+3.1. The Proposer's "Draft Mode"
+
+When a user with the Proposer role accesses the agenda planner, they will operate in a "Draft Mode."
+
+Full Editing Capability: In this mode, the Proposer has complete freedom to edit the agenda. They can add new sessions, delete existing ones, modify all details (time, duration, description), and reorder items via drag-and-drop.
+
+Isolated Changes: These changes are saved as a personal draft and are not visible to other users. Their actions do not affect the official "live" agenda until their proposal is approved.
+
+"Submit for Review" Button: A prominent button labeled "Submit Agenda for Review" will be visible at all times. This is the key action to move their draft into the approval workflow.
+
+3.2. The AI Helper
+
+The Proposer will have access to an AI-powered assistant within the dashboard.
+
+Interface: The AI Helper will be accessible via a discreet chat icon or sidebar.
+
+Functions:
+
+Q&A: The Proposer can ask questions about the current agenda (e.g., "How many workshops are on Day 2?" or "Summarize the goals of the 'Etna Rising' session.").
+
+Suggestions: The Proposer can ask for suggestions (e.g., "Suggest a good time for a 30-minute networking break" or "Propose a fun team-building activity for the evening.").
+
+AI Suggestions as Proposals:
+
+When the AI makes a suggestion (e.g., "Add a 'Welcome Drinks' session at 7 PM on Day 1"), the user will have an "Add to Draft" button next to the suggestion.
+
+Clicking this adds the session directly to their draft agenda, where it can be further edited. This AI-suggested item becomes part of their overall proposal package.
+
+3.3. The Approval Workflow
+
+This workflow is initiated when a Proposer clicks "Submit Agenda for Review."
+
+Submission: The Proposer's entire draft version of the agenda is saved as a single, cohesive proposal.
+
+Notification: All users with Approver, Admin, or Super Admin roles are notified that a new agenda version is ready for review.
+
+Review Interface: The Approver is presented with a clear comparison view:
+
+The "Current Live Agenda" side-by-side with the "Proposed Agenda."
+
+Changes (additions, deletions, modifications) should be visually highlighted for easy comparison.
+
+Decision: The Approver has two options for the entire proposal:
+
+Approve: The proposed version completely replaces the current live agenda, becoming the new official version for all users to see. The Proposer is notified of the approval.
+
+Reject: The proposed version is discarded. The Proposer is notified of the rejection and can then make further edits to their draft before submitting it again.
+
+3.4. Session-Specific Comments
+
+This feature is for discussion and is separate from the formal approval workflow.
+
+On each agenda tile (in both live and draft views), there will be a standard comment section.
+
+Any user (except Viewer) can add comments here to discuss specific sessions, ask questions, or provide feedback without creating a formal proposal.

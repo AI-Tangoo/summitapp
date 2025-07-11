@@ -1,6 +1,7 @@
 import {
   users,
   agendaItems,
+  draftAgendaItems,
   speakers,
   proposals,
   comments,
@@ -10,6 +11,8 @@ import {
   type UpsertUser,
   type AgendaItem,
   type InsertAgendaItem,
+  type DraftAgendaItem,
+  type InsertDraftAgendaItem,
   type Speaker,
   type InsertSpeaker,
   type Proposal,
@@ -45,6 +48,15 @@ export interface IStorage {
   updateAgendaItem(id: number, item: Partial<InsertAgendaItem>): Promise<AgendaItem>;
   deleteAgendaItem(id: number): Promise<void>;
   updateAgendaItemPosition(id: number, position: number): Promise<void>;
+  
+  // Draft agenda management
+  getDraftAgendaItems(userId: string): Promise<DraftAgendaItem[]>;
+  createDraftAgendaItem(item: InsertDraftAgendaItem): Promise<DraftAgendaItem>;
+  updateDraftAgendaItem(id: number, item: Partial<InsertDraftAgendaItem>): Promise<DraftAgendaItem>;
+  deleteDraftAgendaItem(id: number): Promise<void>;
+  clearDraftAgenda(userId: string): Promise<void>;
+  copyLiveAgendaToDraft(userId: string): Promise<void>;
+  submitDraftAsProposal(userId: string, description?: string): Promise<Proposal>;
   
   // Speaker management
   getSpeakers(): Promise<Speaker[]>;
@@ -236,6 +248,77 @@ export class DatabaseStorage implements IStorage {
       .update(agendaItems)
       .set({ position })
       .where(eq(agendaItems.id, id));
+  }
+
+  // Draft agenda management methods
+  async getDraftAgendaItems(userId: string): Promise<DraftAgendaItem[]> {
+    const { asc } = await import("drizzle-orm");
+    return await db.select().from(draftAgendaItems).where(eq(draftAgendaItems.draftId, userId)).orderBy(asc(draftAgendaItems.position));
+  }
+
+  async createDraftAgendaItem(item: InsertDraftAgendaItem): Promise<DraftAgendaItem> {
+    const [newItem] = await db
+      .insert(draftAgendaItems)
+      .values(item)
+      .returning();
+    return newItem;
+  }
+
+  async updateDraftAgendaItem(id: number, item: Partial<InsertDraftAgendaItem>): Promise<DraftAgendaItem> {
+    const [updatedItem] = await db
+      .update(draftAgendaItems)
+      .set({ ...item, updatedAt: new Date() })
+      .where(eq(draftAgendaItems.id, id))
+      .returning();
+    return updatedItem;
+  }
+
+  async deleteDraftAgendaItem(id: number): Promise<void> {
+    await db.delete(draftAgendaItems).where(eq(draftAgendaItems.id, id));
+  }
+
+  async clearDraftAgenda(userId: string): Promise<void> {
+    await db.delete(draftAgendaItems).where(eq(draftAgendaItems.draftId, userId));
+  }
+
+  async copyLiveAgendaToDraft(userId: string): Promise<void> {
+    // First clear existing draft
+    await this.clearDraftAgenda(userId);
+    
+    // Get all live agenda items
+    const liveItems = await this.getAgendaItems();
+    
+    // Copy each item to draft
+    for (const item of liveItems) {
+      await this.createDraftAgendaItem({
+        draftId: userId,
+        itemId: item.itemId,
+        dayId: item.dayId,
+        title: item.title,
+        duration: item.duration,
+        startTime: item.startTime,
+        objective: item.objective,
+        description: item.description,
+        facilitator: item.facilitator,
+        resources: item.resources,
+        position: item.position,
+      });
+    }
+  }
+
+  async submitDraftAsProposal(userId: string, description?: string): Promise<Proposal> {
+    // Get all draft items for this user
+    const draftItems = await this.getDraftAgendaItems(userId);
+    
+    // Create a proposal with the full draft agenda
+    const proposal = await this.createProposal({
+      proposedBy: userId,
+      proposalType: 'full_agenda',
+      proposedChanges: draftItems,
+      comment: description || 'Full agenda proposal submitted for review',
+    });
+    
+    return proposal;
   }
 
   // Speaker management methods

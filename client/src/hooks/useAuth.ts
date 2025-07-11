@@ -13,8 +13,9 @@ export function useAuth() {
     // Role-based permission helpers
     canManageUsers: user && ['super_admin', 'admin'].includes(user.role),
     canApproveProposals: user && ['super_admin', 'admin', 'approver'].includes(user.role),
-    canMakeProposals: user && ['super_admin', 'admin', 'approver', 'commenter'].includes(user.role),
-    canViewContent: user && ['super_admin', 'admin', 'approver', 'commenter', 'viewer'].includes(user.role),
+    canMakeProposals: user && ['super_admin', 'admin', 'approver', 'proposer'].includes(user.role),
+    canViewContent: user && ['super_admin', 'admin', 'approver', 'proposer', 'viewer'].includes(user.role),
+    isProposer: user && user.role === 'proposer',
     isSuperAdmin: user && user.role === 'super_admin',
     isAdmin: user && ['super_admin', 'admin'].includes(user.role),
   };

@@ -68,7 +68,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  role: varchar("role", { length: 20 }).notNull().default("viewer"), // super_admin, admin, approver, commenter, viewer
+  role: varchar("role", { length: 20 }).notNull().default("viewer"), // super_admin, admin, approver, proposer, viewer
   invitedBy: varchar("invited_by").references(() => users.id),
   status: varchar("status", { length: 20 }).notNull().default("active"), // active, inactive, pending
   createdAt: timestamp("created_at").defaultNow(),
@@ -78,16 +78,34 @@ export const users = pgTable("users", {
 // Proposals for changes to agenda items
 export const proposals = pgTable("proposals", {
   id: serial("id").primaryKey(),
-  agendaItemId: integer("agenda_item_id").references(() => agendaItems.id).notNull(),
+  agendaItemId: integer("agenda_item_id").references(() => agendaItems.id),
   proposedBy: varchar("proposed_by").references(() => users.id).notNull(),
-  proposalType: varchar("proposal_type", { length: 20 }).notNull(), // edit, delete, create
-  proposedChanges: json("proposed_changes").notNull(), // The actual proposed changes
+  proposalType: varchar("proposal_type", { length: 20 }).notNull(), // edit, delete, create, full_agenda, ai_suggestion
+  proposedChanges: json("proposed_changes").notNull(), // The actual proposed changes or full agenda
   comment: text("comment"), // Optional comment explaining the proposal
   status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, approved, rejected
   reviewedBy: varchar("reviewed_by").references(() => users.id),
   reviewedAt: timestamp("reviewed_at"),
   reviewComment: text("review_comment"),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Draft agenda items table for proposer's draft mode
+export const draftAgendaItems = pgTable("draft_agenda_items", {
+  id: serial("id").primaryKey(),
+  draftId: varchar("draft_id").notNull(), // User's draft identifier (user_id)
+  itemId: varchar("item_id").notNull(),
+  dayId: varchar("day_id").notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  duration: integer("duration").notNull(), // in minutes
+  startTime: varchar("start_time").notNull(),
+  objective: text("objective"),
+  description: text("description"),
+  facilitator: varchar("facilitator", { length: 100 }),
+  resources: json("resources").default([]),
+  position: integer("position").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Comments on agenda items (separate from proposals)
@@ -141,6 +159,12 @@ export const insertCommentSchema = createInsertSchema(comments).omit({
   updatedAt: true,
 });
 
+export const insertDraftAgendaItemSchema = createInsertSchema(draftAgendaItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
   createdAt: true,
@@ -152,6 +176,8 @@ export type InsertProposal = z.infer<typeof insertProposalSchema>;
 export type Proposal = typeof proposals.$inferSelect;
 export type InsertComment = z.infer<typeof insertCommentSchema>;
 export type Comment = typeof comments.$inferSelect;
+export type InsertDraftAgendaItem = z.infer<typeof insertDraftAgendaItemSchema>;
+export type DraftAgendaItem = typeof draftAgendaItems.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
 
