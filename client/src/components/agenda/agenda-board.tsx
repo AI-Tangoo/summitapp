@@ -825,20 +825,21 @@ export default function AgendaBoard({
 
   const getItemClass = (title: string) => {
     const lowerTitle = title.toLowerCase();
+    // Bold, saturated colors with proper contrast for executive readability
     if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
-      return 'bg-gradient-to-br from-slate-100 to-slate-200 text-slate-800 border-slate-300';
+      return 'bg-gradient-to-br from-slate-200 to-slate-300'; // Light background for dark text
     } else if (lowerTitle.includes('coffee break') || lowerTitle.includes('break')) {
-      return 'bg-gradient-to-br from-amber-100 to-amber-200 text-amber-900 border-amber-300';
+      return 'bg-gradient-to-br from-amber-200 to-amber-300'; // Light background for dark text
     } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner') || lowerTitle.includes('meal')) {
-      return 'bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-900 border-emerald-300';
+      return 'bg-gradient-to-br from-emerald-200 to-emerald-300'; // Light background for dark text
     } else if (lowerTitle.includes('workshop') || lowerTitle.includes('session')) {
-      return 'bg-gradient-to-br from-blue-100 to-blue-200 text-blue-900 border-blue-300';
+      return 'bg-gradient-to-br from-blue-600 to-blue-700'; // Saturated background for white text
     } else if (lowerTitle.includes('keynote') || lowerTitle.includes('presentation')) {
-      return 'bg-gradient-to-br from-purple-100 to-purple-200 text-purple-900 border-purple-300';
+      return 'bg-gradient-to-br from-purple-600 to-purple-700'; // Saturated background for white text
     } else if (lowerTitle.includes('networking') || lowerTitle.includes('social')) {
-      return 'bg-gradient-to-br from-rose-100 to-rose-200 text-rose-900 border-rose-300';
+      return 'bg-gradient-to-br from-rose-500 to-rose-600'; // Saturated background for white text
     }
-    return 'bg-gradient-to-br from-indigo-100 to-indigo-200 text-indigo-900 border-indigo-300';
+    return 'bg-gradient-to-br from-indigo-600 to-indigo-700'; // Default saturated background for white text
   };
 
   const timeToMinutes = (time: string) => {
@@ -1131,24 +1132,28 @@ export default function AgendaBoard({
         )}
       </div>
 
-      {/* Full Summit Grid - Strategic Block View */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      {/* Executive Master Schedule - Pixel-Perfect Grid Alignment */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
         {dayDurations.map((dayInfo) => {
-          const heightPercentage = Math.max((dayInfo.totalMinutes / maxDuration) * 100, 20); // Minimum 20% height
+          const heightPercentage = Math.max((dayInfo.totalMinutes / maxDuration) * 100, 25); // Professional minimum height
           
           return (
             <div 
               key={dayInfo.dayId} 
-              className="bg-white rounded-xl shadow-lg border border-slate-200 p-6 hover:shadow-xl transition-all duration-200 cursor-pointer"
+              className="bg-white rounded-xl shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-200 cursor-pointer"
               onClick={() => {
                 setActiveDay(dayInfo.dayId);
                 // Don't change view mode, just update active day for reference
               }}
-              style={{ minHeight: `${Math.max(heightPercentage, 200)}px` }}
+              style={{ 
+                minHeight: `${Math.max(heightPercentage * 6, 400)}px`, // Increased height for better readability
+                fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif'
+              }}
             >
-              <div className="flex flex-col h-full">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-tangoo-secondary">{dayInfo.title}</h3>
+              <div className="flex flex-col h-full p-6">
+                {/* Day Header - Perfect Top Alignment */}
+                <div className="flex items-start justify-between mb-6">
+                  <h3 className="text-xl font-bold text-tangoo-secondary leading-tight">{dayInfo.title}</h3>
                   {/* Day Level Proposal Button */}
                   {showProposalButtons && proposals && onProposalChange && (
                     <Dialog>
@@ -1188,13 +1193,24 @@ export default function AgendaBoard({
                   )}
                 </div>
                 
-                <div className="text-xs text-slate-500 mb-3 flex items-center space-x-2">
-                  <span>⏱️ {Math.round(dayInfo.totalMinutes / 60)}h total</span>
-                  <span>•</span>
-                  <span>📋 {dayInfo.items?.length || 0} sessions</span>
+                {/* Day Metrics - Clean Typography */}
+                <div className="text-sm text-slate-600 mb-6 flex items-center space-x-4 font-medium">
+                  <span className="flex items-center space-x-1">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>{Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h total</span>
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span className="flex items-center space-x-1">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <span>{dayInfo.items?.length || 0} sessions</span>
+                  </span>
                 </div>
                 
-                {/* Master Schedule Blocks - Information-Rich Design */}
+                {/* Pixel-Perfect Strategic Blocks - Professional Design System */}
                 <div className="flex-1 space-y-1">
                   {dayInfo.items?.slice(0, 6).map((item: any, index: number) => {
                     // Calculate precise timing for each session
@@ -1207,42 +1223,76 @@ export default function AgendaBoard({
                     const endTimeStr = minutesToTime(sessionEndTime);
                     
                     const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 100, 25);
-                    const isLargeBlock = blockHeight > 30;
+                    const isLargeBlock = blockHeight > 35;
+                    const isMediumBlock = blockHeight > 25 && blockHeight <= 35;
+                    
+                    // Determine text color based on background for WCAG AA compliance
+                    const getTextColor = (title: string) => {
+                      const lowerTitle = title.toLowerCase();
+                      if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
+                        return 'text-slate-900'; // Dark text on light background
+                      } else if (lowerTitle.includes('coffee break') || lowerTitle.includes('break')) {
+                        return 'text-amber-900'; // Dark text on light background
+                      } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner') || lowerTitle.includes('meal')) {
+                        return 'text-emerald-900'; // Dark text on light background
+                      }
+                      return 'text-white'; // White text on saturated backgrounds
+                    };
+                    
+                    const textColor = getTextColor(item.title);
+                    const isLightText = textColor === 'text-white';
                     
                     return (
                       <div
                         key={index}
-                        className={`rounded-lg p-3 text-xs ${getItemClass(item.title)} relative group cursor-pointer hover:shadow-lg transition-all duration-200 border border-opacity-30`}
-                        style={{ height: `${blockHeight}%`, minHeight: isLargeBlock ? '60px' : '40px' }}
-                        title={`${item.title} • ${startTimeStr} - ${endTimeStr} • ${item.duration} minutes${item.facilitator ? ' • ' + item.facilitator : ''}`}
+                        className={`rounded-lg relative group cursor-pointer transition-all duration-200 ${getItemClass(item.title)} border border-black border-opacity-10`}
+                        style={{ 
+                          height: `${blockHeight}%`, 
+                          minHeight: isLargeBlock ? '72px' : isMediumBlock ? '56px' : '44px',
+                          fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif'
+                        }}
+                        title={`${item.title} • ${startTimeStr} - ${endTimeStr} • ${item.duration} minutes`}
                       >
-                        {/* Duration Badge - Top Right Corner */}
-                        <div className="absolute top-2 right-2 bg-black bg-opacity-20 text-white text-xs px-2 py-1 rounded-full font-medium">
-                          {item.duration}min
-                        </div>
-                        
-                        {/* Session Content */}
-                        <div className="pr-16 h-full flex flex-col justify-center">
-                          {/* Session Title - Primary Information */}
-                          <div className={`font-bold leading-tight mb-1 ${isLargeBlock ? 'text-sm' : 'text-xs'} line-clamp-2`}>
+                        {/* Content Container with Perfect Padding */}
+                        <div className="absolute inset-0 p-4 flex flex-col justify-start">
+                          {/* Session Title - Primary Element (Semibold, Largest) */}
+                          <div className={`
+                            font-semibold leading-tight mb-2 ${textColor}
+                            ${isLargeBlock ? 'text-base' : isMediumBlock ? 'text-sm' : 'text-xs'}
+                            line-clamp-2
+                          `}>
                             {item.title}
                           </div>
                           
-                          {/* Time Range - Secondary Information */}
-                          <div className={`font-medium opacity-80 ${isLargeBlock ? 'text-xs' : 'text-xs'} tracking-wide`}>
+                          {/* Start & End Time - Secondary Element (Regular, Smaller, Lower Contrast) */}
+                          <div className={`
+                            font-normal tracking-wide
+                            ${isLargeBlock ? 'text-sm' : 'text-xs'}
+                            ${isLightText ? 'text-white text-opacity-85' : 'text-gray-700'}
+                          `}>
                             {startTimeStr} - {endTimeStr}
                           </div>
                           
-                          {/* Facilitator - Tertiary Information (only on larger blocks) */}
+                          {/* Facilitator (only on large blocks for spacing) */}
                           {isLargeBlock && item.facilitator && (
-                            <div className="text-xs opacity-70 mt-1 truncate">
+                            <div className={`
+                              text-xs mt-2 truncate font-normal
+                              ${isLightText ? 'text-white text-opacity-70' : 'text-gray-600'}
+                            `}>
                               {item.facilitator}
                             </div>
                           )}
                         </div>
                         
-                        {/* Interactive Elements on Hover */}
-                        <div className="absolute inset-0 bg-black bg-opacity-5 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"></div>
+                        {/* Duration Badge - Tertiary Element (Bottom-Right, Pill Shape) */}
+                        <div className="absolute bottom-3 right-3">
+                          <div className="bg-gray-100 bg-opacity-95 text-gray-800 text-xs font-medium px-3 py-1 rounded-full shadow-sm">
+                            {item.duration}min
+                          </div>
+                        </div>
+                        
+                        {/* Hover Enhancement */}
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-5 transition-all duration-200 rounded-lg"></div>
                         
                         {/* Session Level Proposal Button */}
                         {showProposalButtons && proposals && onProposalChange && (

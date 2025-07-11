@@ -1,0 +1,57 @@
+Core Requirement: A Refined Design System for Information Display
+While retaining the "Strategic Block View" layout, apply the following specific design rules to the information within each block to guarantee readability and a sophisticated visual order.
+
+1. Typography and Information Hierarchy:
+
+The text inside each block must be structured to be instantly scannable. Use a clean, modern sans-serif font family (e.g., Inter, SF Pro).
+
+Session Title (Primary Element):
+
+Font Weight: Semibold.
+
+Size: The largest text within the block.
+
+Placement: Top-aligned.
+
+Start & End Time (Secondary Element):
+
+Font Weight: Regular.
+
+Size: Smaller than the title.
+
+Color: A slightly lower contrast color (e.g., a dark gray instead of pure black) to visually subordinate it to the title.
+
+Placement: Directly below the title.
+
+Duration Badge (Tertiary Element):
+
+Font Weight: Medium.
+
+Size: The smallest text.
+
+Design: A contained "pill" shape with a light gray background and dark text.
+
+Placement: Positioned consistently in the bottom-right corner of the block to create a predictable location for this data point.
+
+2. Spacing and Alignment (The "Design Way"):
+
+Internal Padding: Ensure there is adequate internal padding (white space) around the content within each block. The text should never touch the edges, making it feel breathable and uncluttered, even in the shortest-duration blocks.
+
+Vertical Rhythm: The spacing between the Title and the Time information should be consistent across all blocks.
+
+Grid Alignment: All blocks within the grid must be perfectly top-aligned. This creates a clean, organized horizontal axis across the entire multi-day view.
+
+3. Color and Readability:
+
+Background Colors: The background fill of each block should be bold and saturated, based on the session category (workshops, breaks, etc.).
+
+Contrast Ratio: All text placed on top of these colored backgrounds must meet WCAG AA accessibility standards for contrast. This is a non-negotiable rule to ensure readability for all users. Use white text on dark colors and dark text on light colors accordingly.
+
+Deliverable:
+Generate a single, high-fidelity, "pixel-perfect" mockup of the "Full Summit View." This final design must:
+
+Demonstrate the application of the entire design system, including the specified typography, hierarchy, and spacing.
+
+Include several blocks of varying heights (durations) to prove that the design system is robust and maintains its clarity and order regardless of the block's size.
+
+Showcase the impeccable alignment and spacing that results in a clean, professional, and visually stunning dashboard layout.
