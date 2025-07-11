@@ -1373,12 +1373,25 @@ export default function AgendaBoard({
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     const isFixed = !!fixedPopover;
     
+    // Smart positioning: determine if popover should appear on left or right
+    const popoverWidth = 384; // w-96 = 24rem = 384px
+    const screenWidth = window.innerWidth;
+    const spaceOnRight = screenWidth - popoverData.rect.right;
+    const spaceOnLeft = popoverData.rect.left;
+    
+    // Show on left if there's not enough space on right, or if left has more space
+    const showOnLeft = spaceOnRight < popoverWidth + 32 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 32);
+    
+    const leftPosition = showOnLeft 
+      ? `${popoverData.rect.left - popoverWidth - 16}px`
+      : `${popoverData.rect.right + 16}px`;
+    
     return (
       <div 
         className="fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 -translate-y-2 pointer-events-auto"
         style={{
-          left: `${popoverData.rect.right + 16}px`,
-          top: `${popoverData.rect.top}px`,
+          left: leftPosition,
+          top: `${Math.max(16, popoverData.rect.top)}px`, // Ensure it doesn't go above screen
         }}
         onMouseEnter={() => {
           if (!isFixed) {
@@ -1391,6 +1404,12 @@ export default function AgendaBoard({
           }
         }}
       >
+        {/* Arrow indicator */}
+        <div 
+          className={`absolute top-6 w-3 h-3 bg-white/95 border border-slate-200/60 transform rotate-45 ${
+            showOnLeft ? 'right-[-6px] border-l-0 border-b-0' : 'left-[-6px] border-r-0 border-t-0'
+          }`}
+        />
         <div className="p-6 space-y-5">
           {/* Elegant Header with Action Buttons */}
           <div className="border-b border-slate-100 pb-4">
