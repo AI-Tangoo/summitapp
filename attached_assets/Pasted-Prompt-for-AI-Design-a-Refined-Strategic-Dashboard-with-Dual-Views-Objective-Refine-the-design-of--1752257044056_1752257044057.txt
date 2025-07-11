@@ -1,0 +1,42 @@
+Prompt for AI: Design a Refined Strategic Dashboard with Dual Views
+Objective:
+Refine the design of the "Strategic Block View" for the summit agenda. The updated UI must provide dedicated viewing modes for both a "Full Summit" overview and a focused "Single Day" deep dive, ensuring the dashboard is optimized for both macro-level strategic planning and detailed daily scheduling.
+
+Persona:
+Act as a senior Project Manager and strategic advisor to an executive leadership team. You are an expert in data visualization and know how to present complex information in a simple, elegant, and actionable way. Your design must empower executives to seamlessly switch between a high-level "forest" view and a detailed "trees" view of the agenda.
+
+Core UI/UX Requirements:
+The foundation of the design remains the "Strategic Block View," where agenda items are duration-based, color-coded blocks. We will now integrate dedicated view controls into this paradigm.
+
+1. Prominent View Controls:
+
+At the top of the agenda interface, there must be a clean and intuitive set of controls (e.g., toggle switches or tabs) that allow the user to select their preferred view.
+
+The options should be: "Full Summit View" and "Single Day View."
+
+2. "Full Summit View" (The Strategic Overview)
+
+Default Layout: This is the default view when the user first opens the agenda. It displays all days of the summit side-by-side in a horizontal grid or as distinct columns.
+
+Purpose: This view is optimized for at-a-glance, strategic understanding. Executives can instantly see the overall pacing, compare the "weight" of different days, and understand the balance of activities across the entire event.
+
+Functionality: In this view, the blocks are proportionally sized to show their duration relative to the whole summit. Details are revealed on hover to keep the main view clean.
+
+3. "Single Day View" (The Focused Deep Dive)
+
+Layout: When a user switches to this view (or clicks on a specific day from the Full Summit view), the interface should smoothly transition to focus on only that one day.
+
+Purpose: This view is for detailed planning and work. The single day's column expands to fill the screen, allowing the agenda blocks to be wider and display more information by default (e.g., showing the session facilitator's name directly on the block).
+
+Functionality: All editing and proposal tools are available here, making it the ideal mode for making detailed adjustments to a specific day's schedule. Clear navigation must be present to switch between different single days (e.g., "Day 1," "Day 2" tabs).
+
+4. Seamless Integration of Existing Features:
+
+The note-driven proposal system (with "Propose Note" icons on blocks, day headers, and for the overall agenda) must be seamlessly integrated and fully functional within both viewing modes.
+
+Deliverable:
+Generate two distinct, high-fidelity visual mockups to illustrate this dual-view system:
+
+A mockup of the "Full Summit View," showcasing the multi-day horizontal grid with the proportionally sized, color-coded blocks. This should emphasize the strategic overview.
+
+A second mockup of the "Single Day View," showing one day's schedule expanded to fill the screen, with larger blocks displaying more detail by default.

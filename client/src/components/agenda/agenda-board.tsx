@@ -958,54 +958,81 @@ export default function AgendaBoard({
     });
 
     return (
-      <div>
-        {/* Day Tabs */}
-        <div className="flex justify-center mb-6">
-          <div className="flex space-x-2 bg-white p-1 rounded-lg shadow-sm">
+      <div className="space-y-6">
+        {/* Enhanced Day Navigation for Single Day View */}
+        <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-3">
+              <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
+              <h3 className="text-lg font-bold text-slate-900">Detailed Day Planning</h3>
+            </div>
+            <div className="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+              Focus Mode - Expanded view for detailed scheduling
+            </div>
+          </div>
+          
+          <div className="flex space-x-3 overflow-x-auto pb-2">
             {sortedDays.map(([dayId, dayData]) => (
               <button
                 key={dayId}
                 onClick={() => setActiveDay(dayId)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-all ${
-                  activeDay === dayId 
-                    ? 'border-tangoo-primary text-tangoo-primary font-semibold' 
-                    : 'border-transparent text-gray-600'
+                className={`flex-shrink-0 px-6 py-3 rounded-lg font-medium transition-all duration-200 border-2 ${
+                  activeDay === dayId
+                    ? 'bg-tangoo-primary text-white border-tangoo-primary shadow-lg'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
                 }`}
               >
-                {dayData.title}
+                <div className="text-left">
+                  <div className="font-semibold">{dayData.title}</div>
+                  <div className="text-xs opacity-75">{dayData.startTime}</div>
+                </div>
               </button>
             ))}
           </div>
         </div>
-        
-        {/* Day Content */}
+
+        {/* Expanded Single Day Content */}
         {agendaByDay[activeDay] && (
-          <div className="bg-white rounded-lg shadow-lg p-6">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h3 className="text-2xl font-bold text-tangoo-secondary">{agendaByDay[activeDay].title}</h3>
-                <p className="text-gray-600">Starting at {agendaByDay[activeDay].startTime}</p>
+          <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-8">
+            <div className="flex items-center justify-between mb-8">
+              <div className="space-y-2">
+                <h2 className="text-3xl font-bold text-slate-900">{agendaByDay[activeDay].title}</h2>
+                <div className="flex items-center space-x-4 text-slate-600">
+                  <span className="flex items-center space-x-1">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Starting at {agendaByDay[activeDay].startTime}</span>
+                  </span>
+                  <span className="flex items-center space-x-1">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <span>{agendaByDay[activeDay].items?.length || 0} sessions</span>
+                  </span>
+                </div>
               </div>
+              
               {/* Day Level Proposal Button */}
               {showProposalButtons && proposals && onProposalChange && (
                 <Dialog>
                   <DialogTrigger asChild>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="border-blue-300 text-blue-700 hover:bg-blue-100"
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      className="border-green-300 text-green-700 hover:bg-green-100 px-6 py-3"
                     >
-                      <MessageSquare className="h-4 w-4 mr-1" />
-                      Propose Change for this Day
+                      <MessageSquare className="h-5 w-5 mr-2" />
+                      Propose Day Changes
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Propose Change for {agendaByDay[activeDay].title}</DialogTitle>
+                      <DialogTitle>Propose Changes for {agendaByDay[activeDay].title}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4">
                       <p className="text-sm text-gray-600">
-                        Share your feedback about this day's flow, content, or timing.
+                        Share your feedback about this entire day's schedule.
                       </p>
                       <Textarea
                         value={proposals.days[activeDay] || ''}
@@ -1013,7 +1040,7 @@ export default function AgendaBoard({
                           ...proposals,
                           days: { ...proposals.days, [activeDay]: e.target.value }
                         })}
-                        placeholder="e.g., 'This day feels too packed. Recommend adding a longer afternoon break.' or 'The energy on this day seems low; can we move a more dynamic session here?'"
+                        placeholder="e.g., 'This day feels too packed' or 'Suggest adding more break time' or 'Move the workshop to the afternoon'"
                         rows={4}
                       />
                       <div className="flex justify-end">
@@ -1024,7 +1051,10 @@ export default function AgendaBoard({
                 </Dialog>
               )}
             </div>
-            {renderDay(activeDay, agendaByDay[activeDay])}
+            
+            <div className="space-y-4">
+              {renderDay(activeDay, agendaByDay[activeDay])}
+            </div>
           </div>
         )}
       </div>
@@ -1037,16 +1067,206 @@ export default function AgendaBoard({
     return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
   });
 
+  // Calculate total duration for each day for proportional sizing
+  const dayDurations = sortedDays.map(([dayId, dayData]) => {
+    const totalMinutes = dayData.items?.reduce((sum: number, item: any) => sum + item.duration, 0) || 0;
+    return { dayId, totalMinutes, ...dayData };
+  });
+  
+  const maxDuration = Math.max(...dayDurations.map(d => d.totalMinutes));
+
   return (
-    <div className="grid gap-6">
-      {sortedDays.map(([dayId, dayData]) => (
-        <div key={dayId} className="bg-white rounded-lg shadow-lg p-6">
-          <h3 className="text-xl font-bold text-tangoo-secondary mb-4 border-b-2 border-tangoo-primary pb-2">
-            {dayData.title}
-          </h3>
-          {renderDay(dayId, dayData)}
+    <div className="space-y-6">
+      {/* Strategic Summit Overview Header */}
+      <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
+            <h3 className="text-lg font-bold text-slate-900">Strategic Summit Overview</h3>
+          </div>
+          <div className="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+            Compare days and overall pacing - Duration-based strategic blocks
+          </div>
         </div>
-      ))}
+        
+        {/* Overall Summit Proposal Button */}
+        {showProposalButtons && proposals && onProposalChange && (
+          <div className="mt-4 pt-4 border-t border-slate-200">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="border-purple-300 text-purple-700 hover:bg-purple-100"
+                >
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Propose Overall Summit Changes
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Propose Changes for Overall Summit</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600">
+                    Share your high-level feedback about the entire summit structure, flow, and strategic alignment.
+                  </p>
+                  <Textarea
+                    value={proposals.overall || ''}
+                    onChange={(e) => onProposalChange({
+                      ...proposals,
+                      overall: e.target.value
+                    })}
+                    placeholder="e.g., 'The summit feels front-loaded with content. Suggest balancing strategic sessions across all days' or 'Missing dedicated networking time between days 2 and 3'"
+                    rows={4}
+                  />
+                  <div className="flex justify-end">
+                    <Button>Propose Suggestion</Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        )}
+      </div>
+
+      {/* Full Summit Grid - Strategic Block View */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        {dayDurations.map((dayInfo) => {
+          const heightPercentage = Math.max((dayInfo.totalMinutes / maxDuration) * 100, 20); // Minimum 20% height
+          
+          return (
+            <div 
+              key={dayInfo.dayId} 
+              className="bg-white rounded-xl shadow-lg border border-slate-200 p-6 hover:shadow-xl transition-all duration-200 cursor-pointer"
+              onClick={() => {
+                setActiveDay(dayInfo.dayId);
+                // Don't change view mode, just update active day for reference
+              }}
+              style={{ minHeight: `${Math.max(heightPercentage, 200)}px` }}
+            >
+              <div className="flex flex-col h-full">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold text-tangoo-secondary">{dayInfo.title}</h3>
+                  {/* Day Level Proposal Button */}
+                  {showProposalButtons && proposals && onProposalChange && (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-green-600 hover:bg-green-100 p-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <MessageSquare className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Propose Changes for {dayInfo.title}</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <p className="text-sm text-gray-600">
+                            Share your feedback about this day's strategic positioning and flow.
+                          </p>
+                          <Textarea
+                            value={proposals.days[dayInfo.dayId] || ''}
+                            onChange={(e) => onProposalChange({
+                              ...proposals,
+                              days: { ...proposals.days, [dayInfo.dayId]: e.target.value }
+                            })}
+                            placeholder="e.g., 'This day feels too packed' or 'Suggest adding more break time'"
+                            rows={4}
+                          />
+                          <div className="flex justify-end">
+                            <Button>Propose Suggestion</Button>
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  )}
+                </div>
+                
+                <div className="text-xs text-slate-500 mb-3 flex items-center space-x-2">
+                  <span>⏱️ {Math.round(dayInfo.totalMinutes / 60)}h total</span>
+                  <span>•</span>
+                  <span>📋 {dayInfo.items?.length || 0} sessions</span>
+                </div>
+                
+                {/* Proportional session blocks */}
+                <div className="flex-1 space-y-2">
+                  {dayInfo.items?.slice(0, 4).map((item: any, index: number) => {
+                    const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 100, 15);
+                    return (
+                      <div
+                        key={index}
+                        className={`rounded-lg p-2 text-xs ${getItemClass(item.title)} relative group`}
+                        style={{ height: `${blockHeight}%`, minHeight: '24px' }}
+                        title={`${item.title} (${item.duration} min)`}
+                      >
+                        <div className="font-medium truncate">{item.title}</div>
+                        <div className="text-xs opacity-75">{item.duration}min</div>
+                        
+                        {/* Session Level Proposal Button */}
+                        {showProposalButtons && proposals && onProposalChange && (
+                          <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-blue-600 hover:bg-blue-100 p-1 h-6 w-6"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <MessageSquare className="h-3 w-3" />
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent>
+                                <DialogHeader>
+                                  <DialogTitle>Propose Changes for "{item.title}"</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4">
+                                  <p className="text-sm text-gray-600">
+                                    Share your specific feedback about this session.
+                                  </p>
+                                  <Textarea
+                                    value={proposals.sessions[item.id?.toString()] || ''}
+                                    onChange={(e) => onProposalChange({
+                                      ...proposals,
+                                      sessions: { ...proposals.sessions, [item.id?.toString() || index]: e.target.value }
+                                    })}
+                                    placeholder="e.g., 'Suggest shortening this to 60 minutes' or 'Can we get a different speaker?'"
+                                    rows={4}
+                                  />
+                                  <div className="flex justify-end">
+                                    <Button>Propose Suggestion</Button>
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  
+                  {/* Show truncation indicator if more items exist */}
+                  {(dayInfo.items?.length || 0) > 4 && (
+                    <div className="text-xs text-slate-400 text-center py-1">
+                      +{(dayInfo.items?.length || 0) - 4} more sessions
+                    </div>
+                  )}
+                </div>
+                
+                <div className="mt-3 pt-3 border-t border-slate-200">
+                  <div className="text-xs text-slate-500">
+                    Click to focus on this day
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
