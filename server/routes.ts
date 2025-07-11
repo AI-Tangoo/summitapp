@@ -60,7 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       
       // Prevent deleting yourself or other super admins (unless you're super admin)
-      if (id === req.user.claims.sub) {
+      if (id === req.currentUser.id) {
         return res.status(400).json({ error: "Cannot delete yourself" });
       }
       
@@ -90,7 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Cannot create invite for super admin role" });
       }
 
-      const inviteToken = await storage.createInviteLink(role, req.user.claims.sub);
+      const inviteToken = await storage.createInviteLink(role, req.currentUser.id);
       const inviteLink = `${req.protocol}://${req.hostname}/join?token=${inviteToken}`;
       
       res.status(201).json({ 
