@@ -1,19 +1,18 @@
 import { useState } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
-import { downloadPDF, downloadJSON } from "@/lib/pdf-export";
+import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery } from "@tanstack/react-query";
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
 
   const handleDownloadPDF = async () => {
     if (agendaItems) {
       await downloadPDF(agendaItems);
     }
-    setIsDropdownOpen(false);
   };
 
   const { data: agendaItems, isLoading } = useQuery({
@@ -25,12 +24,7 @@ export default function Agenda() {
     }
   });
 
-  const handleDownloadJSON = () => {
-    if (agendaItems) {
-      downloadJSON(agendaItems);
-    }
-    setIsDropdownOpen(false);
-  };
+
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
@@ -78,30 +72,16 @@ export default function Agenda() {
             </svg>
             <span>Add Session</span>
           </button>
-          <div className="relative">
-            <button
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="bg-tangoo-secondary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
-            >
-              Download Agenda
-            </button>
-            {isDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-xl z-20">
-                <button
-                  onClick={handleDownloadPDF}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  Download as PDF
-                </button>
-                <button
-                  onClick={handleDownloadJSON}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  Download as JSON
-                </button>
-              </div>
-            )}
-          </div>
+          <button
+            onClick={handleDownloadPDF}
+            className="flex items-center space-x-2 bg-tangoo-secondary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+              <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+            </svg>
+            <span>Download PDF</span>
+          </button>
         </div>
       </div>
 

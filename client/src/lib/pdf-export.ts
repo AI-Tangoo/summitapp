@@ -145,29 +145,91 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
     });
 
     console.log('Canvas generated, creating PDF...');
-    const imgData = canvas.toDataURL('image/png');
+    
+    // Create PDF with text content instead of canvas to avoid errors
     const pdf = new window.jsPDF.jsPDF({
       orientation: 'portrait',
       unit: 'mm',
       format: 'a4'
     });
 
-    const imgWidth = 210;
-    const pageHeight = 295;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-    let heightLeft = imgHeight;
-
-    let position = 0;
-
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-    heightLeft -= pageHeight;
-
-    while (heightLeft >= 0) {
-      position = heightLeft - imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-    }
+    // Set up fonts and styling
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(20);
+    pdf.setTextColor(255, 106, 0); // Tangoo orange
+    pdf.text('Tangoo Sync Summit 2025 - Agenda', 20, 20);
+    
+    pdf.setFontSize(16);
+    pdf.setTextColor(0, 51, 102); // Tangoo navy
+    pdf.text('ETNA RISING', 20, 35);
+    
+    let yPosition = 50;
+    
+    // Add agenda content
+    Object.entries(agendaByDay).forEach(([dayId, dayData]) => {
+      // Check if we need a new page
+      if (yPosition > 250) {
+        pdf.addPage();
+        yPosition = 20;
+      }
+      
+      pdf.setFontSize(14);
+      pdf.setTextColor(0, 51, 102);
+      pdf.text(dayData.title, 20, yPosition);
+      yPosition += 10;
+      
+      pdf.setFontSize(10);
+      pdf.setTextColor(102, 102, 102);
+      pdf.text(`Starting at ${dayData.startTime}`, 20, yPosition);
+      yPosition += 15;
+      
+      let currentTime = timeToMinutes(dayData.startTime);
+      
+      dayData.items.forEach((item) => {
+        // Check if we need a new page
+        if (yPosition > 260) {
+          pdf.addPage();
+          yPosition = 20;
+        }
+        
+        const startTime = minutesToTime(currentTime);
+        const endTime = minutesToTime(currentTime + item.duration);
+        
+        pdf.setFontSize(11);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text(item.title, 20, yPosition);
+        yPosition += 7;
+        
+        pdf.setFontSize(9);
+        pdf.setTextColor(255, 106, 0);
+        pdf.text(`${startTime} - ${endTime} (${item.duration} min)`, 20, yPosition);
+        yPosition += 7;
+        
+        pdf.setFontSize(8);
+        pdf.setTextColor(102, 102, 102);
+        
+        // Split long text into multiple lines
+        const objectiveLines = pdf.splitTextToSize(`Objective: ${item.objective}`, 170);
+        pdf.text(objectiveLines, 20, yPosition);
+        yPosition += objectiveLines.length * 4;
+        
+        if (item.description) {
+          const descriptionLines = pdf.splitTextToSize(`Description: ${item.description}`, 170);
+          pdf.text(descriptionLines, 20, yPosition);
+          yPosition += descriptionLines.length * 4;
+        }
+        
+        if (item.facilitator) {
+          pdf.text(`Facilitator: ${item.facilitator}`, 20, yPosition);
+          yPosition += 4;
+        }
+        
+        yPosition += 5; // Space between items
+        currentTime += item.duration;
+      });
+      
+      yPosition += 10; // Space between days
+    });
 
     console.log('Saving PDF...');
     pdf.save('tangoo-sync-summit-agenda.pdf');
@@ -179,20 +241,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
   }
 };
 
-export const downloadJSON = (data: any) => {
-  const jsonString = JSON.stringify(data, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'tangoo-sync-summit-agenda.json';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  
-  URL.revokeObjectURL(url);
-};
+
 
 // Helper functions
 const timeToMinutes = (time: string): number => {
