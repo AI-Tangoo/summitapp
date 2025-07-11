@@ -643,14 +643,20 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Refresh the agenda data
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      // Refresh the agenda data to trigger repositioning
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      // Reset edit state
       setEditMode(null);
       setEditFormData({});
       
+      // Close any open popovers to see the repositioned tile
+      setHoveredItem(null);
+      setFixedPopover(null);
+      
       toast({
         title: "Success",
-        description: "Agenda item updated successfully",
+        description: "Session updated and repositioned successfully",
       });
     } catch (error) {
       console.error('Failed to save agenda item:', error);
@@ -800,6 +806,12 @@ export default function AgendaBoard({
   };
 
   const calculateItemEndTime = (item: AgendaItem): string => {
+    // Use actual saved end time if available
+    if (item.endTime) {
+      return item.endTime;
+    }
+    
+    // Calculate from start time and duration
     const startTime = calculateItemStartTime(item);
     return calculateEndTime(startTime, item.duration);
   };
@@ -1327,12 +1339,26 @@ export default function AgendaBoard({
                 const timeSlots: { startTime: number; endTime: number; items: any[] }[] = [];
                 
                 dayInfo.items?.forEach((item: any, index: number) => {
-                  // Calculate precise timing for each session
-                  let sessionStartTime = timeToMinutes(dayInfo.startTime);
-                  for (let i = 0; i < index; i++) {
-                    sessionStartTime += dayInfo.items[i].duration;
+                  // Use actual saved start time if available, otherwise calculate sequentially
+                  let sessionStartTime;
+                  if (item.startTime) {
+                    // Use the actual saved start time from the database
+                    sessionStartTime = timeToMinutes(item.startTime);
+                  } else {
+                    // Fallback to sequential calculation
+                    sessionStartTime = timeToMinutes(dayInfo.startTime);
+                    for (let i = 0; i < index; i++) {
+                      sessionStartTime += dayInfo.items[i].duration;
+                    }
                   }
-                  const sessionEndTime = sessionStartTime + item.duration;
+                  
+                  // Calculate end time - use saved end time if available, otherwise calculate
+                  let sessionEndTime;
+                  if (item.endTime) {
+                    sessionEndTime = timeToMinutes(item.endTime);
+                  } else {
+                    sessionEndTime = sessionStartTime + item.duration;
+                  }
                   
                   // Find or create time slot
                   let slot = timeSlots.find(s => 
