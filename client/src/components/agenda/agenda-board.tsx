@@ -1113,20 +1113,20 @@ export default function AgendaBoard({
               <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
                 <button
                   onClick={() => setSummitView('full')}
-                  className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
                     summitView === 'full' 
-                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white shadow-md' 
-                      : 'text-slate-800 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white font-bold shadow-md' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
                   }`}
                 >
                   Complete View • 5 Days
                 </button>
                 <button
                   onClick={() => setSummitView('core')}
-                  className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
                     summitView === 'core' 
-                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white shadow-md' 
-                      : 'text-slate-800 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white font-bold shadow-md' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
                   }`}
                 >
                   Core Summit (3 Days)
