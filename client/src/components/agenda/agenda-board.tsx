@@ -1375,9 +1375,13 @@ export default function AgendaBoard({
     
     // Smart positioning: determine if popover should appear on left or right
     const popoverWidth = 384; // w-96 = 24rem = 384px
+    const popoverHeight = 400; // Estimated height for content
     const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
     const spaceOnRight = screenWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
+    const spaceBelow = screenHeight - popoverData.rect.bottom;
+    const spaceAbove = popoverData.rect.top;
     
     // Show on left if there's not enough space on right, or if left has more space
     const showOnLeft = spaceOnRight < popoverWidth + 32 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 32);
@@ -1386,12 +1390,26 @@ export default function AgendaBoard({
       ? `${popoverData.rect.left - popoverWidth - 16}px`
       : `${popoverData.rect.right + 16}px`;
     
+    // Vertical positioning: ensure popover doesn't go off screen
+    let topPosition = popoverData.rect.top;
+    
+    // If popover would go below screen, move it up
+    if (topPosition + popoverHeight > screenHeight - 16) {
+      topPosition = screenHeight - popoverHeight - 16;
+    }
+    
+    // If popover would go above screen, keep it at minimum distance from top
+    if (topPosition < 16) {
+      topPosition = 16;
+    }
+    
     return (
       <div 
         className="fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 -translate-y-2 pointer-events-auto"
         style={{
           left: leftPosition,
-          top: `${Math.max(16, popoverData.rect.top)}px`, // Ensure it doesn't go above screen
+          top: `${topPosition}px`,
+          maxHeight: `${screenHeight - 32}px`, // Ensure content fits in viewport
         }}
         onMouseEnter={() => {
           if (!isFixed) {
@@ -1404,13 +1422,16 @@ export default function AgendaBoard({
           }
         }}
       >
-        {/* Arrow indicator */}
+        {/* Arrow indicator - positioned relative to tile */}
         <div 
-          className={`absolute top-6 w-3 h-3 bg-white/95 border border-slate-200/60 transform rotate-45 ${
+          className={`absolute w-3 h-3 bg-white/95 border border-slate-200/60 transform rotate-45 ${
             showOnLeft ? 'right-[-6px] border-l-0 border-b-0' : 'left-[-6px] border-r-0 border-t-0'
           }`}
+          style={{
+            top: `${Math.max(8, Math.min(popoverData.rect.top - topPosition + 12, 32))}px`
+          }}
         />
-        <div className="p-6 space-y-5">
+        <div className="p-6 space-y-5 overflow-y-auto max-h-full">
           {/* Elegant Header with Action Buttons */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
