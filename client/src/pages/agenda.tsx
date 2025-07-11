@@ -10,7 +10,9 @@ export default function Agenda() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const handleDownloadPDF = async () => {
-    await downloadPDF();
+    if (agendaItems) {
+      await downloadPDF(agendaItems);
+    }
     setIsDropdownOpen(false);
   };
 

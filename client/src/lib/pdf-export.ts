@@ -1,4 +1,4 @@
-import { agendaData } from './agenda-data';
+import type { AgendaItem } from '@shared/schema';
 
 declare global {
   interface Window {
@@ -7,8 +7,13 @@ declare global {
   }
 }
 
-export const downloadPDF = async () => {
+export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
   try {
+    if (!agendaItems || agendaItems.length === 0) {
+      alert('No agenda items available for export.');
+      return;
+    }
+
     // Dynamically load jsPDF and html2canvas
     if (!window.jsPDF) {
       const jsPDFScript = document.createElement('script');
@@ -30,6 +35,41 @@ export const downloadPDF = async () => {
       });
     }
 
+    // Group agenda items by day
+    const agendaByDay: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
+    
+    const dayTitles = {
+      'day-1': 'Day 1: Sep 9',
+      'day-2': 'Day 2: Sep 10', 
+      'day-3': 'Day 3: Sep 11',
+      'day-4': 'Day 4: Sep 12',
+      'day-5': 'Day 5: Sep 13'
+    };
+    
+    const dayStartTimes = {
+      'day-1': '16:30',
+      'day-2': '08:00',
+      'day-3': '09:30', 
+      'day-4': '09:00',
+      'day-5': '09:30'
+    };
+    
+    agendaItems.forEach(item => {
+      if (!agendaByDay[item.dayId]) {
+        agendaByDay[item.dayId] = {
+          title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
+          startTime: dayStartTimes[item.dayId as keyof typeof dayStartTimes] || '09:00',
+          items: []
+        };
+      }
+      agendaByDay[item.dayId].items.push(item);
+    });
+    
+    // Sort items by position within each day
+    Object.values(agendaByDay).forEach(day => {
+      day.items.sort((a, b) => a.position - b.position);
+    });
+
     // Create a temporary element for PDF generation
     const element = document.createElement('div');
     element.style.padding = '20px';
@@ -41,7 +81,7 @@ export const downloadPDF = async () => {
       <h2 style="color: #003366; text-align: center; margin-bottom: 30px;">ETNA RISING</h2>
     `;
 
-    Object.entries(agendaData).forEach(([dayId, dayData]) => {
+    Object.entries(agendaByDay).forEach(([dayId, dayData]) => {
       htmlContent += `
         <div style="margin-bottom: 30px; page-break-inside: avoid;">
           <h3 style="color: #003366; border-bottom: 2px solid #FF6A00; padding-bottom: 5px;">${dayData.title}</h3>
