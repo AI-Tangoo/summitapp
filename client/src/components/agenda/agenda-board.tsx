@@ -1132,28 +1132,34 @@ export default function AgendaBoard({
         )}
       </div>
 
-      {/* Executive Master Schedule - Pixel-Perfect Grid Alignment */}
+      {/* Time-Synchronized Executive Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
         {dayDurations.map((dayInfo) => {
-          const heightPercentage = Math.max((dayInfo.totalMinutes / maxDuration) * 100, 25); // Professional minimum height
+          // Calculate dynamic height based on actual session content
+          const totalSessionHeight = dayInfo.items?.reduce((acc: number, item: any) => {
+            const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 90, 20);
+            return acc + Math.max(blockHeight * 6, 40); // Convert percentage to pixels
+          }, 0) || 0;
+          
+          const containerHeight = Math.max(totalSessionHeight + 200, 400); // Add padding for header/footer
           
           return (
             <div 
               key={dayInfo.dayId} 
-              className="bg-white rounded-xl shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-200 cursor-pointer"
+              className="bg-white rounded-xl shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-200 cursor-pointer overflow-hidden"
               onClick={() => {
                 setActiveDay(dayInfo.dayId);
-                // Don't change view mode, just update active day for reference
               }}
               style={{ 
-                minHeight: `${Math.max(heightPercentage * 4, 350)}px`, // Reduced multiplier for shorter overall height
+                height: `${containerHeight}px`,
                 fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif'
               }}
             >
-              <div className="flex flex-col h-full p-6">
-                {/* Day Header - Perfect Top Alignment */}
-                <div className="flex items-start justify-between mb-6">
-                  <h3 className="text-xl font-bold text-tangoo-secondary leading-tight">{dayInfo.title}</h3>
+              <div className="flex flex-col h-full">
+                {/* Fixed Header Section */}
+                <div className="p-6 border-b border-slate-100">
+                  <div className="flex items-start justify-between mb-4">
+                    <h3 className="text-xl font-bold text-tangoo-secondary leading-tight">{dayInfo.title}</h3>
                   {/* Day Level Proposal Button */}
                   {showProposalButtons && proposals && onProposalChange && (
                     <Dialog>
@@ -1193,25 +1199,26 @@ export default function AgendaBoard({
                   )}
                 </div>
                 
-                {/* Day Metrics - Clean Typography */}
-                <div className="text-sm text-slate-600 mb-6 flex items-center space-x-4 font-medium">
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>{Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h total</span>
-                  </span>
-                  <span className="text-slate-400">•</span>
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    <span>{dayInfo.items?.length || 0} sessions</span>
-                  </span>
+                  {/* Day Metrics */}
+                  <div className="text-sm text-slate-600 flex items-center space-x-4 font-medium">
+                    <span className="flex items-center space-x-1">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>{Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h total</span>
+                    </span>
+                    <span className="text-slate-400">•</span>
+                    <span className="flex items-center space-x-1">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                      <span>{dayInfo.items?.length || 0} sessions</span>
+                    </span>
+                  </div>
                 </div>
                 
-                {/* Complete Session Display - All Sessions Visible */}
-                <div className="flex-1 space-y-1">
+                {/* Sessions Container with Time Synchronization */}
+                <div className="flex-1 relative p-6 pt-4" style={{ minHeight: '500px' }}>
                   {dayInfo.items?.map((item: any, index: number) => {
                     // Calculate precise timing for each session
                     let sessionStartTime = timeToMinutes(dayInfo.startTime);
@@ -1222,9 +1229,17 @@ export default function AgendaBoard({
                     const startTimeStr = minutesToTime(sessionStartTime);
                     const endTimeStr = minutesToTime(sessionEndTime);
                     
-                    const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 90, 20); // Optimized for readability
-                    const isLargeBlock = blockHeight > 30;
-                    const isMediumBlock = blockHeight > 20 && blockHeight <= 30;
+                    // Time-based positioning: calculate position based on time of day
+                    const dayStartMinutes = 8 * 60; // 8:00 AM baseline
+                    const dayEndMinutes = 18 * 60; // 6:00 PM baseline
+                    const timeRange = dayEndMinutes - dayStartMinutes;
+                    
+                    // Position based on actual time within the day
+                    const topPosition = Math.max(((sessionStartTime - dayStartMinutes) / timeRange) * 100, 0);
+                    const blockHeight = Math.max((item.duration / timeRange) * 100, 8); // Minimum 8% height
+                    
+                    const isLargeBlock = item.duration > 90; // Based on actual duration
+                    const isMediumBlock = item.duration > 45 && item.duration <= 90;
                     
                     // Determine text color based on background for WCAG AA compliance
                     const getTextColor = (title: string) => {
@@ -1245,11 +1260,13 @@ export default function AgendaBoard({
                     return (
                       <div
                         key={index}
-                        className={`rounded-lg relative group cursor-pointer transition-all duration-200 ${getItemClass(item.title)} border border-black border-opacity-10`}
+                        className={`absolute left-2 right-2 rounded-lg group cursor-pointer transition-all duration-200 ${getItemClass(item.title)} border border-black border-opacity-15 shadow-sm hover:shadow-xl hover:scale-[1.02]`}
                         style={{ 
+                          top: `${topPosition}%`,
                           height: `${blockHeight}%`, 
-                          minHeight: isLargeBlock ? '65px' : isMediumBlock ? '50px' : '40px', // Ensures title, time, duration are readable
-                          fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif'
+                          minHeight: isLargeBlock ? '75px' : isMediumBlock ? '60px' : '50px',
+                          fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif',
+                          zIndex: 10 + index
                         }}
                         title={`${item.title} • ${startTimeStr} - ${endTimeStr} • ${item.duration} minutes`}
                       >
@@ -1293,79 +1310,110 @@ export default function AgendaBoard({
                           </div>
                         </div>
                         
-                        {/* Comprehensive Session Details - Non-Repetitive Design */}
-                        <div className="absolute left-full top-0 ml-4 w-80 bg-white rounded-xl shadow-2xl border border-slate-200 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100">
-                          <div className="p-5 space-y-4">
-                            {/* Header - Session Identity */}
-                            <div className="border-b border-slate-100 pb-3">
-                              <h3 className="text-base font-bold text-slate-900 leading-tight">{item.title}</h3>
-                              <div className="text-sm text-tangoo-primary font-semibold mt-1">
-                                {Math.round(item.duration / 60 * 10) / 10}h session ({item.duration} min)
+                        {/* Designer-Grade Hover Information Panel */}
+                        <div className="absolute left-full top-0 ml-6 w-96 bg-gradient-to-br from-white to-slate-50 rounded-2xl shadow-2xl border border-slate-200 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100 backdrop-blur-sm">
+                          <div className="p-6 space-y-5">
+                            {/* Elegant Header with Visual Accent */}
+                            <div className="relative">
+                              <div className="absolute -left-2 top-0 bottom-0 w-1 bg-gradient-to-b from-tangoo-primary to-tangoo-secondary rounded-full"></div>
+                              <div className="pl-4">
+                                <h3 className="text-xl font-bold text-slate-900 leading-tight mb-2">{item.title}</h3>
+                                <div className="flex items-center space-x-4 text-sm">
+                                  <span className="flex items-center space-x-2 bg-tangoo-primary/10 px-3 py-1 rounded-full">
+                                    <svg className="w-4 h-4 text-tangoo-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span className="font-semibold text-tangoo-primary">{startTimeStr} - {endTimeStr}</span>
+                                  </span>
+                                  <span className="flex items-center space-x-2 bg-slate-100 px-3 py-1 rounded-full">
+                                    <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                    </svg>
+                                    <span className="font-semibold text-slate-700">{item.duration} minutes</span>
+                                  </span>
+                                </div>
                               </div>
                             </div>
                             
-                            {/* Session Context - What's Not on the Tile */}
-                            <div className="space-y-3">
+                            {/* Content Grid with Visual Hierarchy */}
+                            <div className="grid gap-4">
                               {item.facilitator && (
-                                <div className="flex items-start space-x-3">
-                                  <div className="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                                    <svg className="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                    </svg>
-                                  </div>
-                                  <div>
-                                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Facilitator</div>
-                                    <div className="text-sm text-slate-900">{item.facilitator}</div>
+                                <div className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
+                                  <div className="flex items-center space-x-3">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl flex items-center justify-center">
+                                      <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                      </svg>
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">Session Facilitator</div>
+                                      <div className="text-base font-semibold text-slate-900 mt-1">{item.facilitator}</div>
+                                    </div>
                                   </div>
                                 </div>
                               )}
                               
                               {item.objectives && (
-                                <div className="flex items-start space-x-3">
-                                  <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                                    <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                  </div>
-                                  <div>
-                                    <div className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Objectives</div>
-                                    <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                                <div className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
+                                  <div className="flex items-start space-x-3">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-xl flex items-center justify-center flex-shrink-0">
+                                      <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                      </svg>
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2">Learning Objectives</div>
+                                      <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                                    </div>
                                   </div>
                                 </div>
                               )}
                               
                               {item.description && (
-                                <div className="flex items-start space-x-3">
-                                  <div className="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                                    <svg className="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                  </div>
-                                  <div>
-                                    <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Details</div>
-                                    <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
+                                <div className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
+                                  <div className="flex items-start space-x-3">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl flex items-center justify-center flex-shrink-0">
+                                      <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                      </svg>
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-2">Session Description</div>
+                                      <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
+                                    </div>
                                   </div>
                                 </div>
                               )}
                               
-                              {/* Session Classification */}
-                              <div className="bg-gradient-to-r from-slate-50 to-slate-100 p-3 rounded-lg">
-                                <div className="flex items-center justify-between">
+                              {/* Session Metadata */}
+                              <div className="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200">
+                                <div className="grid grid-cols-2 gap-4">
                                   <div>
-                                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Type</div>
-                                    <div className="text-sm text-slate-900">
+                                    <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Session Type</div>
+                                    <div className="text-sm font-semibold text-slate-900 mt-1">
                                       {item.title.toLowerCase().includes('workshop') ? 'Interactive Workshop' :
                                        item.title.toLowerCase().includes('break') ? 'Networking Break' :
                                        item.title.toLowerCase().includes('lunch') || item.title.toLowerCase().includes('dinner') ? 'Meal Period' :
                                        item.title.toLowerCase().includes('keynote') ? 'Keynote Presentation' : 'Strategic Session'}
                                     </div>
                                   </div>
-                                  <div className="text-right">
-                                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Position</div>
-                                    <div className="text-sm text-slate-900">#{index + 1} of {dayInfo.items?.length}</div>
+                                  <div>
+                                    <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Schedule Position</div>
+                                    <div className="text-sm font-semibold text-slate-900 mt-1">Session #{index + 1} of {dayInfo.items?.length}</div>
                                   </div>
                                 </div>
                               </div>
+                            </div>
+                            
+                            {/* Professional Footer */}
+                            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+                              <div className="text-xs text-slate-500 flex items-center space-x-1">
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Tangoo Sync Summit 2025</span>
+                              </div>
+                              <div className="text-xs text-tangoo-primary font-medium">Click to propose changes</div>
                             </div>
                           </div>
                         </div>
@@ -1474,7 +1522,7 @@ export default function AgendaBoard({
                     );
                   })}
                   
-                  {/* All sessions now displayed - no truncation needed */}
+                  {/* All sessions now displayed with time alignment */}
                 </div>
                 
                 <div className="mt-3 pt-3 border-t border-slate-200">
