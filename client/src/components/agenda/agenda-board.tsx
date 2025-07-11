@@ -1115,7 +1115,7 @@ export default function AgendaBoard({
                   onClick={() => setSummitView('full')}
                   className={`px-4 py-2 rounded-lg text-sm transition-all ${
                     summitView === 'full' 
-                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white font-bold shadow-md' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
                       : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
                   }`}
                 >
@@ -1125,7 +1125,7 @@ export default function AgendaBoard({
                   onClick={() => setSummitView('core')}
                   className={`px-4 py-2 rounded-lg text-sm transition-all ${
                     summitView === 'core' 
-                      ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white font-bold shadow-md' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
                       : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
                   }`}
                 >
