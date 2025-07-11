@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
+import DraftAgendaEditor from "@/components/agenda/draft-agenda-editor";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,7 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Send } from "lucide-react";
+import { Copy, Send, Edit3 } from "lucide-react";
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
@@ -90,17 +91,34 @@ export default function Agenda() {
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
       {/* Disclaimer Note */}
-      <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-700 p-4 rounded-md mb-8 shadow" role="alert">
-        <p className="font-bold">
-          {isProposer ? "Draft Mode Active" : "Heads up!"}
-        </p>
-        <p>
-          {isProposer 
-            ? "You're working in draft mode. Make your changes and submit them for review when ready." 
-            : "This interactive planner is for real-time collaboration during meetings. Changes are not saved automatically. To keep your final version, please use the download option."
-          }
-        </p>
-      </div>
+      {!isProposer && (
+        <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-700 p-4 rounded-md mb-8 shadow" role="alert">
+          <p className="font-bold">Heads up!</p>
+          <p>This interactive planner is for real-time collaboration during meetings. Changes are not saved automatically. To keep your final version, please use the download option.</p>
+        </div>
+      )}
+      
+      {isProposer && (
+        <div className="bg-gradient-to-r from-green-50 to-green-100 border border-green-200 rounded-xl p-6 mb-8 shadow-sm">
+          <div className="flex items-start gap-4">
+            <div className="p-3 bg-green-200 rounded-lg">
+              <Edit3 className="w-6 h-6 text-green-700" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-green-900 mb-2">Welcome to Draft Mode</h3>
+              <p className="text-green-800 mb-3">
+                You're in your personal agenda workspace. All sessions below are yours to edit, remove, or rearrange as needed.
+              </p>
+              <ul className="text-sm text-green-700 space-y-1">
+                <li>• <strong>Drag sessions</strong> to reorder them</li>
+                <li>• <strong>Click Edit</strong> to modify session details</li>
+                <li>• <strong>Click X</strong> to remove sessions you don't need</li>
+                <li>• <strong>Add notes</strong> in the sidebar to explain your changes</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Introduction Section */}
       <section className="bg-white p-6 rounded-lg shadow mb-8 text-center">
@@ -131,65 +149,63 @@ export default function Agenda() {
           </button>
         </div>
         <div className="flex space-x-4">
-          {isProposer && (
+          {isProposer ? (
             <>
-              <Badge variant="secondary" className="bg-blue-100 text-blue-700">
-                Draft Mode
+              <Badge className="bg-green-600 text-white px-3 py-1 font-semibold">
+                <Edit3 className="w-3 h-3 mr-1" />
+                DRAFT MODE
               </Badge>
               <Button
                 variant="outline"
                 onClick={() => copyLiveToDraft.mutate()}
                 size="sm"
                 disabled={copyLiveToDraft.isPending}
+                className="border-green-300 text-green-700 hover:bg-green-50"
               >
                 <Copy className="w-4 h-4 mr-1" />
-                Copy Live Agenda
-              </Button>
-              <Button
-                onClick={() => submitDraft.mutate()}
-                size="sm"
-                disabled={submitDraft.isPending || !currentItems || currentItems.length === 0}
-                className="bg-tangoo-primary hover:bg-tangoo-primary/90 text-white font-semibold shadow-lg"
-              >
-                <Send className="w-4 h-4 mr-1" />
-                Submit for Review
+                Reset from Live Agenda
               </Button>
             </>
+          ) : (
+            <>
+              {canEditContent && (
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
+                  </svg>
+                  <span>Add Session</span>
+                </button>
+              )}
+              <button
+                onClick={handleDownloadPDF}
+                className="flex items-center space-x-2 bg-tangoo-secondary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                  <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                  <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                </svg>
+                <span>Download PDF</span>
+              </button>
+            </>
           )}
-          {(canEditContent || isProposer) && (
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
-              </svg>
-              <span>Add Session</span>
-            </button>
-          )}
-          <button
-            onClick={handleDownloadPDF}
-            className="flex items-center space-x-2 bg-tangoo-secondary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
-              <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
-            </svg>
-            <span>Download PDF</span>
-          </button>
         </div>
       </div>
 
-      {/* Agenda Board */}
+      {/* Agenda Content */}
       {currentLoading ? (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
         </div>
+      ) : isProposer ? (
+        <DraftAgendaEditor />
       ) : (
         <AgendaBoard 
           viewMode={viewMode} 
           agendaItems={currentItems} 
-          isDraftMode={isProposer}
+          isDraftMode={false}
         />
       )}
 

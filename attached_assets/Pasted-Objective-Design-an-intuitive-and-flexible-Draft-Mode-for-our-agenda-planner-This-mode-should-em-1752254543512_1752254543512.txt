@@ -1,0 +1,53 @@
+Objective:
+Design an intuitive and flexible "Draft Mode" for our agenda planner. This mode should empower a "Proposer" to build a complete agenda proposal from a baseline, with full editing control over all elements before submission.
+
+Persona:
+Act as a senior UI/UX designer focused on productivity tools. Your goal is to create a seamless experience that makes complex editing feel simple and empowers the user to craft the perfect proposal with confidence.
+
+Core Feature Requirements:
+1. Initial State: The "All-Added" Draft
+
+When a Proposer enters "Draft Mode," the system must automatically create a complete, editable copy of the current live agenda.
+
+Every session in this draft is initially treated as a "newly added" item for the purpose of the proposal. This gives the Proposer a full slate to work with from the start.
+
+2. Full Editing Control
+
+The Proposer must have the following tools available for every session tile within their draft:
+
+Remove: Each session tile must have a clear and accessible "Remove" button (e.g., an 'X' or trash can icon). Clicking this removes the session from their draft proposal, but does not affect the original live agenda.
+
+Drag and Drop: The user must be able to reorder the entire agenda by dragging and dropping session tiles into new positions.
+
+Edit Details: Clicking on any part of a session tile (or an "Edit" icon) should allow for inline editing of all its details:
+
+Session Title
+
+Description
+
+Start Time / End Time (with the bidirectional duration updates we've previously defined).
+
+3. Suggestion and Annotation Area
+
+This is a key feature for communicating intent to the approver.
+
+Dedicated Comment Section: Design a persistent comment box or sidebar that is always visible within the Draft Mode.
+
+Purpose: This area is not for commenting on individual sessions. It's for the Proposer to add overall notes, suggestions, or rationale about their proposal to the approver. For example:
+
+"I removed the second workshop on Day 1 to make more time for networking."
+
+"What do you think about adding a guest speaker for the closing remarks? I've left a placeholder session for it."
+
+"I've rearranged the morning sessions to better match the energy flow of the day."
+
+Deliverable:
+Generate a high-fidelity visual mockup of this "Proposal Draft Mode" interface. The mockup must clearly show:
+
+A list of agenda items that are all editable.
+
+The visual icons for removing and editing a session.
+
+A visual cue (like drag handles) indicating that the items are reorderable.
+
+The dedicated comment/suggestion box for the Proposer to add notes to their overall proposal.
