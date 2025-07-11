@@ -1367,27 +1367,62 @@ export default function AgendaBoard({
     if (!item) return null;
     
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === hoveredItem.dayId;
+    const shouldStayFixed = isInEditMode;
     
     return (
       <div 
         className={`fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform ${
-          isInEditMode 
+          shouldStayFixed
             ? 'opacity-100 scale-100 -translate-y-2 pointer-events-auto' 
-            : 'opacity-100 scale-100 -translate-y-2 pointer-events-none'
+            : 'opacity-100 scale-100 -translate-y-2 pointer-events-auto'
         }`}
         style={{
           left: `${hoveredItem.rect.right + 16}px`,
           top: `${hoveredItem.rect.top}px`,
         }}
         onMouseEnter={() => setHoveredItem(hoveredItem)}
-        onMouseLeave={() => setHoveredItem(null)}
+        onMouseLeave={() => {
+          if (!shouldStayFixed) {
+            setHoveredItem(null);
+          }
+        }}
       >
         <div className="p-6 space-y-5">
-          {/* Elegant Header */}
+          {/* Elegant Header with Action Buttons */}
           <div className="border-b border-slate-100 pb-4">
-            <h3 className="font-bold text-slate-900 text-lg leading-tight mb-3">
-              {item.title}
-            </h3>
+            <div className="flex items-start justify-between mb-3">
+              <h3 className="font-bold text-slate-900 text-lg leading-tight">
+                {item.title}
+              </h3>
+              <div className="flex items-center space-x-2">
+                {!isInEditMode && !isReadOnly && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditMode({ itemId: item.id, dayId: hoveredItem.dayId });
+                    }}
+                    className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>Edit</span>
+                  </button>
+                )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHoveredItem(null);
+                    setEditMode(null);
+                  }}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="space-y-3">
                 <div className="flex items-center space-x-2 text-slate-600">
@@ -1430,6 +1465,19 @@ export default function AgendaBoard({
               </div>
             )}
           </div>
+          
+          {/* Edit Mode Indicator */}
+          {isInEditMode && (
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4">
+              <div className="flex items-center space-x-2 text-blue-700">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span className="text-sm font-medium">Edit Mode Active</span>
+              </div>
+              <p className="text-xs text-blue-600 mt-1">Click on the session tile to edit its content, or use the controls in the main grid.</p>
+            </div>
+          )}
         </div>
       </div>
     );
