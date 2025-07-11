@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Eye, Clock, CheckCircle, XCircle, User, Calendar } from "lucide-react";
 import ProposalReview from "@/components/proposals/proposal-review";
 
@@ -224,6 +224,12 @@ export default function Proposals() {
       {/* Review Dialog */}
       <Dialog open={isReviewOpen} onOpenChange={setIsReviewOpen}>
         <DialogContent className="max-w-7xl w-full max-h-[90vh] overflow-y-auto">
+          <DialogTitle className="sr-only">
+            Proposal Review
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Review and approve or reject the proposed agenda changes
+          </DialogDescription>
           {selectedProposal && (
             <ProposalReview
               proposalId={selectedProposal}

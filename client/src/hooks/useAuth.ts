@@ -15,6 +15,7 @@ export function useAuth() {
     canApproveProposals: user && ['super_admin', 'admin', 'approver'].includes(user.role),
     canMakeProposals: user && ['super_admin', 'admin', 'approver', 'proposer'].includes(user.role),
     canViewContent: user && ['super_admin', 'admin', 'approver', 'proposer', 'viewer'].includes(user.role),
+    canEditContent: user && ['super_admin', 'admin'].includes(user.role),
     isProposer: user && user.role === 'proposer',
     isSuperAdmin: user && user.role === 'super_admin',
     isAdmin: user && ['super_admin', 'admin'].includes(user.role),
