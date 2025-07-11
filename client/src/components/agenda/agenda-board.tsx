@@ -826,13 +826,19 @@ export default function AgendaBoard({
   const getItemClass = (title: string) => {
     const lowerTitle = title.toLowerCase();
     if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
-      return 'logistics-tile';
-    } else if (lowerTitle.includes('coffee break')) {
-      return 'break-tile';
-    } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner')) {
-      return 'meal-tile';
+      return 'bg-gradient-to-br from-slate-100 to-slate-200 text-slate-800 border-slate-300';
+    } else if (lowerTitle.includes('coffee break') || lowerTitle.includes('break')) {
+      return 'bg-gradient-to-br from-amber-100 to-amber-200 text-amber-900 border-amber-300';
+    } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner') || lowerTitle.includes('meal')) {
+      return 'bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-900 border-emerald-300';
+    } else if (lowerTitle.includes('workshop') || lowerTitle.includes('session')) {
+      return 'bg-gradient-to-br from-blue-100 to-blue-200 text-blue-900 border-blue-300';
+    } else if (lowerTitle.includes('keynote') || lowerTitle.includes('presentation')) {
+      return 'bg-gradient-to-br from-purple-100 to-purple-200 text-purple-900 border-purple-300';
+    } else if (lowerTitle.includes('networking') || lowerTitle.includes('social')) {
+      return 'bg-gradient-to-br from-rose-100 to-rose-200 text-rose-900 border-rose-300';
     }
-    return '';
+    return 'bg-gradient-to-br from-indigo-100 to-indigo-200 text-indigo-900 border-indigo-300';
   };
 
   const timeToMinutes = (time: string) => {
@@ -1188,29 +1194,65 @@ export default function AgendaBoard({
                   <span>📋 {dayInfo.items?.length || 0} sessions</span>
                 </div>
                 
-                {/* Proportional session blocks */}
-                <div className="flex-1 space-y-2">
-                  {dayInfo.items?.slice(0, 4).map((item: any, index: number) => {
-                    const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 100, 15);
+                {/* Master Schedule Blocks - Information-Rich Design */}
+                <div className="flex-1 space-y-1">
+                  {dayInfo.items?.slice(0, 6).map((item: any, index: number) => {
+                    // Calculate precise timing for each session
+                    let sessionStartTime = timeToMinutes(dayInfo.startTime);
+                    for (let i = 0; i < index; i++) {
+                      sessionStartTime += dayInfo.items[i].duration;
+                    }
+                    const sessionEndTime = sessionStartTime + item.duration;
+                    const startTimeStr = minutesToTime(sessionStartTime);
+                    const endTimeStr = minutesToTime(sessionEndTime);
+                    
+                    const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 100, 25);
+                    const isLargeBlock = blockHeight > 30;
+                    
                     return (
                       <div
                         key={index}
-                        className={`rounded-lg p-2 text-xs ${getItemClass(item.title)} relative group`}
-                        style={{ height: `${blockHeight}%`, minHeight: '24px' }}
-                        title={`${item.title} (${item.duration} min)`}
+                        className={`rounded-lg p-3 text-xs ${getItemClass(item.title)} relative group cursor-pointer hover:shadow-lg transition-all duration-200 border border-opacity-30`}
+                        style={{ height: `${blockHeight}%`, minHeight: isLargeBlock ? '60px' : '40px' }}
+                        title={`${item.title} • ${startTimeStr} - ${endTimeStr} • ${item.duration} minutes${item.facilitator ? ' • ' + item.facilitator : ''}`}
                       >
-                        <div className="font-medium truncate">{item.title}</div>
-                        <div className="text-xs opacity-75">{item.duration}min</div>
+                        {/* Duration Badge - Top Right Corner */}
+                        <div className="absolute top-2 right-2 bg-black bg-opacity-20 text-white text-xs px-2 py-1 rounded-full font-medium">
+                          {item.duration}min
+                        </div>
+                        
+                        {/* Session Content */}
+                        <div className="pr-16 h-full flex flex-col justify-center">
+                          {/* Session Title - Primary Information */}
+                          <div className={`font-bold leading-tight mb-1 ${isLargeBlock ? 'text-sm' : 'text-xs'} line-clamp-2`}>
+                            {item.title}
+                          </div>
+                          
+                          {/* Time Range - Secondary Information */}
+                          <div className={`font-medium opacity-80 ${isLargeBlock ? 'text-xs' : 'text-xs'} tracking-wide`}>
+                            {startTimeStr} - {endTimeStr}
+                          </div>
+                          
+                          {/* Facilitator - Tertiary Information (only on larger blocks) */}
+                          {isLargeBlock && item.facilitator && (
+                            <div className="text-xs opacity-70 mt-1 truncate">
+                              {item.facilitator}
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* Interactive Elements on Hover */}
+                        <div className="absolute inset-0 bg-black bg-opacity-5 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"></div>
                         
                         {/* Session Level Proposal Button */}
                         {showProposalButtons && proposals && onProposalChange && (
-                          <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="text-blue-600 hover:bg-blue-100 p-1 h-6 w-6"
+                                  className="text-blue-600 hover:bg-white hover:bg-opacity-80 p-1 h-6 w-6 rounded-full"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <MessageSquare className="h-3 w-3" />
@@ -1221,6 +1263,17 @@ export default function AgendaBoard({
                                   <DialogTitle>Propose Changes for "{item.title}"</DialogTitle>
                                 </DialogHeader>
                                 <div className="space-y-4">
+                                  <div className="bg-slate-50 p-4 rounded-lg">
+                                    <div className="text-sm font-medium">{item.title}</div>
+                                    <div className="text-xs text-slate-600 mt-1">
+                                      {startTimeStr} - {endTimeStr} ({item.duration} minutes)
+                                    </div>
+                                    {item.facilitator && (
+                                      <div className="text-xs text-slate-600 mt-1">
+                                        Facilitator: {item.facilitator}
+                                      </div>
+                                    )}
+                                  </div>
                                   <p className="text-sm text-gray-600">
                                     Share your specific feedback about this session.
                                   </p>
@@ -1241,14 +1294,62 @@ export default function AgendaBoard({
                             </Dialog>
                           </div>
                         )}
+                        
+                        {/* Executive Popover - Information Rich for Strategic Planning */}
+                        <div className="absolute left-full top-0 ml-3 w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-6 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100">
+                          <div className="space-y-4">
+                            {/* Header */}
+                            <div className="border-b border-slate-100 pb-3">
+                              <h4 className="font-bold text-lg text-slate-900 leading-tight">{item.title}</h4>
+                              <div className="text-sm text-tangoo-primary font-semibold mt-2">
+                                {startTimeStr} - {endTimeStr} • {item.duration} minutes
+                              </div>
+                            </div>
+                            
+                            {/* Key Details Grid */}
+                            <div className="grid grid-cols-2 gap-4">
+                              {item.facilitator && (
+                                <div className="bg-slate-50 p-3 rounded-lg">
+                                  <div className="text-xs font-bold text-slate-700 uppercase tracking-wide">Facilitator</div>
+                                  <div className="text-sm text-slate-900 mt-1">{item.facilitator}</div>
+                                </div>
+                              )}
+                              
+                              <div className="bg-blue-50 p-3 rounded-lg">
+                                <div className="text-xs font-bold text-blue-700 uppercase tracking-wide">Duration</div>
+                                <div className="text-sm text-blue-900 mt-1">{Math.round(item.duration / 60 * 10) / 10}h session</div>
+                              </div>
+                            </div>
+                            
+                            {/* Objectives */}
+                            {item.objectives && (
+                              <div className="bg-gradient-to-r from-tangoo-primary/5 to-tangoo-secondary/5 p-4 rounded-lg border border-tangoo-primary/10">
+                                <div className="text-xs font-bold text-tangoo-primary uppercase tracking-wide mb-2">Session Objectives</div>
+                                <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                              </div>
+                            )}
+                            
+                            {/* Strategic Context */}
+                            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                              <div className="flex items-center space-x-2 text-xs text-slate-500">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                </svg>
+                                <span>Executive Master Schedule View</span>
+                              </div>
+                              <div className="text-xs text-tangoo-primary font-medium">Click to propose changes</div>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     );
                   })}
                   
                   {/* Show truncation indicator if more items exist */}
-                  {(dayInfo.items?.length || 0) > 4 && (
-                    <div className="text-xs text-slate-400 text-center py-1">
-                      +{(dayInfo.items?.length || 0) - 4} more sessions
+                  {(dayInfo.items?.length || 0) > 6 && (
+                    <div className="text-xs text-slate-400 text-center py-2 bg-slate-50 rounded border border-dashed border-slate-300">
+                      +{(dayInfo.items?.length || 0) - 6} more sessions
+                      <div className="text-xs opacity-75 mt-1">Switch to Single Day View for complete schedule</div>
                     </div>
                   )}
                 </div>

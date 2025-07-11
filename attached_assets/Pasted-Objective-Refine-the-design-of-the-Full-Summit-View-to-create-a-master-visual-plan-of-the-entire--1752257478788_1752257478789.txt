@@ -1,0 +1,39 @@
+Objective:
+Refine the design of the "Full Summit View" to create a master visual plan of the entire event. The updated UI must elegantly integrate the specific start times, end times, and total duration for every workshop and session, ensuring all key temporal information is visible at a glance without sacrificing visual appeal or clarity.
+
+Persona:
+Act as a senior Project Manager and information designer preparing a master schedule for an executive board. You know that executives need to see both the high-level picture and the critical details simultaneously. Your design must be information-rich but feel uncluttered, providing complete context in a single, scannable view.
+
+Core UI Requirements for the "Full Summit View"
+The design will be based on the "Strategic Block View" (multi-day grid with duration-proportional blocks). We will now focus on the information architecture within each block.
+
+1. Visual Hierarchy Inside Each Block:
+
+Each agenda block must be designed to present key information clearly and hierarchically. Even on smaller blocks, the following details must be legible by default:
+
+1. Session Title: This is the most prominent piece of text, styled boldly and clearly.
+
+2. Start & End Time: Displayed directly below or above the title in a clean, unambiguous format (e.g., "09:00 - 10:30"). This provides immediate chronological context.
+
+3. Duration Badge: To make the duration easily scannable, display it as a small, contained visual element like a "pill" or a badge. This badge should be placed in a corner of the block and contain text like "90 min". This separates the duration from the start/end times and makes it a distinct piece of data.
+
+2. The Primary Visual Cue for Duration:
+
+Re-emphasize that the physical height of the block itself remains the most powerful, instant visual indicator of its duration. The text inside is for confirmation and precise detail. A 3-hour block should be physically twice as tall as a 90-minute block.
+
+3. Interactive Details on Demand:
+
+To maintain a clean overview, the block should only contain the essential information listed above by default.
+
+More comprehensive details (full description, facilitators, session notes, resource links) must appear gracefully in a pop-over or an expandable section when the user hovers over or clicks on a block.
+
+Deliverable:
+Generate a single, high-fidelity visual mockup of the "Full Summit View." This mockup must clearly demonstrate the refined design by showing:
+
+The multi-day grid layout.
+
+Several workshops and breaks represented as different-sized, color-coded blocks.
+
+The clear and elegant information hierarchy within each block, displaying the Title, Start/End Time, and the Duration Badge as specified.
+
+An example of one block being hovered over to show the pop-over with more detailed information.
