@@ -95,55 +95,6 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
                 <p className="text-gray-600">{speaker.languages}</p>
               </div>
               
-              <div className="flex gap-4 mt-6">
-                {speaker.linkedin && (
-                  <a
-                    href={speaker.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                  >
-                    LinkedIn
-                  </a>
-                )}
-                {speaker.video && (
-                  <a
-                    href={speaker.video}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                  >
-                    Watch Video
-                  </a>
-                )}
-              </div>
-              
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Signature Concepts</h4>
-                <p className="text-gray-600">{speaker.signatureConcepts}</p>
-              </div>
-              
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Speaking Style</h4>
-                <p className="text-gray-600">{speaker.style}</p>
-              </div>
-              
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Tone & Energy</h4>
-                  <p className="text-gray-600">{speaker.tone}</p>
-                </div>
-                <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Languages</h4>
-                  <p className="text-gray-600">{speaker.languages}</p>
-                </div>
-              </div>
-              
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Ideal Event Types</h4>
-                <p className="text-gray-600">{speaker.eventTypes}</p>
-              </div>
-              
               <div className="flex space-x-4">
                 {speaker.linkedin && (
                   <a
