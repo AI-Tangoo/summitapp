@@ -3,7 +3,6 @@ import type { AgendaItem } from '@shared/schema';
 declare global {
   interface Window {
     jsPDF: any;
-    html2canvas: any;
   }
 }
 
@@ -37,25 +36,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       });
     }
 
-    if (!window.html2canvas) {
-      console.log('Loading html2canvas...');
-      const html2canvasScript = document.createElement('script');
-      html2canvasScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-      document.head.appendChild(html2canvasScript);
-      
-      await new Promise((resolve, reject) => {
-        html2canvasScript.onload = () => {
-          console.log('html2canvas loaded successfully');
-          resolve(true);
-        };
-        html2canvasScript.onerror = () => {
-          console.error('Failed to load html2canvas');
-          reject(new Error('Failed to load html2canvas'));
-        };
-        // Timeout after 10 seconds
-        setTimeout(() => reject(new Error('html2canvas loading timeout')), 10000);
-      });
-    }
+
 
     // Group agenda items by day
     const agendaByDay: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
@@ -92,59 +73,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       day.items.sort((a, b) => a.position - b.position);
     });
 
-    // Create a temporary element for PDF generation
-    const element = document.createElement('div');
-    element.style.padding = '20px';
-    element.style.backgroundColor = 'white';
-    element.style.fontFamily = 'Inter, sans-serif';
-    
-    let htmlContent = `
-      <h1 style="color: #FF6A00; text-align: center; margin-bottom: 20px;">Tangoo Sync Summit 2025 - Agenda</h1>
-      <h2 style="color: #003366; text-align: center; margin-bottom: 30px;">ETNA RISING</h2>
-    `;
-
-    Object.entries(agendaByDay).forEach(([dayId, dayData]) => {
-      htmlContent += `
-        <div style="margin-bottom: 30px; page-break-inside: avoid;">
-          <h3 style="color: #003366; border-bottom: 2px solid #FF6A00; padding-bottom: 5px;">${dayData.title}</h3>
-          <p style="color: #666; margin-bottom: 15px;">Starting at ${dayData.startTime}</p>
-      `;
-
-      let currentTime = timeToMinutes(dayData.startTime);
-      
-      dayData.items.forEach((item) => {
-        const startTime = minutesToTime(currentTime);
-        const endTime = minutesToTime(currentTime + item.duration);
-        
-        htmlContent += `
-          <div style="margin-bottom: 15px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
-            <h4 style="margin: 0 0 5px 0; color: #333;">${item.title}</h4>
-            <p style="margin: 0 0 5px 0; color: #FF6A00; font-weight: bold;">${startTime} - ${endTime} (${item.duration} min)</p>
-            <p style="margin: 0 0 5px 0; color: #666;"><strong>Objective:</strong> ${item.objective}</p>
-            <p style="margin: 0 0 5px 0; color: #666;"><strong>Description:</strong> ${item.description}</p>
-            ${item.facilitator ? `<p style="margin: 0; color: #666;"><strong>Facilitator:</strong> ${item.facilitator}</p>` : ''}
-          </div>
-        `;
-        
-        currentTime += item.duration;
-      });
-
-      htmlContent += '</div>';
-    });
-
-    element.innerHTML = htmlContent;
-    document.body.appendChild(element);
-
-    console.log('Generating canvas...');
-    // Generate PDF
-    const canvas = await window.html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      backgroundColor: '#ffffff'
-    });
-
-    console.log('Canvas generated, creating PDF...');
+    console.log('Creating PDF directly with text...');
     
     // Create PDF with text content instead of canvas to avoid errors
     const pdf = new window.jsPDF.jsPDF({
@@ -233,7 +162,6 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
 
     console.log('Saving PDF...');
     pdf.save('tangoo-sync-summit-agenda.pdf');
-    document.body.removeChild(element);
     console.log('PDF generation completed successfully!');
   } catch (error) {
     console.error('Error generating PDF:', error);
