@@ -28,6 +28,7 @@ interface DraftItem {
   dayId: string;
   position: number;
   resources?: any[];
+  sessionNote?: string;
 }
 
 interface EditableItemProps {
@@ -36,8 +37,13 @@ interface EditableItemProps {
   onRemove: (id: number) => void;
 }
 
+interface DraftAgendaEditorProps {
+  viewMode: 'single' | 'full';
+}
+
 function SortableItem({ item, onUpdate, onRemove }: EditableItemProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [showNoteDialog, setShowNoteDialog] = useState(false);
   const [editForm, setEditForm] = useState({
     title: item.title,
     duration: item.duration,
@@ -45,6 +51,7 @@ function SortableItem({ item, onUpdate, onRemove }: EditableItemProps) {
     objective: item.objective || "",
     description: item.description || "",
     facilitator: item.facilitator || "",
+    sessionNote: item.sessionNote || "",
   });
 
   const {
@@ -78,8 +85,14 @@ function SortableItem({ item, onUpdate, onRemove }: EditableItemProps) {
       objective: item.objective || "",
       description: item.description || "",
       facilitator: item.facilitator || "",
+      sessionNote: item.sessionNote || "",
     });
     setIsEditing(false);
+  };
+
+  const handleSaveNote = () => {
+    onUpdate(item.id, { sessionNote: editForm.sessionNote });
+    setShowNoteDialog(false);
   };
 
   return (
@@ -205,14 +218,28 @@ function SortableItem({ item, onUpdate, onRemove }: EditableItemProps) {
             {/* Action Buttons */}
             <div className="flex items-center gap-2 ml-4">
               {!isEditing && (
-                <Button
-                  onClick={() => setIsEditing(true)}
-                  variant="ghost"
-                  size="sm"
-                  className="text-green-700 hover:bg-green-200"
-                >
-                  <Edit3 className="w-4 h-4" />
-                </Button>
+                <>
+                  <Button
+                    onClick={() => setShowNoteDialog(true)}
+                    variant="ghost"
+                    size="sm"
+                    className={`${
+                      item.sessionNote 
+                        ? "text-blue-700 hover:bg-blue-100" 
+                        : "text-gray-500 hover:bg-gray-100"
+                    }`}
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    onClick={() => setIsEditing(true)}
+                    variant="ghost"
+                    size="sm"
+                    className="text-green-700 hover:bg-green-200"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </Button>
+                </>
               )}
               <Button
                 onClick={() => onRemove(item.id)}
@@ -225,13 +252,60 @@ function SortableItem({ item, onUpdate, onRemove }: EditableItemProps) {
             </div>
           </div>
         </CardHeader>
+        {/* Session Note Indicator */}
+        {item.sessionNote && (
+          <CardContent className="pt-0">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <div className="flex items-start gap-2">
+                <MessageSquare className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-medium text-blue-800 mb-1">Session Note:</p>
+                  <p className="text-sm text-blue-700">{item.sessionNote}</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        )}
       </Card>
+
+      {/* Session Note Dialog */}
+      <Dialog open={showNoteDialog} onOpenChange={setShowNoteDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Session Note</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sessionNote" className="text-sm font-medium">
+                Add context for this session change
+              </Label>
+              <Textarea
+                id="sessionNote"
+                placeholder="Explain why you made this change... (e.g., 'Moved this later to accommodate speaker availability' or 'Shortened to keep energy high')"
+                value={editForm.sessionNote}
+                onChange={(e) => setEditForm(prev => ({ ...prev, sessionNote: e.target.value }))}
+                rows={4}
+                className="mt-2"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button onClick={handleSaveNote} className="flex-1">
+                Save Note
+              </Button>
+              <Button onClick={() => setShowNoteDialog(false)} variant="outline">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-export default function DraftAgendaEditor() {
+export default function DraftAgendaEditor({ viewMode }: DraftAgendaEditorProps) {
   const [proposalComment, setProposalComment] = useState("");
+  const [selectedDay, setSelectedDay] = useState("day-1");
   const { toast } = useToast();
 
   // Fetch draft items
@@ -342,18 +416,44 @@ export default function DraftAgendaEditor() {
     );
   }
 
+  // Filter items based on view mode
+  const filteredItems = viewMode === 'single' 
+    ? localItems.filter(item => item.dayId === selectedDay)
+    : localItems;
+
+  // Get available days for single view
+  const availableDays = Array.from(new Set(localItems.map(item => item.dayId))).sort();
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
       {/* Main Editing Area */}
       <div className="lg:col-span-3">
         <div className="mb-6">
-          <div className="flex items-center gap-3 mb-4">
-            <Badge className="bg-green-600 text-white px-3 py-1">
-              DRAFT MODE
-            </Badge>
-            <h2 className="text-2xl font-bold text-gray-900">
-              Agenda Builder
-            </h2>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Badge className="bg-green-600 text-white px-3 py-1">
+                DRAFT MODE
+              </Badge>
+              <h2 className="text-2xl font-bold text-gray-900">
+                Agenda Builder
+              </h2>
+            </div>
+            
+            {/* Day selector for single view */}
+            {viewMode === 'single' && availableDays.length > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-600">Day:</span>
+                <select
+                  value={selectedDay}
+                  onChange={(e) => setSelectedDay(e.target.value)}
+                  className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+                >
+                  {availableDays.map(day => (
+                    <option key={day} value={day}>{day}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
           <p className="text-gray-600">
             Drag to reorder • Click edit to modify • Remove sessions you don't need
@@ -366,10 +466,10 @@ export default function DraftAgendaEditor() {
           onDragEnd={handleDragEnd}
         >
           <SortableContext
-            items={localItems.map(item => item.id)}
+            items={filteredItems.map(item => item.id)}
             strategy={verticalListSortingStrategy}
           >
-            {localItems.map((item) => (
+            {filteredItems.map((item) => (
               <SortableItem
                 key={item.id}
                 item={item}

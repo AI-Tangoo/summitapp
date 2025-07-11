@@ -1,0 +1,55 @@
+Objective:
+Evolve the Proposer's workflow by creating a clear distinction between viewing the live agenda and editing a proposal. The new design must incorporate a "Live Mode" and a "Draft Mode," allow for notes on individual sessions, and provide flexible viewing options within the drafting environment.
+
+Persona:
+Act as a senior product designer and agenda expert. You are focused on creating an intuitive, powerful, and non-confusing user interface. Your design must prevent users from accidentally editing the live agenda and make the process of building and annotating a proposal feel seamless.
+
+Core Feature Requirements:
+1. Dual-Mode Experience for the Proposer
+
+The Proposer must have two distinct modes. The interface should make it impossible to confuse one with the other.
+
+"Live Mode" (Default View):
+
+This is the read-only view the Proposer sees when they first navigate to the agenda. It shows the current, official agenda that all other users see.
+
+A prominent button labeled "Create New Proposal" or "Enter Draft Mode" must be clearly visible.
+
+"Draft Mode" (The Editing Sandbox):
+
+Clicking the "Create New Proposal" button switches the user into this mode.
+
+The UI must clearly indicate that the user is in "Draft Mode." Use a persistent visual cue, such as a colored banner at the top of the page that says "You are in Draft Mode."
+
+This mode contains the full editing capabilities (add, remove, edit, drag-and-drop) as previously defined.
+
+2. Session-Specific Proposal Notes
+
+In addition to the overall proposal note, Proposers need to be able to add context to individual changes.
+
+Functionality: Within "Draft Mode," each editable session tile must have an "Add Note" icon (e.g., a small speech bubble or plus icon).
+
+Interface: Clicking this icon should open a small, non-intrusive text box where the Proposer can explain their reasoning for that specific change. For example: "Moved this later to accommodate the speaker's flight." or "Shortened this session to 45 minutes to keep the energy high."
+
+Visibility: These notes are attached to their respective sessions and must be clearly visible to the Approver during the review process.
+
+3. View Options Within Draft Mode
+
+To make drafting easier for complex, multi-day agendas, the Proposer needs view controls.
+
+Controls: Inside the "Draft Mode" interface, include a clear toggle or tabs to switch the view.
+
+Views:
+
+"Single Day View": Focuses on one day at a time, with easy navigation between days.
+
+"Full Day View": A continuous vertical scroll of all days in the agenda.
+
+Deliverable:
+Generate a set of high-fidelity visual mockups that clearly illustrate this complete workflow:
+
+The Proposer's default "Live Mode" view, showing the read-only agenda and the "Create New Proposal" button.
+
+The "Draft Mode" interface, clearly showing the notification banner ("You are in Draft Mode") and the view toggles for "Single Day" and "Full Day."
+
+A close-up of a session tile within Draft Mode, demonstrating the "Add Note" feature with an open text box.

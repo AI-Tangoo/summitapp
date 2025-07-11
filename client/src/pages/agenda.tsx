@@ -9,11 +9,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Send, Edit3 } from "lucide-react";
+import { Copy, Send, Edit3, Eye, FileText, ArrowLeft } from "lucide-react";
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [proposerMode, setProposerMode] = useState<'live' | 'draft'>('live');
   const { isProposer, canEditContent } = useAuth();
   const { toast } = useToast();
 
@@ -22,10 +23,10 @@ export default function Agenda() {
     queryKey: ['/api/agenda'],
   });
 
-  // Draft items query for proposers only
+  // Draft items query for proposers only (only when in draft mode)
   const { data: draftItems, isLoading: draftLoading } = useQuery({
     queryKey: ['/api/draft-agenda'],
-    enabled: isProposer,
+    enabled: isProposer && proposerMode === 'draft',
   });
 
   const copyLiveToDraft = useMutation({
@@ -70,53 +71,95 @@ export default function Agenda() {
     },
   });
 
-  // Auto-copy live agenda to draft if proposer has no draft items
+  // Auto-copy live agenda to draft if proposer has no draft items when entering draft mode
   useEffect(() => {
-    if (isProposer && draftItems !== undefined && draftItems.length === 0) {
+    if (isProposer && proposerMode === 'draft' && draftItems !== undefined && draftItems.length === 0) {
       copyLiveToDraft.mutate();
     }
-  }, [isProposer, draftItems]);
+  }, [isProposer, proposerMode, draftItems]);
 
   const handleDownloadPDF = async () => {
-    const items = isProposer ? draftItems : agendaItems;
+    const items = currentItems;
     if (items) {
       await downloadPDF(items);
     }
   };
 
+  const handleEnterDraftMode = () => {
+    setProposerMode('draft');
+  };
+
+  const handleExitDraftMode = () => {
+    setProposerMode('live');
+  };
+
   // Determine what to show
-  const currentItems = isProposer ? draftItems : agendaItems;
-  const currentLoading = isProposer ? draftLoading : agendaLoading;
+  const currentItems = (isProposer && proposerMode === 'draft') ? draftItems : agendaItems;
+  const currentLoading = (isProposer && proposerMode === 'draft') ? draftLoading : agendaLoading;
+  const isDraftMode = isProposer && proposerMode === 'draft';
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
-      {/* Disclaimer Note */}
+      {/* Draft Mode Banner */}
+      {isDraftMode && (
+        <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-4 rounded-lg mb-6 shadow-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Edit3 className="w-6 h-6" />
+              <div>
+                <h3 className="text-lg font-bold">You are in Draft Mode</h3>
+                <p className="text-green-100 text-sm">
+                  You're building a proposal. Changes here won't affect the live agenda until approved.
+                </p>
+              </div>
+            </div>
+            <Button
+              onClick={handleExitDraftMode}
+              variant="outline"
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Exit Draft Mode
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Live Mode - Proposer Default View */}
+      {isProposer && proposerMode === 'live' && (
+        <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6 mb-8 shadow-sm">
+          <div className="flex items-start justify-between">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-blue-200 rounded-lg">
+                <Eye className="w-6 h-6 text-blue-700" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-blue-900 mb-2">Live Agenda View</h3>
+                <p className="text-blue-800 mb-3">
+                  You're viewing the current official agenda. This is read-only and shows what all attendees see.
+                </p>
+                <p className="text-sm text-blue-700">
+                  Ready to propose changes? Create a new proposal to get started.
+                </p>
+              </div>
+            </div>
+            <Button
+              onClick={handleEnterDraftMode}
+              className="bg-green-600 hover:bg-green-700 text-white font-semibold shadow-lg"
+              size="lg"
+            >
+              <FileText className="w-5 h-5 mr-2" />
+              Create New Proposal
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Disclaimer Note for non-proposers */}
       {!isProposer && (
         <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-700 p-4 rounded-md mb-8 shadow" role="alert">
           <p className="font-bold">Heads up!</p>
           <p>This interactive planner is for real-time collaboration during meetings. Changes are not saved automatically. To keep your final version, please use the download option.</p>
-        </div>
-      )}
-      
-      {isProposer && (
-        <div className="bg-gradient-to-r from-green-50 to-green-100 border border-green-200 rounded-xl p-6 mb-8 shadow-sm">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-green-200 rounded-lg">
-              <Edit3 className="w-6 h-6 text-green-700" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-green-900 mb-2">Welcome to Draft Mode</h3>
-              <p className="text-green-800 mb-3">
-                You're in your personal agenda workspace. All sessions below are yours to edit, remove, or rearrange as needed.
-              </p>
-              <ul className="text-sm text-green-700 space-y-1">
-                <li>• <strong>Drag sessions</strong> to reorder them</li>
-                <li>• <strong>Click Edit</strong> to modify session details</li>
-                <li>• <strong>Click X</strong> to remove sessions you don't need</li>
-                <li>• <strong>Add notes</strong> in the sidebar to explain your changes</li>
-              </ul>
-            </div>
-          </div>
         </div>
       )}
 
@@ -149,12 +192,27 @@ export default function Agenda() {
           </button>
         </div>
         <div className="flex space-x-4">
-          {isProposer ? (
+          {isDraftMode && (
             <>
-              <Badge className="bg-green-600 text-white px-3 py-1 font-semibold">
-                <Edit3 className="w-3 h-3 mr-1" />
-                DRAFT MODE
-              </Badge>
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-gray-600">View:</span>
+                <Button
+                  variant={viewMode === 'single' ? 'default' : 'outline'}
+                  onClick={() => setViewMode('single')}
+                  size="sm"
+                  className="h-8"
+                >
+                  Single Day
+                </Button>
+                <Button
+                  variant={viewMode === 'full' ? 'default' : 'outline'}
+                  onClick={() => setViewMode('full')}
+                  size="sm"
+                  className="h-8"
+                >
+                  Full Agenda
+                </Button>
+              </div>
               <Button
                 variant="outline"
                 onClick={() => copyLiveToDraft.mutate()}
@@ -163,10 +221,11 @@ export default function Agenda() {
                 className="border-green-300 text-green-700 hover:bg-green-50"
               >
                 <Copy className="w-4 h-4 mr-1" />
-                Reset from Live Agenda
+                Reset from Live
               </Button>
             </>
-          ) : (
+          )}
+          {!isDraftMode && (
             <>
               {canEditContent && (
                 <button
@@ -199,8 +258,8 @@ export default function Agenda() {
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
         </div>
-      ) : isProposer ? (
-        <DraftAgendaEditor />
+      ) : isDraftMode ? (
+        <DraftAgendaEditor viewMode={viewMode} />
       ) : (
         <AgendaBoard 
           viewMode={viewMode} 
