@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -9,9 +9,10 @@ export const agendaItems = pgTable("agenda_items", {
   duration: integer("duration").notNull(),
   objective: text("objective").notNull(),
   description: text("description").notNull(),
-  facilitator: text("facilitator"),
+  facilitator: text("facilitator").default(""),
   dayId: text("day_id").notNull(),
   position: integer("position").notNull(),
+  resources: json("resources").default([]),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

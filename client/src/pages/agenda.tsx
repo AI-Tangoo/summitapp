@@ -2,7 +2,7 @@ import { useState } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
 import { downloadPDF, downloadJSON } from "@/lib/pdf-export";
-import { agendaData } from "@/lib/agenda-data";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
@@ -14,8 +14,19 @@ export default function Agenda() {
     setIsDropdownOpen(false);
   };
 
+  const { data: agendaItems, isLoading } = useQuery({
+    queryKey: ['/api/agenda'],
+    queryFn: async () => {
+      const response = await fetch('/api/agenda');
+      if (!response.ok) throw new Error('Failed to fetch agenda');
+      return response.json();
+    }
+  });
+
   const handleDownloadJSON = () => {
-    downloadJSON(agendaData);
+    if (agendaItems) {
+      downloadJSON(agendaItems);
+    }
     setIsDropdownOpen(false);
   };
 
@@ -93,7 +104,13 @@ export default function Agenda() {
       </div>
 
       {/* Agenda Board */}
-      <AgendaBoard viewMode={viewMode} />
+      {isLoading ? (
+        <div className="flex justify-center items-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
+        </div>
+      ) : (
+        <AgendaBoard viewMode={viewMode} agendaItems={agendaItems} />
+      )}
 
       {/* Session Modal */}
       <SessionModal 

@@ -1,23 +1,84 @@
-import { useState } from "react";
-import { agendaData } from "@/lib/agenda-data";
+import { useState, useMemo } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { AgendaItem } from "@shared/schema";
 
 interface AgendaBoardProps {
   viewMode: 'single' | 'full';
+  agendaItems?: AgendaItem[];
 }
 
-interface AgendaItem {
-  id: string;
-  title: string;
-  duration: number;
-  objective: string;
-  description: string;
-  facilitator: string;
-  resources: { label: string; url: string }[];
+interface AgendaResource {
+  label: string;
+  url: string;
 }
 
-export default function AgendaBoard({ viewMode }: AgendaBoardProps) {
+export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardProps) {
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const queryClient = useQueryClient();
+
+  // Group agenda items by day
+  const agendaByDay = useMemo(() => {
+    const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
+    
+    const dayTitles = {
+      'day-1': 'Day 1: Sep 9',
+      'day-2': 'Day 2: Sep 10', 
+      'day-3': 'Day 3: Sep 11',
+      'day-4': 'Day 4: Sep 12',
+      'day-5': 'Day 5: Sep 13'
+    };
+    
+    const dayStartTimes = {
+      'day-1': '16:30',
+      'day-2': '08:00',
+      'day-3': '09:30', 
+      'day-4': '09:00',
+      'day-5': '09:30'
+    };
+    
+    agendaItems.forEach(item => {
+      if (!grouped[item.dayId]) {
+        grouped[item.dayId] = {
+          title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
+          startTime: dayStartTimes[item.dayId as keyof typeof dayStartTimes] || '09:00',
+          items: []
+        };
+      }
+      grouped[item.dayId].items.push(item);
+    });
+    
+    // Sort items by position within each day
+    Object.values(grouped).forEach(day => {
+      day.items.sort((a, b) => a.position - b.position);
+    });
+    
+    return grouped;
+  }, [agendaItems]);
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest(`/api/agenda/${id}`, { method: 'DELETE' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+    }
+  });
+
+  // Update mutation
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
+      return await apiRequest(`/api/agenda/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+    }
+  });
 
   const toggleExpanded = (itemId: string) => {
     const newExpanded = new Set(expandedItems);
@@ -27,6 +88,19 @@ export default function AgendaBoard({ viewMode }: AgendaBoardProps) {
       newExpanded.add(itemId);
     }
     setExpandedItems(newExpanded);
+  };
+
+  const handleDelete = (item: AgendaItem) => {
+    if (window.confirm(`Are you sure you want to delete "${item.title}"?`)) {
+      deleteMutation.mutate(item.id);
+    }
+  };
+
+  const handleEdit = (item: AgendaItem, field: string, value: string) => {
+    updateMutation.mutate({ 
+      id: item.id, 
+      data: { [field]: value } 
+    });
   };
 
   const getItemClass = (title: string) => {
@@ -53,13 +127,13 @@ export default function AgendaBoard({ viewMode }: AgendaBoardProps) {
   };
 
   const renderAgendaItem = (item: AgendaItem, startTime: string, endTime: string) => {
-    const isExpanded = expandedItems.has(item.id);
+    const isExpanded = expandedItems.has(item.id.toString());
     
     return (
       <div
         key={item.id}
         className={`agenda-item group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer ${getItemClass(item.title)}`}
-        onClick={() => toggleExpanded(item.id)}
+        onClick={() => toggleExpanded(item.id.toString())}
       >
         <div className="edit-controls absolute top-2 right-2 flex space-x-2 z-10 opacity-0 group-hover:opacity-100">
           <button 
@@ -72,7 +146,10 @@ export default function AgendaBoard({ viewMode }: AgendaBoardProps) {
           </button>
           <button 
             className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDelete(item);
+            }}
           >
             <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -162,7 +239,7 @@ export default function AgendaBoard({ viewMode }: AgendaBoardProps) {
         {/* Day Tabs */}
         <div className="flex justify-center mb-6">
           <div className="flex space-x-2 bg-white p-1 rounded-lg shadow-sm">
-            {Object.entries(agendaData).map(([dayId, dayData]) => (
+            {Object.entries(agendaByDay).map(([dayId, dayData]) => (
               <button
                 key={dayId}
                 onClick={() => setActiveDay(dayId)}
@@ -179,20 +256,22 @@ export default function AgendaBoard({ viewMode }: AgendaBoardProps) {
         </div>
         
         {/* Day Content */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
-          <div className="mb-6">
-            <h3 className="text-2xl font-bold text-tangoo-secondary">{agendaData[activeDay].title}</h3>
-            <p className="text-gray-600">Starting at {agendaData[activeDay].startTime}</p>
+        {agendaByDay[activeDay] && (
+          <div className="bg-white rounded-lg shadow-lg p-6">
+            <div className="mb-6">
+              <h3 className="text-2xl font-bold text-tangoo-secondary">{agendaByDay[activeDay].title}</h3>
+              <p className="text-gray-600">Starting at {agendaByDay[activeDay].startTime}</p>
+            </div>
+            {renderDay(activeDay, agendaByDay[activeDay])}
           </div>
-          {renderDay(activeDay, agendaData[activeDay])}
-        </div>
+        )}
       </div>
     );
   }
 
   return (
     <div className="grid gap-6">
-      {Object.entries(agendaData).map(([dayId, dayData]) => (
+      {Object.entries(agendaByDay).map(([dayId, dayData]) => (
         <div key={dayId} className="bg-white rounded-lg shadow-lg p-6">
           <h3 className="text-xl font-bold text-tangoo-secondary mb-4 border-b-2 border-tangoo-primary pb-2">
             {dayData.title}
