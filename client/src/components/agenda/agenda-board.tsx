@@ -591,12 +591,18 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
   };
 
   if (viewMode === 'single') {
+    // Sort days in chronological order
+    const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
+      const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+      return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
+    });
+
     return (
       <div>
         {/* Day Tabs */}
         <div className="flex justify-center mb-6">
           <div className="flex space-x-2 bg-white p-1 rounded-lg shadow-sm">
-            {Object.entries(agendaByDay).map(([dayId, dayData]) => (
+            {sortedDays.map(([dayId, dayData]) => (
               <button
                 key={dayId}
                 onClick={() => setActiveDay(dayId)}
@@ -626,9 +632,15 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
     );
   }
 
+  // Sort days in chronological order for full view
+  const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
+    const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+    return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
+  });
+
   return (
     <div className="grid gap-6">
-      {Object.entries(agendaByDay).map(([dayId, dayData]) => (
+      {sortedDays.map(([dayId, dayData]) => (
         <div key={dayId} className="bg-white rounded-lg shadow-lg p-6">
           <h3 className="text-xl font-bold text-tangoo-secondary mb-4 border-b-2 border-tangoo-primary pb-2">
             {dayData.title}
