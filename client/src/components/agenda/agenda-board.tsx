@@ -1210,9 +1210,9 @@ export default function AgendaBoard({
                   </span>
                 </div>
                 
-                {/* Pixel-Perfect Strategic Blocks - Professional Design System */}
+                {/* Complete Session Display - All Sessions Visible */}
                 <div className="flex-1 space-y-1">
-                  {dayInfo.items?.slice(0, 6).map((item: any, index: number) => {
+                  {dayInfo.items?.map((item: any, index: number) => {
                     // Calculate precise timing for each session
                     let sessionStartTime = timeToMinutes(dayInfo.startTime);
                     for (let i = 0; i < index; i++) {
@@ -1222,9 +1222,9 @@ export default function AgendaBoard({
                     const startTimeStr = minutesToTime(sessionStartTime);
                     const endTimeStr = minutesToTime(sessionEndTime);
                     
-                    const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 80, 15); // Reduced from 100 to 80 for shorter blocks
-                    const isLargeBlock = blockHeight > 25;
-                    const isMediumBlock = blockHeight > 15 && blockHeight <= 25;
+                    const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 90, 20); // Optimized for readability
+                    const isLargeBlock = blockHeight > 30;
+                    const isMediumBlock = blockHeight > 20 && blockHeight <= 30;
                     
                     // Determine text color based on background for WCAG AA compliance
                     const getTextColor = (title: string) => {
@@ -1248,40 +1248,42 @@ export default function AgendaBoard({
                         className={`rounded-lg relative group cursor-pointer transition-all duration-200 ${getItemClass(item.title)} border border-black border-opacity-10`}
                         style={{ 
                           height: `${blockHeight}%`, 
-                          minHeight: isLargeBlock ? '60px' : isMediumBlock ? '45px' : '35px', // Reduced heights for better fill
+                          minHeight: isLargeBlock ? '65px' : isMediumBlock ? '50px' : '40px', // Ensures title, time, duration are readable
                           fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif'
                         }}
                         title={`${item.title} • ${startTimeStr} - ${endTimeStr} • ${item.duration} minutes`}
                       >
-                        {/* Content Container with Compact Padding */}
-                        <div className="absolute inset-0 p-3 flex flex-col justify-start"> {/* Reduced padding from p-4 to p-3 */}
-                          {/* Session Title - Primary Element (Semibold, Largest) */}
-                          <div className={`
-                            font-semibold leading-tight mb-1 ${textColor}
-                            ${isLargeBlock ? 'text-sm' : isMediumBlock ? 'text-xs' : 'text-xs'}
-                            line-clamp-2
-                          `}>
-                            {item.title}
-                          </div>
-                          
-                          {/* Start & End Time - Secondary Element (Regular, Smaller, Lower Contrast) */}
-                          <div className={`
-                            font-normal tracking-wide
-                            ${isLargeBlock ? 'text-xs' : 'text-xs'}
-                            ${isLightText ? 'text-white text-opacity-85' : 'text-gray-700'}
-                          `}>
-                            {startTimeStr} - {endTimeStr}
-                          </div>
-                          
-                          {/* Facilitator (only on large blocks for spacing) */}
-                          {isLargeBlock && item.facilitator && (
+                        {/* Essential Information Display */}
+                        <div className="absolute inset-0 p-3 flex flex-col justify-between">
+                          <div className="flex-1 pr-12"> {/* Reserve space for duration badge */}
+                            {/* Session Title - Always Visible */}
                             <div className={`
-                              text-xs mt-1 truncate font-normal
-                              ${isLightText ? 'text-white text-opacity-70' : 'text-gray-600'}
+                              font-semibold leading-tight mb-1 ${textColor}
+                              ${isLargeBlock ? 'text-sm' : 'text-xs'}
+                              line-clamp-2
                             `}>
-                              {item.facilitator}
+                              {item.title}
                             </div>
-                          )}
+                            
+                            {/* Time Range - Always Visible */}
+                            <div className={`
+                              font-medium tracking-wide
+                              ${isLargeBlock ? 'text-xs' : 'text-xs'}
+                              ${isLightText ? 'text-white text-opacity-90' : 'text-gray-700'}
+                            `}>
+                              {startTimeStr} - {endTimeStr}
+                            </div>
+                            
+                            {/* Facilitator - Show when space allows */}
+                            {isLargeBlock && item.facilitator && (
+                              <div className={`
+                                text-xs mt-1 truncate font-normal
+                                ${isLightText ? 'text-white text-opacity-75' : 'text-gray-600'}
+                              `}>
+                                {item.facilitator}
+                              </div>
+                            )}
+                          </div>
                         </div>
                         
                         {/* Duration Badge - Tertiary Element (Bottom-Right, Pill Shape) */}
@@ -1291,81 +1293,79 @@ export default function AgendaBoard({
                           </div>
                         </div>
                         
-                        {/* Comprehensive Hover Details Panel */}
-                        <div className="absolute left-full top-0 ml-4 w-96 bg-white rounded-xl shadow-2xl border border-slate-200 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100">
-                          <div className="p-6 space-y-4">
-                            {/* Header Section */}
-                            <div className="border-b border-slate-100 pb-4">
-                              <h3 className="text-lg font-bold text-slate-900 leading-tight mb-2">{item.title}</h3>
-                              <div className="flex items-center space-x-4 text-sm">
-                                <span className="flex items-center space-x-1 text-tangoo-primary font-semibold">
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                  </svg>
-                                  {startTimeStr} - {endTimeStr}
-                                </span>
-                                <span className="text-slate-400">•</span>
-                                <span className="text-slate-600 font-medium">{item.duration} minutes</span>
+                        {/* Comprehensive Session Details - Non-Repetitive Design */}
+                        <div className="absolute left-full top-0 ml-4 w-80 bg-white rounded-xl shadow-2xl border border-slate-200 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100">
+                          <div className="p-5 space-y-4">
+                            {/* Header - Session Identity */}
+                            <div className="border-b border-slate-100 pb-3">
+                              <h3 className="text-base font-bold text-slate-900 leading-tight">{item.title}</h3>
+                              <div className="text-sm text-tangoo-primary font-semibold mt-1">
+                                {Math.round(item.duration / 60 * 10) / 10}h session ({item.duration} min)
                               </div>
                             </div>
                             
-                            {/* Details Grid */}
+                            {/* Session Context - What's Not on the Tile */}
                             <div className="space-y-3">
                               {item.facilitator && (
-                                <div className="bg-slate-50 p-3 rounded-lg">
-                                  <div className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Facilitator</div>
-                                  <div className="text-sm text-slate-900">{item.facilitator}</div>
+                                <div className="flex items-start space-x-3">
+                                  <div className="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <svg className="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                  </div>
+                                  <div>
+                                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Facilitator</div>
+                                    <div className="text-sm text-slate-900">{item.facilitator}</div>
+                                  </div>
                                 </div>
                               )}
                               
                               {item.objectives && (
-                                <div className="bg-blue-50 p-3 rounded-lg">
-                                  <div className="text-xs font-bold text-blue-700 uppercase tracking-wide mb-1">Session Objectives</div>
-                                  <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                                <div className="flex items-start space-x-3">
+                                  <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                  </div>
+                                  <div>
+                                    <div className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Objectives</div>
+                                    <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                                  </div>
                                 </div>
                               )}
                               
-                              <div className="grid grid-cols-2 gap-3">
-                                <div className="bg-emerald-50 p-3 rounded-lg">
-                                  <div className="text-xs font-bold text-emerald-700 uppercase tracking-wide mb-1">Duration</div>
-                                  <div className="text-sm text-emerald-900">{Math.round(item.duration / 60 * 10) / 10} hours</div>
+                              {item.description && (
+                                <div className="flex items-start space-x-3">
+                                  <div className="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <svg className="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                  </div>
+                                  <div>
+                                    <div className="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Details</div>
+                                    <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
+                                  </div>
                                 </div>
-                                
-                                <div className="bg-purple-50 p-3 rounded-lg">
-                                  <div className="text-xs font-bold text-purple-700 uppercase tracking-wide mb-1">Format</div>
-                                  <div className="text-sm text-purple-900">
-                                    {item.title.toLowerCase().includes('workshop') ? 'Workshop' :
-                                     item.title.toLowerCase().includes('break') ? 'Break' :
-                                     item.title.toLowerCase().includes('lunch') || item.title.toLowerCase().includes('dinner') ? 'Meal' :
-                                     item.title.toLowerCase().includes('keynote') ? 'Keynote' : 'Session'}
+                              )}
+                              
+                              {/* Session Classification */}
+                              <div className="bg-gradient-to-r from-slate-50 to-slate-100 p-3 rounded-lg">
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Type</div>
+                                    <div className="text-sm text-slate-900">
+                                      {item.title.toLowerCase().includes('workshop') ? 'Interactive Workshop' :
+                                       item.title.toLowerCase().includes('break') ? 'Networking Break' :
+                                       item.title.toLowerCase().includes('lunch') || item.title.toLowerCase().includes('dinner') ? 'Meal Period' :
+                                       item.title.toLowerCase().includes('keynote') ? 'Keynote Presentation' : 'Strategic Session'}
+                                    </div>
+                                  </div>
+                                  <div className="text-right">
+                                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Position</div>
+                                    <div className="text-sm text-slate-900">#{index + 1} of {dayInfo.items?.length}</div>
                                   </div>
                                 </div>
                               </div>
-                              
-                              {/* Additional Details */}
-                              {item.description && (
-                                <div className="bg-gradient-to-r from-tangoo-primary/5 to-tangoo-secondary/5 p-3 rounded-lg border border-tangoo-primary/10">
-                                  <div className="text-xs font-bold text-tangoo-primary uppercase tracking-wide mb-1">Description</div>
-                                  <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
-                                </div>
-                              )}
-                              
-                              {/* Attendee Count or Additional Info */}
-                              <div className="bg-orange-50 p-3 rounded-lg">
-                                <div className="text-xs font-bold text-orange-700 uppercase tracking-wide mb-1">Status</div>
-                                <div className="text-sm text-orange-900">Active Session</div>
-                              </div>
-                            </div>
-                            
-                            {/* Footer */}
-                            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                              <div className="flex items-center space-x-2 text-xs text-slate-500">
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span>Hover for details</span>
-                              </div>
-                              <div className="text-xs text-tangoo-primary font-medium">Click to propose changes</div>
                             </div>
                           </div>
                         </div>
@@ -1474,13 +1474,7 @@ export default function AgendaBoard({
                     );
                   })}
                   
-                  {/* Show truncation indicator if more items exist */}
-                  {(dayInfo.items?.length || 0) > 6 && (
-                    <div className="text-xs text-slate-400 text-center py-2 bg-slate-50 rounded border border-dashed border-slate-300">
-                      +{(dayInfo.items?.length || 0) - 6} more sessions
-                      <div className="text-xs opacity-75 mt-1">Switch to Single Day View for complete schedule</div>
-                    </div>
-                  )}
+                  {/* All sessions now displayed - no truncation needed */}
                 </div>
                 
                 <div className="mt-3 pt-3 border-t border-slate-200">
