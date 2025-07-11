@@ -315,37 +315,54 @@ function SortableItem({
               </div>
             ) : (
               <div className="flex items-center space-x-2">
-                <span 
-                  className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStartEdit(item, 'startTime');
-                  }}
-                  title="Click to edit start time"
-                >
-                  {startTime}
-                </span>
-                <span className="text-sm font-medium text-tangoo-primary">-</span>
-                <span 
-                  className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStartEdit(item, 'endTime');
-                  }}
-                  title="Click to edit end time"
-                >
-                  {endTime}
-                </span>
-                <span 
-                  className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStartEdit(item, 'duration');
-                  }}
-                  title="Click to edit duration"
-                >
-                  ({item.duration} min)
-                </span>
+                {isReadOnly ? (
+                  <>
+                    <span className="text-sm font-medium text-tangoo-primary">
+                      {startTime}
+                    </span>
+                    <span className="text-sm font-medium text-tangoo-primary">-</span>
+                    <span className="text-sm font-medium text-tangoo-primary">
+                      {endTime}
+                    </span>
+                    <span className="text-sm font-medium text-tangoo-primary">
+                      ({item.duration} min)
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span 
+                      className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStartEdit(item, 'startTime');
+                      }}
+                      title="Click to edit start time"
+                    >
+                      {startTime}
+                    </span>
+                    <span className="text-sm font-medium text-tangoo-primary">-</span>
+                    <span 
+                      className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStartEdit(item, 'endTime');
+                      }}
+                      title="Click to edit end time"
+                    >
+                      {endTime}
+                    </span>
+                    <span 
+                      className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStartEdit(item, 'duration');
+                      }}
+                      title="Click to edit duration"
+                    >
+                      ({item.duration} min)
+                    </span>
+                  </>
+                )}
                 {/* Session Level Proposal Button */}
                 {showProposalButtons && proposals && onProposalChange && (
                   <Dialog>
@@ -428,11 +445,11 @@ function SortableItem({
             </div>
           ) : (
             <p 
-              className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
-              onClick={(e) => {
+              className={`text-sm text-slate-600 p-1 rounded ${!isReadOnly ? 'cursor-pointer hover:bg-slate-100' : ''}`}
+              onClick={!isReadOnly ? (e) => {
                 e.stopPropagation();
                 onStartEdit(item, 'objective');
-              }}
+              } : undefined}
             >
               {item.objective}
             </p>
@@ -467,11 +484,11 @@ function SortableItem({
             </div>
           ) : (
             <p 
-              className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
-              onClick={(e) => {
+              className={`text-sm text-slate-600 p-1 rounded ${!isReadOnly ? 'cursor-pointer hover:bg-slate-100' : ''}`}
+              onClick={!isReadOnly ? (e) => {
                 e.stopPropagation();
                 onStartEdit(item, 'description');
-              }}
+              } : undefined}
             >
               {item.description}
             </p>
@@ -505,11 +522,11 @@ function SortableItem({
               </div>
             ) : (
               <p 
-                className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
-                onClick={(e) => {
+                className={`text-sm text-slate-600 p-1 rounded ${!isReadOnly ? 'cursor-pointer hover:bg-slate-100' : ''}`}
+                onClick={!isReadOnly ? (e) => {
                   e.stopPropagation();
                   onStartEdit(item, 'facilitator');
-                }}
+                } : undefined}
               >
                 {item.facilitator}
               </p>
@@ -834,6 +851,52 @@ export default function AgendaBoard({
   const renderDay = (dayId: string, dayData: any) => {
     let currentTime = timeToMinutes(dayData.startTime);
     const itemIds = dayData.items.map((item: AgendaItem) => item.id.toString());
+    
+    if (isReadOnly) {
+      // In read-only mode, disable drag and drop
+      return (
+        <div key={dayId} className="space-y-2">
+          {dayData.items.map((item: AgendaItem) => {
+            // Use stored times if available, otherwise calculate from schedule
+            const startTimeStr = item.startTime || minutesToTime(currentTime);
+            const endTimeStr = item.endTime || minutesToTime(currentTime + item.duration);
+            const isExpanded = expandedItems.has(item.id.toString());
+            
+            const element = (
+              <SortableItem
+                key={item.id}
+                item={item}
+                startTime={startTimeStr}
+                endTime={endTimeStr}
+                isExpanded={isExpanded}
+                editingItem={editingItem}
+                editingField={editingField}
+                editValue={editValue}
+                onToggleExpanded={toggleExpanded}
+                onStartEdit={startEdit}
+                onSaveEdit={saveEdit}
+                onCancelEdit={cancelEdit}
+                onDelete={handleDelete}
+                setEditValue={setEditValue}
+                onTimeUpdate={handleTimeUpdate}
+                isReadOnly={isReadOnly}
+                proposals={proposals}
+                onProposalChange={onProposalChange}
+                showProposalButtons={showProposalButtons}
+              />
+            );
+            
+            // Update currentTime for next item - use stored time if available for better accuracy
+            if (item.endTime) {
+              currentTime = timeToMinutes(item.endTime);
+            } else {
+              currentTime += item.duration;
+            }
+            return element;
+          })}
+        </div>
+      );
+    }
     
     return (
       <DndContext 

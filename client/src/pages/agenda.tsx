@@ -171,7 +171,7 @@ export default function Agenda() {
               <div>
                 <h3 className="text-2xl font-bold mb-2">🎯 YOU ARE IN DRAFT MODE</h3>
                 <p className="text-green-100 text-lg">
-                  Interactive editing workspace - Make changes, reorder sessions, and add contextual notes
+                  Strategic proposal workspace - Review the agenda and propose changes at any level
                 </p>
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function Agenda() {
                   This is the single source of truth - the current official agenda that all attendees see.
                 </p>
                 <p className="text-slate-600">
-                  All editing is disabled in this view to preserve agenda integrity.
+                  Read-only view to preserve agenda integrity. Use Draft Mode to propose changes.
                 </p>
               </div>
             </div>
@@ -328,37 +328,25 @@ export default function Agenda() {
         </div>
         <div className="flex space-x-4">
           {isDraftMode && (
-            <>
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-gray-600">View:</span>
-                <Button
-                  variant={viewMode === 'single' ? 'default' : 'outline'}
-                  onClick={() => setViewMode('single')}
-                  size="sm"
-                  className="h-8"
-                >
-                  Single Day
-                </Button>
-                <Button
-                  variant={viewMode === 'full' ? 'default' : 'outline'}
-                  onClick={() => setViewMode('full')}
-                  size="sm"
-                  className="h-8"
-                >
-                  Full Agenda
-                </Button>
-              </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-600">View:</span>
               <Button
-                variant="outline"
-                onClick={() => copyLiveToDraft.mutate()}
+                variant={viewMode === 'single' ? 'default' : 'outline'}
+                onClick={() => setViewMode('single')}
                 size="sm"
-                disabled={copyLiveToDraft.isPending}
-                className="border-green-300 text-green-700 hover:bg-green-50"
+                className="h-8"
               >
-                <Copy className="w-4 h-4 mr-1" />
-                Reset from Live
+                Single Day
               </Button>
-            </>
+              <Button
+                variant={viewMode === 'full' ? 'default' : 'outline'}
+                onClick={() => setViewMode('full')}
+                size="sm"
+                className="h-8"
+              >
+                Full Agenda
+              </Button>
+            </div>
           )}
           {!isDraftMode && (
             <>
@@ -397,8 +385,11 @@ export default function Agenda() {
         <AgendaBoard 
           viewMode={viewMode} 
           agendaItems={draftItems as any} 
-          isReadOnly={false}
+          isReadOnly={true}
           isDraftMode={true}
+          proposals={proposals}
+          onProposalChange={setProposals}
+          showProposalButtons={true}
         />
       ) : (
         <AgendaBoard 
