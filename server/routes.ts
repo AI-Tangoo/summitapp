@@ -1,11 +1,84 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertAgendaItemSchema, insertSpeakerSchema } from "@shared/schema";
+import { setupAuth, isAuthenticated, requireRole, canManageUsers, canApproveProposals, canMakeProposals } from "./replitAuth";
+import { 
+  insertAgendaItemSchema, 
+  insertSpeakerSchema, 
+  insertProposalSchema, 
+  insertCommentSchema,
+  insertNotificationSchema 
+} from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Agenda API routes
-  app.get("/api/agenda", async (req, res) => {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // User management routes (Admin/Super Admin only)
+  app.get('/api/users', isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  app.put('/api/users/:id/role', isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { role } = req.body;
+      
+      // Super admins can manage all roles, admins cannot manage super admins
+      if (req.currentUser.role !== 'super_admin' && role === 'super_admin') {
+        return res.status(403).json({ error: "Cannot assign super admin role" });
+      }
+      
+      const user = await storage.updateUserRole(id, role);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      res.status(500).json({ error: "Failed to update user role" });
+    }
+  });
+
+  app.delete('/api/users/:id', isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Prevent deleting yourself or other super admins (unless you're super admin)
+      if (id === req.user.claims.sub) {
+        return res.status(400).json({ error: "Cannot delete yourself" });
+      }
+      
+      const targetUser = await storage.getUser(id);
+      if (targetUser && targetUser.role === 'super_admin' && req.currentUser.role !== 'super_admin') {
+        return res.status(403).json({ error: "Cannot delete super admin" });
+      }
+      
+      await storage.deleteUser(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  // Agenda API routes (protected)
+  app.get("/api/agenda", isAuthenticated, async (req, res) => {
     try {
       const items = await storage.getAgendaItems();
       res.json(items);
@@ -26,7 +99,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/agenda", async (req, res) => {
+  app.post("/api/agenda", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
     try {
       const validatedData = insertAgendaItemSchema.parse(req.body);
       const item = await storage.createAgendaItem(validatedData);
@@ -37,7 +110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/agenda/:id", async (req, res) => {
+  app.put("/api/agenda/:id", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
     try {
       const { id } = req.params;
       const validatedData = insertAgendaItemSchema.partial().parse(req.body);
@@ -49,7 +122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/agenda/:id", async (req, res) => {
+  app.delete("/api/agenda/:id", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteAgendaItem(parseInt(id));
@@ -147,6 +220,165 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.log(`Error deleting speaker: ${error}`);
       res.status(500).json({ error: "Failed to delete speaker" });
+    }
+  });
+
+  // Proposal API routes
+  app.get('/api/proposals', isAuthenticated, requireRole(['approver', 'admin', 'super_admin']), async (req, res) => {
+    try {
+      const proposals = await storage.getProposals();
+      res.json(proposals);
+    } catch (error) {
+      console.error("Error fetching proposals:", error);
+      res.status(500).json({ error: "Failed to fetch proposals" });
+    }
+  });
+
+  app.get('/api/proposals/pending', isAuthenticated, requireRole(['approver', 'admin', 'super_admin']), async (req, res) => {
+    try {
+      const proposals = await storage.getProposalsByStatus('pending');
+      res.json(proposals);
+    } catch (error) {
+      console.error("Error fetching pending proposals:", error);
+      res.status(500).json({ error: "Failed to fetch pending proposals" });
+    }
+  });
+
+  app.post('/api/proposals', isAuthenticated, requireRole(['commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const validatedData = insertProposalSchema.parse({
+        ...req.body,
+        proposedBy: req.user.claims.sub
+      });
+      const proposal = await storage.createProposal(validatedData);
+      
+      // Create notifications for approvers
+      const approvers = await storage.getAllUsers();
+      const approverUsers = approvers.filter(user => ['approver', 'admin', 'super_admin'].includes(user.role));
+      
+      for (const approver of approverUsers) {
+        await storage.createNotification({
+          userId: approver.id,
+          type: 'proposal_submitted',
+          title: 'New Proposal Submitted',
+          message: `A new proposal has been submitted for agenda item`,
+          relatedId: proposal.id,
+        });
+      }
+      
+      res.status(201).json(proposal);
+    } catch (error) {
+      console.error("Error creating proposal:", error);
+      res.status(400).json({ error: "Failed to create proposal" });
+    }
+  });
+
+  app.put('/api/proposals/:id/approve', isAuthenticated, requireRole(['approver', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { reviewComment } = req.body;
+      const proposal = await storage.approveProposal(parseInt(id), req.user.claims.sub, reviewComment);
+      
+      // Apply the approved changes to the agenda item
+      if (proposal.proposalType === 'edit') {
+        await storage.updateAgendaItem(proposal.agendaItemId, proposal.proposedChanges as any);
+      }
+      
+      // Notify the proposer
+      await storage.createNotification({
+        userId: proposal.proposedBy,
+        type: 'proposal_approved',
+        title: 'Proposal Approved',
+        message: `Your proposal has been approved`,
+        relatedId: proposal.id,
+      });
+      
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error approving proposal:", error);
+      res.status(500).json({ error: "Failed to approve proposal" });
+    }
+  });
+
+  app.put('/api/proposals/:id/reject', isAuthenticated, requireRole(['approver', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { reviewComment } = req.body;
+      const proposal = await storage.rejectProposal(parseInt(id), req.user.claims.sub, reviewComment);
+      
+      // Notify the proposer
+      await storage.createNotification({
+        userId: proposal.proposedBy,
+        type: 'proposal_rejected',
+        title: 'Proposal Rejected',
+        message: `Your proposal has been rejected`,
+        relatedId: proposal.id,
+      });
+      
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error rejecting proposal:", error);
+      res.status(500).json({ error: "Failed to reject proposal" });
+    }
+  });
+
+  // Comment API routes
+  app.get('/api/agenda/:agendaItemId/comments', isAuthenticated, async (req, res) => {
+    try {
+      const { agendaItemId } = req.params;
+      const comments = await storage.getCommentsByAgendaItem(parseInt(agendaItemId));
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ error: "Failed to fetch comments" });
+    }
+  });
+
+  app.post('/api/agenda/:agendaItemId/comments', isAuthenticated, requireRole(['commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { agendaItemId } = req.params;
+      const validatedData = insertCommentSchema.parse({
+        ...req.body,
+        agendaItemId: parseInt(agendaItemId),
+        userId: req.user.claims.sub
+      });
+      const comment = await storage.createComment(validatedData);
+      res.status(201).json(comment);
+    } catch (error) {
+      console.error("Error creating comment:", error);
+      res.status(400).json({ error: "Failed to create comment" });
+    }
+  });
+
+  // Notification API routes
+  app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const notifications = await storage.getNotificationsByUser(req.user.claims.sub);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ error: "Failed to fetch notifications" });
+    }
+  });
+
+  app.put('/api/notifications/:id/read', isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.markNotificationAsRead(parseInt(id));
+      res.status(200).send();
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+      res.status(500).json({ error: "Failed to mark notification as read" });
+    }
+  });
+
+  app.put('/api/notifications/read-all', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.markAllNotificationsAsRead(req.user.claims.sub);
+      res.status(200).send();
+    } catch (error) {
+      console.error("Error marking all notifications as read:", error);
+      res.status(500).json({ error: "Failed to mark all notifications as read" });
     }
   });
 

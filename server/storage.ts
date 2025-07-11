@@ -1,12 +1,35 @@
-import { users, agendaItems, speakers, type User, type InsertUser, type AgendaItem, type InsertAgendaItem, type Speaker, type InsertSpeaker } from "@shared/schema";
-
-// modify the interface with any CRUD methods
-// you might need
+import {
+  users,
+  agendaItems,
+  speakers,
+  proposals,
+  comments,
+  notifications,
+  type User,
+  type UpsertUser,
+  type AgendaItem,
+  type InsertAgendaItem,
+  type Speaker,
+  type InsertSpeaker,
+  type Proposal,
+  type InsertProposal,
+  type Comment,
+  type InsertComment,
+  type Notification,
+  type InsertNotification,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, or, desc } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // User management for Replit Auth
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  updateUserRole(id: string, role: string): Promise<User>;
+  updateUserStatus(id: string, status: string): Promise<User>;
+  deleteUser(id: string): Promise<void>;
+  
   // Agenda management
   getAgendaItems(): Promise<AgendaItem[]>;
   getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]>;
@@ -14,36 +37,83 @@ export interface IStorage {
   updateAgendaItem(id: number, item: Partial<InsertAgendaItem>): Promise<AgendaItem>;
   deleteAgendaItem(id: number): Promise<void>;
   updateAgendaItemPosition(id: number, position: number): Promise<void>;
+  
   // Speaker management
   getSpeakers(): Promise<Speaker[]>;
   getSpeaker(id: number): Promise<Speaker | undefined>;
   createSpeaker(speaker: InsertSpeaker): Promise<Speaker>;
   updateSpeaker(id: number, speaker: Partial<InsertSpeaker>): Promise<Speaker>;
   deleteSpeaker(id: number): Promise<void>;
+  
+  // Proposal management
+  getProposals(): Promise<Proposal[]>;
+  getProposal(id: number): Promise<Proposal | undefined>;
+  getProposalsByStatus(status: string): Promise<Proposal[]>;
+  getProposalsByUser(userId: string): Promise<Proposal[]>;
+  createProposal(proposal: InsertProposal): Promise<Proposal>;
+  updateProposal(id: number, proposal: Partial<InsertProposal>): Promise<Proposal>;
+  approveProposal(id: number, reviewedBy: string, reviewComment?: string): Promise<Proposal>;
+  rejectProposal(id: number, reviewedBy: string, reviewComment?: string): Promise<Proposal>;
+  
+  // Comment management
+  getCommentsByAgendaItem(agendaItemId: number): Promise<Comment[]>;
+  createComment(comment: InsertComment): Promise<Comment>;
+  updateComment(id: number, comment: Partial<InsertComment>): Promise<Comment>;
+  deleteComment(id: number): Promise<void>;
+  
+  // Notification management
+  getNotificationsByUser(userId: string): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationAsRead(id: number): Promise<void>;
+  markAllNotificationsAsRead(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: number): Promise<User | undefined> {
-    const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
+  // User management for Replit Auth
+  async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user || undefined;
+    return user;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || undefined;
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const { db } = await import("./db");
+  async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(insertUser)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(users.createdAt);
+  }
+
+  async updateUserRole(id: string, role: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ role, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserStatus(id: string, status: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
   }
 
 
@@ -130,9 +200,123 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSpeaker(id: number): Promise<void> {
-    const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
     await db.delete(speakers).where(eq(speakers.id, id));
+  }
+
+  // Proposal management
+  async getProposals(): Promise<Proposal[]> {
+    return await db.select().from(proposals).orderBy(desc(proposals.createdAt));
+  }
+
+  async getProposal(id: number): Promise<Proposal | undefined> {
+    const [proposal] = await db.select().from(proposals).where(eq(proposals.id, id));
+    return proposal;
+  }
+
+  async getProposalsByStatus(status: string): Promise<Proposal[]> {
+    return await db.select().from(proposals).where(eq(proposals.status, status)).orderBy(desc(proposals.createdAt));
+  }
+
+  async getProposalsByUser(userId: string): Promise<Proposal[]> {
+    return await db.select().from(proposals).where(eq(proposals.proposedBy, userId)).orderBy(desc(proposals.createdAt));
+  }
+
+  async createProposal(proposal: InsertProposal): Promise<Proposal> {
+    const [newProposal] = await db
+      .insert(proposals)
+      .values(proposal)
+      .returning();
+    return newProposal;
+  }
+
+  async updateProposal(id: number, proposal: Partial<InsertProposal>): Promise<Proposal> {
+    const [updatedProposal] = await db
+      .update(proposals)
+      .set(proposal)
+      .where(eq(proposals.id, id))
+      .returning();
+    return updatedProposal;
+  }
+
+  async approveProposal(id: number, reviewedBy: string, reviewComment?: string): Promise<Proposal> {
+    const [approvedProposal] = await db
+      .update(proposals)
+      .set({
+        status: 'approved',
+        reviewedBy,
+        reviewedAt: new Date(),
+        reviewComment,
+      })
+      .where(eq(proposals.id, id))
+      .returning();
+    return approvedProposal;
+  }
+
+  async rejectProposal(id: number, reviewedBy: string, reviewComment?: string): Promise<Proposal> {
+    const [rejectedProposal] = await db
+      .update(proposals)
+      .set({
+        status: 'rejected',
+        reviewedBy,
+        reviewedAt: new Date(),
+        reviewComment,
+      })
+      .where(eq(proposals.id, id))
+      .returning();
+    return rejectedProposal;
+  }
+
+  // Comment management
+  async getCommentsByAgendaItem(agendaItemId: number): Promise<Comment[]> {
+    return await db.select().from(comments).where(eq(comments.agendaItemId, agendaItemId)).orderBy(comments.createdAt);
+  }
+
+  async createComment(comment: InsertComment): Promise<Comment> {
+    const [newComment] = await db
+      .insert(comments)
+      .values(comment)
+      .returning();
+    return newComment;
+  }
+
+  async updateComment(id: number, comment: Partial<InsertComment>): Promise<Comment> {
+    const [updatedComment] = await db
+      .update(comments)
+      .set({ ...comment, updatedAt: new Date() })
+      .where(eq(comments.id, id))
+      .returning();
+    return updatedComment;
+  }
+
+  async deleteComment(id: number): Promise<void> {
+    await db.delete(comments).where(eq(comments.id, id));
+  }
+
+  // Notification management
+  async getNotificationsByUser(userId: string): Promise<Notification[]> {
+    return await db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [newNotification] = await db
+      .insert(notifications)
+      .values(notification)
+      .returning();
+    return newNotification;
+  }
+
+  async markNotificationAsRead(id: number): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, id));
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.userId, userId));
   }
 }
 

@@ -1,39 +1,126 @@
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Shield, LogOut } from "lucide-react";
 
 export default function Header() {
   const [location] = useLocation();
+  const { user, isAuthenticated, canManageUsers } = useAuth();
 
   const navItems = [
-    { path: "/", label: "Home" },
-    { path: "/agenda", label: "Agenda Planner" },
-    { path: "/speakers", label: "Speakers" },
+    { path: "/", label: "Home", requireAuth: true },
+    { path: "/agenda", label: "Agenda Planner", requireAuth: true },
+    { path: "/speakers", label: "Speakers", requireAuth: true },
+    { path: "/admin", label: "Admin", requireAuth: true, requireRole: 'admin' },
   ];
 
+  const visibleNavItems = navItems.filter(item => {
+    if (item.requireAuth && !isAuthenticated) return false;
+    if (item.requireRole === 'admin' && !canManageUsers) return false;
+    return true;
+  });
+
+  const getRoleColor = (role: string) => {
+    switch (role) {
+      case 'super_admin': return 'bg-red-600';
+      case 'admin': return 'bg-blue-600';
+      case 'approver': return 'bg-green-600';
+      case 'commenter': return 'bg-yellow-600';
+      case 'viewer': return 'bg-gray-600';
+      default: return 'bg-gray-600';
+    }
+  };
+
+  const getRoleLabel = (role: string) => {
+    switch (role) {
+      case 'super_admin': return 'Super Admin';
+      case 'admin': return 'Admin';
+      case 'approver': return 'Approver';
+      case 'commenter': return 'Commenter';
+      case 'viewer': return 'Viewer';
+      default: return role;
+    }
+  };
+
   return (
-    <header className="bg-white shadow-md sticky top-0 z-50">
+    <header className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-50">
       <div className="container mx-auto px-6 py-4">
         <div className="flex justify-between items-center">
           <Link href="/">
             <div className="flex items-center space-x-4 cursor-pointer">
-              <svg className="h-8 w-8 text-tangoo-primary" viewBox="0 0 24 24" fill="currentColor">
+              <svg className="h-8 w-8 text-orange-600" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
               </svg>
-              <h1 className="text-xl font-bold text-tangoo-secondary">Tangoo Sync Summit 2025</h1>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">Tangoo Sync Summit 2025</h1>
             </div>
           </Link>
-          <nav className="flex space-x-1">
-            {navItems.map((item) => (
-              <Link key={item.path} href={item.path}>
-                <button
-                  className={`nav-item px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
-                    location === item.path ? "active" : ""
-                  }`}
-                >
-                  {item.label}
-                </button>
-              </Link>
-            ))}
-          </nav>
+          
+          <div className="flex items-center space-x-4">
+            {isAuthenticated ? (
+              <>
+                <nav className="flex space-x-1">
+                  {visibleNavItems.map((item) => (
+                    <Link key={item.path} href={item.path}>
+                      <button
+                        className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                          location === item.path 
+                            ? "bg-orange-600 text-white" 
+                            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                        }`}
+                      >
+                        {item.label}
+                        {item.path === '/admin' && (
+                          <Shield className="ml-1 h-4 w-4 inline" />
+                        )}
+                      </button>
+                    </Link>
+                  ))}
+                </nav>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
+                        <AvatarFallback>
+                          {user?.firstName?.[0]}{user?.lastName?.[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56" align="end">
+                    <div className="px-3 py-2">
+                      <p className="text-sm font-medium">{user?.firstName} {user?.lastName}</p>
+                      <p className="text-xs text-gray-500">{user?.email}</p>
+                      <Badge className={`mt-1 text-xs ${getRoleColor(user?.role || '')}`}>
+                        {getRoleLabel(user?.role || '')}
+                      </Badge>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <a
+                        href="/api/logout"
+                        className="flex items-center gap-2 cursor-pointer"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Log out
+                      </a>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : (
+              <Button 
+                onClick={() => window.location.href = '/api/login'}
+                className="bg-orange-600 hover:bg-orange-700"
+              >
+                Sign In
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </header>
