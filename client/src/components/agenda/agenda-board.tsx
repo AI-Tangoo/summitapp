@@ -618,20 +618,45 @@ export default function AgendaBoard({
 
   // Save edit form data
   const saveEditForm = async () => {
-    if (!editFormData.id) return;
+    if (!editMode) return;
     
     try {
-      await apiRequest(`/api/agenda/${editFormData.id}`, {
-        method: 'PATCH',
-        body: editFormData
+      // Prepare the data with proper field mapping and ensure proper types
+      const dataToSave = {
+        title: editFormData.title || '',
+        duration: Number(editFormData.duration) || 0,
+        startTime: editFormData.startTime || '',
+        endTime: editFormData.endTime || '',
+        objective: editFormData.objective || '',
+        description: editFormData.description || '',
+        facilitator: editFormData.facilitator || '',
+        location: editFormData.location || '',
+        dayId: editFormData.dayId || '',
+      };
+
+      console.log('Saving agenda item:', dataToSave);
+
+      await apiRequest(`/api/agenda/${editMode.itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify(dataToSave)
       });
       
       // Refresh the agenda data
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setEditMode(null);
       setEditFormData({});
+      
+      toast({
+        title: "Success",
+        description: "Agenda item updated successfully",
+      });
     } catch (error) {
       console.error('Failed to save agenda item:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save changes",
+        variant: "destructive",
+      });
     }
   };
 
@@ -1497,13 +1522,24 @@ export default function AgendaBoard({
             <div className="flex items-start justify-between mb-3">
               {isInEditMode ? (
                 <div className="flex-1 mr-4">
-                  <input
-                    type="text"
-                    value={editFormData.title || ''}
-                    onChange={(e) => handleEditFormChange('title', e.target.value)}
-                    className="w-full text-lg font-bold text-slate-900 bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Session title"
-                  />
+                  <div className="relative">
+                    <textarea
+                      value={editFormData.title || ''}
+                      onChange={(e) => handleEditFormChange('title', e.target.value)}
+                      className="w-full text-lg font-bold text-slate-900 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden shadow-inner"
+                      placeholder="Session title..."
+                      rows={2}
+                      style={{ minHeight: '60px' }}
+                      onInput={(e) => {
+                        const target = e.target as HTMLTextAreaElement;
+                        target.style.height = 'auto';
+                        target.style.height = Math.min(target.scrollHeight, 120) + 'px';
+                      }}
+                    />
+                    <div className="absolute bottom-2 right-2 text-xs text-blue-400 bg-white/80 rounded px-1">
+                      {(editFormData.title || '').length}/100
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <h3 className="font-bold text-slate-900 text-lg leading-tight">
@@ -1648,24 +1684,148 @@ export default function AgendaBoard({
             {isInEditMode ? (
               <>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</label>
-                  <textarea
-                    value={editFormData.objective || ''}
-                    onChange={(e) => handleEditFormChange('objective', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-vertical"
-                    rows={3}
-                    placeholder="What will participants learn or achieve?"
-                  />
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center space-x-2">
+                    <span>Learning Objectives</span>
+                    <div className="flex space-x-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const textarea = document.querySelector('[data-field="objective"]') as HTMLTextAreaElement;
+                          const start = textarea.selectionStart;
+                          const end = textarea.selectionEnd;
+                          const text = editFormData.objective || '';
+                          const before = text.substring(0, start);
+                          const selected = text.substring(start, end);
+                          const after = text.substring(end);
+                          const newText = before + '**' + selected + '**' + after;
+                          handleEditFormChange('objective', newText);
+                        }}
+                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 font-bold"
+                        title="Bold"
+                      >
+                        B
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const textarea = document.querySelector('[data-field="objective"]') as HTMLTextAreaElement;
+                          const start = textarea.selectionStart;
+                          const end = textarea.selectionEnd;
+                          const text = editFormData.objective || '';
+                          const before = text.substring(0, start);
+                          const selected = text.substring(start, end);
+                          const after = text.substring(end);
+                          const newText = before + '*' + selected + '*' + after;
+                          handleEditFormChange('objective', newText);
+                        }}
+                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 italic"
+                        title="Italic"
+                      >
+                        I
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const text = editFormData.objective || '';
+                          const lines = text.split('\n');
+                          const lastLine = lines[lines.length - 1];
+                          if (!lastLine.startsWith('• ')) {
+                            const newText = text + (text ? '\n' : '') + '• ';
+                            handleEditFormChange('objective', newText);
+                          }
+                        }}
+                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700"
+                        title="Bullet Point"
+                      >
+                        •
+                      </button>
+                    </div>
+                  </label>
+                  <div className="relative">
+                    <textarea
+                      data-field="objective"
+                      value={editFormData.objective || ''}
+                      onChange={(e) => handleEditFormChange('objective', e.target.value)}
+                      className="w-full border-2 border-blue-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-vertical bg-gradient-to-br from-blue-50/50 to-indigo-50/50"
+                      rows={4}
+                      placeholder="What will participants learn or achieve?&#10;Use **bold**, *italic*, or • bullet points"
+                    />
+                    <div className="absolute bottom-2 right-2 text-xs text-blue-400 bg-white/80 rounded px-1">
+                      {(editFormData.objective || '').length}/500
+                    </div>
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</label>
-                  <textarea
-                    value={editFormData.description || ''}
-                    onChange={(e) => handleEditFormChange('description', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-vertical"
-                    rows={3}
-                    placeholder="Detailed description of the session"
-                  />
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center space-x-2">
+                    <span>Description</span>
+                    <div className="flex space-x-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const textarea = document.querySelector('[data-field="description"]') as HTMLTextAreaElement;
+                          const start = textarea.selectionStart;
+                          const end = textarea.selectionEnd;
+                          const text = editFormData.description || '';
+                          const before = text.substring(0, start);
+                          const selected = text.substring(start, end);
+                          const after = text.substring(end);
+                          const newText = before + '**' + selected + '**' + after;
+                          handleEditFormChange('description', newText);
+                        }}
+                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 font-bold"
+                        title="Bold"
+                      >
+                        B
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const textarea = document.querySelector('[data-field="description"]') as HTMLTextAreaElement;
+                          const start = textarea.selectionStart;
+                          const end = textarea.selectionEnd;
+                          const text = editFormData.description || '';
+                          const before = text.substring(0, start);
+                          const selected = text.substring(start, end);
+                          const after = text.substring(end);
+                          const newText = before + '*' + selected + '*' + after;
+                          handleEditFormChange('description', newText);
+                        }}
+                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 italic"
+                        title="Italic"
+                      >
+                        I
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const text = editFormData.description || '';
+                          const lines = text.split('\n');
+                          const lastLine = lines[lines.length - 1];
+                          if (!lastLine.startsWith('• ')) {
+                            const newText = text + (text ? '\n' : '') + '• ';
+                            handleEditFormChange('description', newText);
+                          }
+                        }}
+                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700"
+                        title="Bullet Point"
+                      >
+                        •
+                      </button>
+                    </div>
+                  </label>
+                  <div className="relative">
+                    <textarea
+                      data-field="description"
+                      value={editFormData.description || ''}
+                      onChange={(e) => handleEditFormChange('description', e.target.value)}
+                      className="w-full border-2 border-purple-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 resize-vertical bg-gradient-to-br from-purple-50/50 to-pink-50/50"
+                      rows={4}
+                      placeholder="Detailed description of the session&#10;Use **bold**, *italic*, or • bullet points"
+                    />
+                    <div className="absolute bottom-2 right-2 text-xs text-purple-400 bg-white/80 rounded px-1">
+                      {(editFormData.description || '').length}/1000
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Location</label>
@@ -1697,14 +1857,32 @@ export default function AgendaBoard({
                 {item.objective && (
                   <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
                     <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
-                    <div className="text-sm text-slate-700 leading-relaxed">{item.objective}</div>
+                    <div 
+                      className="text-sm text-slate-700 leading-relaxed"
+                      dangerouslySetInnerHTML={{
+                        __html: item.objective
+                          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                          .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                          .replace(/• /g, '• ')
+                          .replace(/\n/g, '<br>')
+                      }}
+                    />
                   </div>
                 )}
                 
                 {item.description && (
                   <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
                     <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
-                    <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
+                    <div 
+                      className="text-sm text-slate-700 leading-relaxed"
+                      dangerouslySetInnerHTML={{
+                        __html: item.description
+                          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                          .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                          .replace(/• /g, '• ')
+                          .replace(/\n/g, '<br>')
+                      }}
+                    />
                   </div>
                 )}
               </>
