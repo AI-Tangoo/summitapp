@@ -4,6 +4,25 @@ import { apiRequest } from "@/lib/queryClient";
 import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 interface AgendaBoardProps {
   viewMode: 'single' | 'full';
@@ -15,6 +34,324 @@ interface AgendaResource {
   url: string;
 }
 
+// Sortable Item Component
+interface SortableItemProps {
+  item: AgendaItem;
+  startTime: string;
+  endTime: string;
+  isExpanded: boolean;
+  editingItem: string | null;
+  editingField: string | null;
+  editValue: string;
+  onToggleExpanded: (id: string) => void;
+  onStartEdit: (item: AgendaItem, field: string) => void;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
+  onDelete: (item: AgendaItem) => void;
+  setEditValue: (value: string) => void;
+}
+
+function SortableItem({
+  item,
+  startTime,
+  endTime,
+  isExpanded,
+  editingItem,
+  editingField,
+  editValue,
+  onToggleExpanded,
+  onStartEdit,
+  onSaveEdit,
+  onCancelEdit,
+  onDelete,
+  setEditValue
+}: SortableItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id.toString() });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const getItemClass = (title: string) => {
+    const lowerTitle = title.toLowerCase();
+    if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
+      return 'logistics-tile';
+    } else if (lowerTitle.includes('coffee break')) {
+      return 'break-tile';
+    } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner')) {
+      return 'meal-tile';
+    }
+    return '';
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`agenda-item group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer ${getItemClass(item.title)}`}
+      onClick={() => onToggleExpanded(item.id.toString())}
+    >
+      <div className="edit-controls absolute top-2 right-2 flex space-x-2 z-10 opacity-0 group-hover:opacity-100">
+        <button 
+          className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
+          onClick={(e) => {
+            e.stopPropagation();
+            onStartEdit(item, 'title');
+          }}
+        >
+          <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.536L16.732 3.732z"></path>
+          </svg>
+        </button>
+        <button 
+          className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(item);
+          }}
+        >
+          <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div className="flex items-start justify-between">
+        <div className="flex items-start space-x-3">
+          <span 
+            className="drag-handle text-slate-400 hover:text-tangoo-primary pt-1 cursor-grab active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+            </svg>
+          </span>
+          <div>
+            {editingItem === item.id.toString() && editingField === 'title' ? (
+              <div className="flex items-center space-x-2">
+                <Input
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  className="font-semibold text-slate-700"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onSaveEdit();
+                    if (e.key === 'Escape') onCancelEdit();
+                  }}
+                  autoFocus
+                />
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <h3 className="font-semibold text-slate-700">{item.title}</h3>
+            )}
+            {editingItem === item.id.toString() && editingField === 'duration' ? (
+              <div className="flex items-center space-x-2 mt-1">
+                <Input
+                  type="number"
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  className="text-sm font-medium text-tangoo-primary w-20"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onSaveEdit();
+                    if (e.key === 'Escape') onCancelEdit();
+                  }}
+                  autoFocus
+                />
+                <span className="text-sm font-medium text-tangoo-primary">min</span>
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <p 
+                className="text-sm font-medium text-tangoo-primary cursor-pointer hover:bg-slate-100 p-1 rounded"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStartEdit(item, 'duration');
+                }}
+              >
+                {startTime} - {endTime} ({item.duration} min)
+              </p>
+            )}
+          </div>
+        </div>
+        <span 
+          className="text-slate-400 p-1 transition-transform"
+          style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </span>
+      </div>
+      
+      <div className={`details-content pl-8 pt-2 space-y-3 ${isExpanded ? 'expanded' : ''}`}>
+        <div>
+          <strong className="text-sm text-tangoo-secondary">Objective:</strong>
+          {editingItem === item.id.toString() && editingField === 'objective' ? (
+            <div className="flex items-center space-x-2 mt-1">
+              <Textarea
+                value={editValue}
+                onChange={(e) => setEditValue(e.target.value)}
+                className="text-sm text-slate-600"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.ctrlKey) onSaveEdit();
+                  if (e.key === 'Escape') onCancelEdit();
+                }}
+                autoFocus
+              />
+              <div className="flex flex-col space-y-1">
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p 
+              className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
+              onClick={(e) => {
+                e.stopPropagation();
+                onStartEdit(item, 'objective');
+              }}
+            >
+              {item.objective}
+            </p>
+          )}
+        </div>
+        <div>
+          <strong className="text-sm text-tangoo-secondary">Description:</strong>
+          {editingItem === item.id.toString() && editingField === 'description' ? (
+            <div className="flex items-center space-x-2 mt-1">
+              <Textarea
+                value={editValue}
+                onChange={(e) => setEditValue(e.target.value)}
+                className="text-sm text-slate-600"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.ctrlKey) onSaveEdit();
+                  if (e.key === 'Escape') onCancelEdit();
+                }}
+                autoFocus
+              />
+              <div className="flex flex-col space-y-1">
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p 
+              className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
+              onClick={(e) => {
+                e.stopPropagation();
+                onStartEdit(item, 'description');
+              }}
+            >
+              {item.description}
+            </p>
+          )}
+        </div>
+        {item.facilitator && (
+          <div>
+            <strong className="text-sm text-tangoo-secondary">Facilitators:</strong>
+            {editingItem === item.id.toString() && editingField === 'facilitator' ? (
+              <div className="flex items-center space-x-2 mt-1">
+                <Input
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  className="text-sm text-slate-600"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onSaveEdit();
+                    if (e.key === 'Escape') onCancelEdit();
+                  }}
+                  autoFocus
+                />
+                <button onClick={onSaveEdit} className="text-green-600 hover:text-green-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+                <button onClick={onCancelEdit} className="text-red-600 hover:text-red-800">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            ) : (
+              <p 
+                className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStartEdit(item, 'facilitator');
+                }}
+              >
+                {item.facilitator}
+              </p>
+            )}
+          </div>
+        )}
+        {item.resources && item.resources.length > 0 && (
+          <div>
+            <strong className="text-sm text-tangoo-secondary">Resources:</strong>
+            <div className="mt-1 space-x-2">
+              {item.resources.map((resource, idx) => (
+                <a
+                  key={idx}
+                  href={resource.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block bg-tangoo-secondary text-white text-xs font-semibold px-3 py-1 rounded-full hover:bg-opacity-80"
+                >
+                  {resource.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardProps) {
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -22,6 +359,14 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const queryClient = useQueryClient();
+
+  // Drag and drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Group agenda items by day
   const agendaByDay = useMemo(() => {
@@ -85,6 +430,19 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
     }
   });
 
+  // Bulk position update mutation
+  const updatePositionsMutation = useMutation({
+    mutationFn: async (updates: { id: number; position: number }[]) => {
+      return await apiRequest('/api/agenda/reorder', {
+        method: 'POST',
+        body: JSON.stringify({ updates })
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+    }
+  });
+
   const toggleExpanded = (itemId: string) => {
     const newExpanded = new Set(expandedItems);
     if (newExpanded.has(itemId)) {
@@ -104,14 +462,30 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
   const startEdit = (item: AgendaItem, field: string) => {
     setEditingItem(item.id.toString());
     setEditingField(field);
-    setEditValue(item[field as keyof AgendaItem] as string || '');
+    if (field === 'duration') {
+      setEditValue(item.duration.toString());
+    } else {
+      setEditValue(item[field as keyof AgendaItem] as string || '');
+    }
   };
 
   const saveEdit = () => {
     if (editingItem && editingField) {
+      let updateData: any = {};
+      if (editingField === 'duration') {
+        const newDuration = parseInt(editValue);
+        if (isNaN(newDuration) || newDuration <= 0) {
+          alert('Please enter a valid duration (positive number)');
+          return;
+        }
+        updateData[editingField] = newDuration;
+      } else {
+        updateData[editingField] = editValue;
+      }
+      
       updateMutation.mutate({ 
         id: parseInt(editingItem), 
-        data: { [editingField]: editValue } 
+        data: updateData
       });
       setEditingItem(null);
       setEditingField(null);
@@ -123,6 +497,33 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
     setEditingItem(null);
     setEditingField(null);
     setEditValue('');
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (active.id !== over?.id) {
+      const activeItem = agendaItems.find(item => item.id.toString() === active.id);
+      const overItem = agendaItems.find(item => item.id.toString() === over?.id);
+      
+      if (activeItem && overItem && activeItem.dayId === overItem.dayId) {
+        const dayItems = agendaByDay[activeItem.dayId].items;
+        const oldIndex = dayItems.findIndex(item => item.id === activeItem.id);
+        const newIndex = dayItems.findIndex(item => item.id === overItem.id);
+        
+        if (oldIndex !== newIndex) {
+          const reorderedItems = arrayMove(dayItems, oldIndex, newIndex);
+          
+          // Update positions for all items in this day
+          const updates = reorderedItems.map((item, index) => ({
+            id: item.id,
+            position: index
+          }));
+          
+          updatePositionsMutation.mutate(updates);
+        }
+      }
+    }
   };
 
   const getItemClass = (title: string) => {
@@ -148,241 +549,50 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
     return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
   };
 
-  const renderAgendaItem = (item: AgendaItem, startTime: string, endTime: string) => {
-    const isExpanded = expandedItems.has(item.id.toString());
-    
-    return (
-      <div
-        key={item.id}
-        className={`agenda-item group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer ${getItemClass(item.title)}`}
-        onClick={() => toggleExpanded(item.id.toString())}
-      >
-        <div className="edit-controls absolute top-2 right-2 flex space-x-2 z-10 opacity-0 group-hover:opacity-100">
-          <button 
-            className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
-            onClick={(e) => {
-              e.stopPropagation();
-              startEdit(item, 'title');
-            }}
-          >
-            <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.536L16.732 3.732z"></path>
-            </svg>
-          </button>
-          <button 
-            className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDelete(item);
-            }}
-          >
-            <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-            </svg>
-          </button>
-        </div>
-        
-        <div className="flex items-start justify-between">
-          <div className="flex items-start space-x-3">
-            <span className="drag-handle text-slate-400 hover:text-tangoo-primary pt-1">
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
-              </svg>
-            </span>
-            <div>
-              {editingItem === item.id.toString() && editingField === 'title' ? (
-                <div className="flex items-center space-x-2">
-                  <Input
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    className="font-semibold text-slate-700"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') saveEdit();
-                      if (e.key === 'Escape') cancelEdit();
-                    }}
-                    autoFocus
-                  />
-                  <button onClick={saveEdit} className="text-green-600 hover:text-green-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                  </button>
-                  <button onClick={cancelEdit} className="text-red-600 hover:text-red-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                  </button>
-                </div>
-              ) : (
-                <h3 className="font-semibold text-slate-700">{item.title}</h3>
-              )}
-              <p className="text-sm font-medium text-tangoo-primary">{startTime} - {endTime} ({item.duration} min)</p>
-            </div>
-          </div>
-          <span 
-            className="text-slate-400 p-1 transition-transform"
-            style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
-            </svg>
-          </span>
-        </div>
-        
-        <div className={`details-content pl-8 pt-2 space-y-3 ${isExpanded ? 'expanded' : ''}`}>
-          <div>
-            <strong className="text-sm text-tangoo-secondary">Objective:</strong>
-            {editingItem === item.id.toString() && editingField === 'objective' ? (
-              <div className="flex items-center space-x-2 mt-1">
-                <Textarea
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  className="text-sm text-slate-600"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && e.ctrlKey) saveEdit();
-                    if (e.key === 'Escape') cancelEdit();
-                  }}
-                  autoFocus
-                />
-                <div className="flex flex-col space-y-1">
-                  <button onClick={saveEdit} className="text-green-600 hover:text-green-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                  </button>
-                  <button onClick={cancelEdit} className="text-red-600 hover:text-red-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p 
-                className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  startEdit(item, 'objective');
-                }}
-              >
-                {item.objective}
-              </p>
-            )}
-          </div>
-          <div>
-            <strong className="text-sm text-tangoo-secondary">Description:</strong>
-            {editingItem === item.id.toString() && editingField === 'description' ? (
-              <div className="flex items-center space-x-2 mt-1">
-                <Textarea
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  className="text-sm text-slate-600"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && e.ctrlKey) saveEdit();
-                    if (e.key === 'Escape') cancelEdit();
-                  }}
-                  autoFocus
-                />
-                <div className="flex flex-col space-y-1">
-                  <button onClick={saveEdit} className="text-green-600 hover:text-green-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                  </button>
-                  <button onClick={cancelEdit} className="text-red-600 hover:text-red-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p 
-                className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  startEdit(item, 'description');
-                }}
-              >
-                {item.description}
-              </p>
-            )}
-          </div>
-          {item.facilitator && (
-            <div>
-              <strong className="text-sm text-tangoo-secondary">Facilitators:</strong>
-              {editingItem === item.id.toString() && editingField === 'facilitator' ? (
-                <div className="flex items-center space-x-2 mt-1">
-                  <Input
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    className="text-sm text-slate-600"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') saveEdit();
-                      if (e.key === 'Escape') cancelEdit();
-                    }}
-                    autoFocus
-                  />
-                  <button onClick={saveEdit} className="text-green-600 hover:text-green-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                  </button>
-                  <button onClick={cancelEdit} className="text-red-600 hover:text-red-800">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                  </button>
-                </div>
-              ) : (
-                <p 
-                  className="text-sm text-slate-600 cursor-pointer hover:bg-slate-100 p-1 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    startEdit(item, 'facilitator');
-                  }}
-                >
-                  {item.facilitator}
-                </p>
-              )}
-            </div>
-          )}
-          {item.resources && item.resources.length > 0 && (
-            <div>
-              <strong className="text-sm text-tangoo-secondary">Resources:</strong>
-              <div className="mt-1 space-x-2">
-                {item.resources.map((resource, idx) => (
-                  <a
-                    key={idx}
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block bg-tangoo-secondary text-white text-xs font-semibold px-3 py-1 rounded-full hover:bg-opacity-80"
-                  >
-                    {resource.label}
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
+// Removed old renderAgendaItem function - replaced with SortableItem component
 
   const renderDay = (dayId: string, dayData: any) => {
     let currentTime = timeToMinutes(dayData.startTime);
+    const itemIds = dayData.items.map((item: AgendaItem) => item.id.toString());
     
     return (
-      <div key={dayId} className="space-y-2">
-        {dayData.items.map((item: AgendaItem) => {
-          const startTimeStr = minutesToTime(currentTime);
-          const endTimeStr = minutesToTime(currentTime + item.duration);
-          const element = renderAgendaItem(item, startTimeStr, endTimeStr);
-          currentTime += item.duration;
-          return element;
-        })}
-      </div>
+      <DndContext 
+        sensors={sensors} 
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
+          <div key={dayId} className="space-y-2">
+            {dayData.items.map((item: AgendaItem) => {
+              const startTimeStr = minutesToTime(currentTime);
+              const endTimeStr = minutesToTime(currentTime + item.duration);
+              const isExpanded = expandedItems.has(item.id.toString());
+              
+              const element = (
+                <SortableItem
+                  key={item.id}
+                  item={item}
+                  startTime={startTimeStr}
+                  endTime={endTimeStr}
+                  isExpanded={isExpanded}
+                  editingItem={editingItem}
+                  editingField={editingField}
+                  editValue={editValue}
+                  onToggleExpanded={toggleExpanded}
+                  onStartEdit={startEdit}
+                  onSaveEdit={saveEdit}
+                  onCancelEdit={cancelEdit}
+                  onDelete={handleDelete}
+                  setEditValue={setEditValue}
+                />
+              );
+              
+              currentTime += item.duration;
+              return element;
+            })}
+          </div>
+        </SortableContext>
+      </DndContext>
     );
   };
 

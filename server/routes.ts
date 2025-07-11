@@ -72,6 +72,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/agenda/reorder", async (req, res) => {
+    try {
+      const { updates } = req.body;
+      if (!Array.isArray(updates)) {
+        return res.status(400).json({ error: 'Updates must be an array' });
+      }
+
+      // Update positions for all items
+      for (const update of updates) {
+        await storage.updateAgendaItemPosition(update.id, update.position);
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.log(`Error reordering agenda items: ${error}`);
+      res.status(500).json({ error: "Failed to reorder agenda items" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
