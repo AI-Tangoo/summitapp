@@ -56,13 +56,30 @@ function updateUserSession(
 
 async function upsertUser(
   claims: any,
+  inviteToken?: string,
 ) {
+  let role = "viewer"; // default role
+  let invitedBy = undefined;
+
+  // Check if there's an invite token to determine role
+  if (inviteToken) {
+    const invite = await storage.validateInviteLink(inviteToken);
+    if (invite) {
+      role = invite.role;
+      invitedBy = invite.createdBy;
+      // Mark invite as used
+      await storage.markInviteAsUsed(inviteToken, claims["sub"]);
+    }
+  }
+
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    role,
+    invitedBy,
   });
 }
 
@@ -76,11 +93,21 @@ export async function setupAuth(app: Express) {
 
   const verify: VerifyFunction = async (
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
-    verified: passport.AuthenticateCallback
+    verified: passport.AuthenticateCallback,
+    req?: any
   ) => {
     const user = {};
     updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
+    
+    // Check for invite token in session storage (passed via query param)
+    const inviteToken = req?.query?.invite_token || req?.session?.invite_token;
+    await upsertUser(tokens.claims(), inviteToken);
+    
+    // Clear invite token from session
+    if (req?.session?.invite_token) {
+      delete req.session.invite_token;
+    }
+    
     verified(null, user);
   };
 
@@ -102,6 +129,11 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
+    // Store invite token in session if provided
+    if (req.query.invite_token) {
+      req.session.invite_token = req.query.invite_token;
+    }
+    
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],

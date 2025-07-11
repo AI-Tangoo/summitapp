@@ -5,6 +5,7 @@ import {
   proposals,
   comments,
   notifications,
+  invites,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -17,9 +18,11 @@ import {
   type InsertComment,
   type Notification,
   type InsertNotification,
+  type Invite,
+  type InsertInvite,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc } from "drizzle-orm";
+import { eq, and, or, desc, gt } from "drizzle-orm";
 
 export interface IStorage {
   // User management for Replit Auth
@@ -29,6 +32,11 @@ export interface IStorage {
   updateUserRole(id: string, role: string): Promise<User>;
   updateUserStatus(id: string, status: string): Promise<User>;
   deleteUser(id: string): Promise<void>;
+  inviteUser(email: string, role: string, invitedBy: string): Promise<User>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createInviteLink(role: string, createdBy: string): Promise<string>;
+  validateInviteLink(token: string): Promise<{ role: string; createdBy: string } | null>;
+  markInviteAsUsed(token: string, userId: string): Promise<void>;
   
   // Agenda management
   getAgendaItems(): Promise<AgendaItem[]>;
@@ -90,6 +98,16 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async markInviteAsUsed(token: string, userId: string): Promise<void> {
+    await db
+      .update(invites)
+      .set({
+        used: true,
+        usedBy: userId,
+      })
+      .where(eq(invites.token, token));
+  }
+
   async getAllUsers(): Promise<User[]> {
     return await db.select().from(users).orderBy(users.createdAt);
   }
@@ -114,6 +132,61 @@ export class DatabaseStorage implements IStorage {
 
   async deleteUser(id: string): Promise<void> {
     await db.delete(users).where(eq(users.id, id));
+  }
+
+  async inviteUser(email: string, role: string, invitedBy: string): Promise<User> {
+    // Generate a temporary ID for invited user (will be replaced when they sign in)
+    const tempId = `invite_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    const [user] = await db
+      .insert(users)
+      .values({
+        id: tempId,
+        email,
+        role,
+        status: 'invited',
+        invitedBy,
+      })
+      .returning();
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createInviteLink(role: string, createdBy: string): Promise<string> {
+    // Create a secure token for the invite link
+    const token = `inv_${Date.now()}_${Math.random().toString(36).substr(2, 16)}`;
+    
+    // Store the invite in the database (we'll add an invites table)
+    await db.insert(invites).values({
+      token,
+      role,
+      createdBy,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    });
+    
+    return token;
+  }
+
+  async validateInviteLink(token: string): Promise<{ role: string; createdBy: string } | null> {
+    const [invite] = await db
+      .select()
+      .from(invites)
+      .where(and(
+        eq(invites.token, token),
+        eq(invites.used, false),
+        gt(invites.expiresAt, new Date())
+      ));
+    
+    if (!invite) return null;
+    
+    return {
+      role: invite.role,
+      createdBy: invite.createdBy,
+    };
   }
 
 

@@ -77,6 +77,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/users/create-invite-link', isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { role } = req.body;
+      
+      if (!role) {
+        return res.status(400).json({ error: "Role is required" });
+      }
+
+      // Super admins can invite anyone, admins cannot invite super admins
+      if (req.currentUser.role !== 'super_admin' && role === 'super_admin') {
+        return res.status(403).json({ error: "Cannot create invite for super admin role" });
+      }
+
+      const inviteToken = await storage.createInviteLink(role, req.user.claims.sub);
+      const inviteLink = `${req.protocol}://${req.hostname}/join?token=${inviteToken}`;
+      
+      res.status(201).json({ 
+        token: inviteToken,
+        inviteLink,
+        role,
+        expiresIn: '7 days'
+      });
+    } catch (error) {
+      console.error("Error creating invite link:", error);
+      res.status(500).json({ error: "Failed to create invite link" });
+    }
+  });
+
+  app.get('/api/users/validate-invite/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      const invite = await storage.validateInviteLink(token);
+      
+      if (!invite) {
+        return res.status(404).json({ error: "Invalid or expired invite link" });
+      }
+      
+      res.json({ role: invite.role, createdBy: invite.createdBy });
+    } catch (error) {
+      console.error("Error validating invite:", error);
+      res.status(500).json({ error: "Failed to validate invite" });
+    }
+  });
+
   // Agenda API routes (protected)
   app.get("/api/agenda", isAuthenticated, async (req, res) => {
     try {

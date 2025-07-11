@@ -7,10 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
-import { Shield, Users, Clock, CheckCircle, XCircle, Trash2 } from "lucide-react";
+import { Shield, Users, Clock, CheckCircle, XCircle, Trash2, UserPlus, Mail } from "lucide-react";
 
 interface User {
   id: string;
@@ -68,6 +71,9 @@ export default function Admin() {
   const { toast } = useToast();
   const { user, isAuthenticated, canManageUsers, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<'users' | 'proposals'>('users');
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [inviteRole, setInviteRole] = useState('viewer');
+  const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
 
   // Redirect if not authenticated or authorized
   useEffect(() => {
@@ -234,6 +240,69 @@ export default function Admin() {
     },
   });
 
+  // Create invite link mutation
+  const createInviteLinkMutation = useMutation({
+    mutationFn: async ({ role }: { role: string }) => {
+      return await apiRequest('/api/users/create-invite-link', {
+        method: 'POST',
+        body: JSON.stringify({ role }),
+      });
+    },
+    onSuccess: (data) => {
+      setGeneratedInviteLink(data.inviteLink);
+      toast({
+        title: "Success",
+        description: "Invitation link created successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create invite link",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreateInviteLink = () => {
+    createInviteLinkMutation.mutate({ role: inviteRole });
+  };
+
+  const handleCopyInviteLink = async () => {
+    if (generatedInviteLink) {
+      try {
+        await navigator.clipboard.writeText(generatedInviteLink);
+        toast({
+          title: "Copied!",
+          description: "Invitation link copied to clipboard",
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to copy link to clipboard",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const handleCloseInviteDialog = () => {
+    setInviteDialogOpen(false);
+    setInviteRole('viewer');
+    setGeneratedInviteLink(null);
+  };
+
   if (authLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
@@ -279,13 +348,99 @@ export default function Admin() {
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="h-5 w-5" />
-                  User Management
-                </CardTitle>
-                <CardDescription>
-                  Manage user roles and permissions
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="h-5 w-5" />
+                      User Management
+                    </CardTitle>
+                    <CardDescription>
+                      Manage user roles and permissions
+                    </CardDescription>
+                  </div>
+                  <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button className="flex items-center gap-2">
+                        <UserPlus className="h-4 w-4" />
+                        Invite User
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create Invitation Link</DialogTitle>
+                        <DialogDescription>
+                          Generate a shareable link to invite new users with a specific role
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        {!generatedInviteLink ? (
+                          <div className="space-y-2">
+                            <Label htmlFor="role">Role for new users</Label>
+                            <Select value={inviteRole} onValueChange={setInviteRole}>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {roleOptions.map((role) => (
+                                  <SelectItem key={role.value} value={role.value}>
+                                    <div>
+                                      <div className="font-medium">{role.label}</div>
+                                      <div className="text-xs text-gray-500">{role.description}</div>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            <div className="space-y-2">
+                              <Label>Invitation Link</Label>
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  value={generatedInviteLink}
+                                  readOnly
+                                  className="font-mono text-sm"
+                                />
+                                <Button
+                                  onClick={handleCopyInviteLink}
+                                  variant="outline"
+                                  size="sm"
+                                >
+                                  Copy
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              <p>• Link expires in 7 days</p>
+                              <p>• Users will join with <strong>{roleOptions.find(r => r.value === inviteRole)?.label}</strong> role</p>
+                              <p>• Share this link directly with new users</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <DialogFooter>
+                        <Button
+                          variant="outline"
+                          onClick={handleCloseInviteDialog}
+                          disabled={createInviteLinkMutation.isPending}
+                        >
+                          {generatedInviteLink ? 'Done' : 'Cancel'}
+                        </Button>
+                        {!generatedInviteLink && (
+                          <Button
+                            onClick={handleCreateInviteLink}
+                            disabled={createInviteLinkMutation.isPending}
+                            className="flex items-center gap-2"
+                          >
+                            <UserPlus className="h-4 w-4" />
+                            {createInviteLinkMutation.isPending ? 'Creating...' : 'Create Link'}
+                          </Button>
+                        )}
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </CardHeader>
               <CardContent>
                 {usersLoading ? (

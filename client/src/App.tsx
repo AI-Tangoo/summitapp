@@ -10,6 +10,7 @@ import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
 import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
+import Join from "@/pages/join";
 import Landing from "@/pages/landing";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
 
   return (
     <Switch>
+      <Route path="/join" component={Join} />
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (
