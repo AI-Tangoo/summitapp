@@ -428,7 +428,8 @@ function SortableItem({
         </span>
       </div>
       
-      <div className={`details-content pl-8 pt-2 space-y-3 ${isExpanded ? 'expanded' : ''}`}>
+      {isExpanded && (
+        <div className={`details-content pl-8 pt-2 space-y-3`}>
         <div>
           <strong className="text-sm text-tangoo-secondary">Objective:</strong>
           {editingItem === item.id.toString() && editingField === 'objective' ? (
@@ -564,7 +565,8 @@ function SortableItem({
             </div>
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
