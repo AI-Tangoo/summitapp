@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { nanoid } from "nanoid";
 
 interface SessionModalProps {
   isOpen: boolean;
@@ -20,10 +24,39 @@ export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
     facilitator: ''
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // TODO: Add session to agenda data
-    console.log('Adding session:', formData);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const createAgendaItemMutation = useMutation({
+    mutationFn: async (newItem: any) => {
+      return await apiRequest("/api/agenda", {
+        method: "POST",
+        body: JSON.stringify(newItem),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
+      toast({
+        title: "Success",
+        description: "Session added to agenda successfully!",
+      });
+      resetForm();
+      onClose();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to add session. Please try again.",
+        variant: "destructive",
+      });
+      console.error("Error creating agenda item:", error);
+    },
+  });
+
+  const resetForm = () => {
     setFormData({
       title: '',
       duration: '',
@@ -32,18 +65,42 @@ export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
       description: '',
       facilitator: ''
     });
-    onClose();
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.title || !formData.duration || !formData.day) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Get the current highest position for the selected day
+    const agendaItems = queryClient.getQueryData(["/api/agenda"]) as any[] || [];
+    const dayItems = agendaItems.filter((item: any) => item.dayId === formData.day);
+    const maxPosition = dayItems.length > 0 ? Math.max(...dayItems.map((item: any) => item.position)) : 0;
+
+    const newItem = {
+      itemId: nanoid(),
+      title: formData.title,
+      duration: parseInt(formData.duration),
+      objective: formData.objective || '',
+      description: formData.description || '',
+      facilitator: formData.facilitator || '',
+      dayId: formData.day,
+      position: maxPosition + 1,
+      resources: []
+    };
+
+    createAgendaItemMutation.mutate(newItem);
   };
 
   const handleCancel = () => {
-    setFormData({
-      title: '',
-      duration: '',
-      day: '',
-      objective: '',
-      description: '',
-      facilitator: ''
-    });
+    resetForm();
     onClose();
   };
 
@@ -119,11 +176,11 @@ export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
           </div>
           
           <div className="flex justify-end space-x-3 pt-4">
-            <Button type="button" variant="outline" onClick={handleCancel}>
+            <Button type="button" variant="outline" onClick={handleCancel} disabled={createAgendaItemMutation.isPending}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-tangoo-primary hover:bg-tangoo-primary/90">
-              Add Session
+            <Button type="submit" className="bg-tangoo-primary hover:bg-tangoo-primary/90" disabled={createAgendaItemMutation.isPending}>
+              {createAgendaItemMutation.isPending ? "Adding..." : "Add Session"}
             </Button>
           </div>
         </form>
