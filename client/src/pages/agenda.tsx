@@ -262,7 +262,12 @@ export default function Agenda() {
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
         </div>
       ) : isDraftMode ? (
-        <DraftAgendaEditor viewMode={viewMode} />
+        <AgendaBoard 
+          viewMode={viewMode} 
+          agendaItems={draftItems as any} 
+          isReadOnly={false}
+          isDraftMode={true}
+        />
       ) : (
         <AgendaBoard 
           viewMode={viewMode} 

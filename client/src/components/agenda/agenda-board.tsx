@@ -4,6 +4,15 @@ import { apiRequest } from "@/lib/queryClient";
 import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { MessageSquare } from 'lucide-react';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from '@/components/ui/dialog';
 import { 
   timeToMinutes, 
   minutesToTime, 
@@ -37,6 +46,7 @@ interface AgendaBoardProps {
   viewMode: 'single' | 'full';
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
+  isDraftMode?: boolean;
 }
 
 interface AgendaResource {
@@ -114,42 +124,46 @@ function SortableItem({
       className={`agenda-item group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer ${getItemClass(item.title)}`}
       onClick={() => onToggleExpanded(item.id.toString())}
     >
-      <div className="edit-controls absolute top-2 right-2 flex space-x-2 z-10 opacity-0 group-hover:opacity-100">
-        <button 
-          className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
-          onClick={(e) => {
-            e.stopPropagation();
-            onStartEdit(item, 'title');
-          }}
-        >
-          <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.536L16.732 3.732z"></path>
-          </svg>
-        </button>
-        <button 
-          className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(item);
-          }}
-        >
-          <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-          </svg>
-        </button>
-      </div>
+      {!isReadOnly && (
+        <div className="edit-controls absolute top-2 right-2 flex space-x-2 z-10 opacity-0 group-hover:opacity-100">
+          <button 
+            className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
+            onClick={(e) => {
+              e.stopPropagation();
+              onStartEdit(item, 'title');
+            }}
+          >
+            <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.536L16.732 3.732z"></path>
+            </svg>
+          </button>
+          <button 
+            className="p-1 bg-white rounded-full shadow hover:bg-slate-200"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(item);
+            }}
+          >
+            <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+          </button>
+        </div>
+      )}
       
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-3">
-          <span 
-            className="drag-handle text-slate-400 hover:text-tangoo-primary pt-1 cursor-grab active:cursor-grabbing"
-            {...attributes}
-            {...listeners}
-          >
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
-            </svg>
-          </span>
+          {!isReadOnly && (
+            <span 
+              className="drag-handle text-slate-400 hover:text-tangoo-primary pt-1 cursor-grab active:cursor-grabbing"
+              {...attributes}
+              {...listeners}
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+              </svg>
+            </span>
+          )}
           <div>
             {editingItem === item.id.toString() && editingField === 'title' ? (
               <div className="flex items-center space-x-2">
@@ -460,7 +474,7 @@ function SortableItem({
   );
 }
 
-export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = false }: AgendaBoardProps) {
+export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = false, isDraftMode = false }: AgendaBoardProps) {
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
@@ -518,30 +532,36 @@ export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = f
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest('DELETE', `/api/agenda/${id}`);
+      const endpoint = isDraftMode ? `/api/draft-agenda/${id}` : `/api/agenda/${id}`;
+      await apiRequest('DELETE', endpoint);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      const queryKey = isDraftMode ? ['/api/draft-agenda'] : ['/api/agenda'];
+      queryClient.invalidateQueries({ queryKey });
     }
   });
 
   // Update mutation
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
-      return await apiRequest('PUT', `/api/agenda/${id}`, data);
+      const endpoint = isDraftMode ? `/api/draft-agenda/${id}` : `/api/agenda/${id}`;
+      return await apiRequest('PUT', endpoint, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      const queryKey = isDraftMode ? ['/api/draft-agenda'] : ['/api/agenda'];
+      queryClient.invalidateQueries({ queryKey });
     }
   });
 
   // Bulk position update mutation
   const updatePositionsMutation = useMutation({
     mutationFn: async (updates: { id: number; position: number }[]) => {
-      return await apiRequest('POST', '/api/agenda/reorder', { updates });
+      const endpoint = isDraftMode ? '/api/draft-agenda/reorder' : '/api/agenda/reorder';
+      return await apiRequest('POST', endpoint, { updates });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      const queryKey = isDraftMode ? ['/api/draft-agenda'] : ['/api/agenda'];
+      queryClient.invalidateQueries({ queryKey });
     }
   });
 
