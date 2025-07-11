@@ -98,7 +98,7 @@ export const draftAgendaItems = pgTable("draft_agenda_items", {
   dayId: varchar("day_id").notNull(),
   title: varchar("title", { length: 200 }).notNull(),
   duration: integer("duration").notNull(), // in minutes
-  startTime: varchar("start_time").notNull(),
+  startTime: varchar("start_time"),
   objective: text("objective"),
   description: text("description"),
   facilitator: varchar("facilitator", { length: 100 }),

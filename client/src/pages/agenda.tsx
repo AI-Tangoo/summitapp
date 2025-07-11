@@ -1,39 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
-import DraftModeToggle from "@/components/agenda/draft-mode-toggle";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Copy, Send } from "lucide-react";
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isDraftMode, setIsDraftMode] = useState(false);
-  const { isProposer } = useAuth();
+  const { isProposer, canEditContent } = useAuth();
   const { toast } = useToast();
 
-  const handleDownloadPDF = async () => {
-    const items = isDraftMode ? draftItems : agendaItems;
-    if (items) {
-      await downloadPDF(items);
-    }
-  };
-
-  const { data: agendaItems, isLoading } = useQuery({
+  // Live agenda items for everyone
+  const { data: agendaItems, isLoading: agendaLoading } = useQuery({
     queryKey: ['/api/agenda'],
-    queryFn: async () => {
-      const response = await fetch('/api/agenda');
-      if (!response.ok) throw new Error('Failed to fetch agenda');
-      return response.json();
-    }
   });
 
+  // Draft items query for proposers only
   const { data: draftItems, isLoading: draftLoading } = useQuery({
     queryKey: ['/api/draft-agenda'],
-    enabled: isProposer && isDraftMode,
+    enabled: isProposer,
   });
 
   const copyLiveToDraft = useMutation({
@@ -44,7 +35,7 @@ export default function Agenda() {
       queryClient.invalidateQueries({ queryKey: ['/api/draft-agenda'] });
       toast({
         title: "Success",
-        description: "Live agenda copied to draft for editing.",
+        description: "Live agenda copied to your draft workspace.",
       });
     },
     onError: (error) => {
@@ -56,25 +47,59 @@ export default function Agenda() {
     },
   });
 
-  const handleToggleDraftMode = () => {
-    setIsDraftMode(!isDraftMode);
+  const submitDraft = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/draft-agenda/submit', {
+        method: 'POST',
+        body: JSON.stringify({ description: 'Draft agenda proposal for review' }),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Your draft agenda has been submitted for review!",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to submit draft agenda",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Auto-copy live agenda to draft if proposer has no draft items
+  useEffect(() => {
+    if (isProposer && draftItems !== undefined && draftItems.length === 0) {
+      copyLiveToDraft.mutate();
+    }
+  }, [isProposer, draftItems]);
+
+  const handleDownloadPDF = async () => {
+    const items = isProposer ? draftItems : agendaItems;
+    if (items) {
+      await downloadPDF(items);
+    }
   };
 
-  const handleCopyLiveToDraft = () => {
-    copyLiveToDraft.mutate();
-  };
-
-  const currentItems = isDraftMode ? draftItems : agendaItems;
-  const currentLoading = isDraftMode ? draftLoading : isLoading;
-
-
+  // Determine what to show
+  const currentItems = isProposer ? draftItems : agendaItems;
+  const currentLoading = isProposer ? draftLoading : agendaLoading;
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
       {/* Disclaimer Note */}
       <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-700 p-4 rounded-md mb-8 shadow" role="alert">
-        <p className="font-bold">Heads up!</p>
-        <p>This interactive planner is for real-time collaboration during meetings. Changes are not saved automatically. To keep your final version, please use the download option.</p>
+        <p className="font-bold">
+          {isProposer ? "Draft Mode Active" : "Heads up!"}
+        </p>
+        <p>
+          {isProposer 
+            ? "You're working in draft mode. Make your changes and submit them for review when ready." 
+            : "This interactive planner is for real-time collaboration during meetings. Changes are not saved automatically. To keep your final version, please use the download option."
+          }
+        </p>
       </div>
 
       {/* Introduction Section */}
@@ -106,22 +131,41 @@ export default function Agenda() {
           </button>
         </div>
         <div className="flex space-x-4">
-          <DraftModeToggle
-            isDraftMode={isDraftMode}
-            onToggleDraftMode={handleToggleDraftMode}
-            onCopyLiveToDraft={handleCopyLiveToDraft}
-            isProposer={isProposer}
-            hasDraftItems={!!draftItems && draftItems.length > 0}
-          />
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
-            </svg>
-            <span>Add Session</span>
-          </button>
+          {isProposer && (
+            <>
+              <Badge variant="secondary" className="bg-blue-100 text-blue-700">
+                Draft Mode
+              </Badge>
+              <Button
+                variant="outline"
+                onClick={() => copyLiveToDraft.mutate()}
+                size="sm"
+                disabled={copyLiveToDraft.isPending}
+              >
+                <Copy className="w-4 h-4 mr-1" />
+                Copy Live Agenda
+              </Button>
+              <Button
+                onClick={() => submitDraft.mutate()}
+                size="sm"
+                disabled={submitDraft.isPending || !currentItems || currentItems.length === 0}
+              >
+                <Send className="w-4 h-4 mr-1" />
+                Submit for Review
+              </Button>
+            </>
+          )}
+          {(canEditContent || isProposer) && (
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
+              </svg>
+              <span>Add Session</span>
+            </button>
+          )}
           <button
             onClick={handleDownloadPDF}
             className="flex items-center space-x-2 bg-tangoo-secondary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
@@ -144,7 +188,7 @@ export default function Agenda() {
         <AgendaBoard 
           viewMode={viewMode} 
           agendaItems={currentItems} 
-          isDraftMode={isDraftMode}
+          isDraftMode={isProposer}
         />
       )}
 
