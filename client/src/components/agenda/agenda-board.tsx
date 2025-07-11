@@ -1113,20 +1113,20 @@ export default function AgendaBoard({
               <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
                 <button
                   onClick={() => setSummitView('full')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
                     summitView === 'full' 
                       ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white shadow-md' 
-                      : 'text-slate-600 hover:bg-slate-50'
+                      : 'text-slate-800 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
-                  Full Summit (5 Days)
+                  Complete View • 5 Days
                 </button>
                 <button
                   onClick={() => setSummitView('core')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
                     summitView === 'core' 
                       ? 'bg-gradient-to-r from-tangoo-primary to-tangoo-secondary text-white shadow-md' 
-                      : 'text-slate-600 hover:bg-slate-50'
+                      : 'text-slate-800 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
                   Core Summit (3 Days)
@@ -1167,9 +1167,7 @@ export default function AgendaBoard({
               </Dialog>
             )}
           </div>
-          <div className="text-sm text-slate-500 font-medium">
-            {summitView === 'full' ? 'Complete' : 'Core'} View • {filteredDays.length} Days
-          </div>
+
         </div>
       </div>
       
