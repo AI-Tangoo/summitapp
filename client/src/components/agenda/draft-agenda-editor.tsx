@@ -131,23 +131,56 @@ function SortableItem({ item, onUpdate, onRemove }: EditableItemProps) {
                       className="font-semibold text-lg"
                       placeholder="Session title"
                     />
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
                       <div>
-                        <Label className="text-xs">Duration (minutes)</Label>
+                        <Label className="text-xs font-medium">Start Time</Label>
                         <Input
-                          type="number"
-                          value={editForm.duration}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, duration: parseInt(e.target.value) || 0 }))}
-                          min="1"
+                          value={editForm.startTime}
+                          onChange={(e) => {
+                            const newStartTime = e.target.value;
+                            setEditForm(prev => {
+                              const duration = prev.duration;
+                              const endTime = calculateEndTime(newStartTime, duration);
+                              return { 
+                                ...prev, 
+                                startTime: newStartTime,
+                                endTime: endTime
+                              };
+                            });
+                          }}
+                          placeholder="10:30 AM"
+                          className="font-mono text-center bg-blue-50 border-blue-200 focus:border-blue-400"
                         />
                       </div>
                       <div>
-                        <Label className="text-xs">Start Time</Label>
+                        <Label className="text-xs font-medium">Duration (min)</Label>
                         <Input
-                          value={editForm.startTime}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, startTime: e.target.value }))}
-                          placeholder="HH:MM"
+                          type="number"
+                          value={editForm.duration}
+                          onChange={(e) => {
+                            const newDuration = parseInt(e.target.value) || 0;
+                            setEditForm(prev => {
+                              const endTime = calculateEndTime(prev.startTime, newDuration);
+                              return { 
+                                ...prev, 
+                                duration: newDuration,
+                                endTime: endTime
+                              };
+                            });
+                          }}
+                          min="1"
+                          step="15"
+                          className="text-center bg-green-50 border-green-200 focus:border-green-400"
                         />
+                      </div>
+                      <div>
+                        <Label className="text-xs font-medium text-gray-500">End Time</Label>
+                        <div className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-md text-center font-mono text-sm text-gray-600">
+                          {editForm.startTime && editForm.duration 
+                            ? calculateEndTime(editForm.startTime, editForm.duration)
+                            : '--:--'
+                          }
+                        </div>
                       </div>
                     </div>
                     <div>

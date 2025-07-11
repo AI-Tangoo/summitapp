@@ -36,6 +36,7 @@ import { CSS } from '@dnd-kit/utilities';
 interface AgendaBoardProps {
   viewMode: 'single' | 'full';
   agendaItems?: AgendaItem[];
+  isReadOnly?: boolean;
 }
 
 interface AgendaResource {
@@ -59,6 +60,7 @@ interface SortableItemProps {
   onDelete: (item: AgendaItem) => void;
   setEditValue: (value: string) => void;
   onTimeUpdate: (item: AgendaItem, field: 'startTime' | 'endTime' | 'duration', value: string) => void;
+  isReadOnly?: boolean;
 }
 
 function SortableItem({
@@ -75,7 +77,8 @@ function SortableItem({
   onCancelEdit,
   onDelete,
   setEditValue,
-  onTimeUpdate
+  onTimeUpdate,
+  isReadOnly = false
 }: SortableItemProps) {
   const {
     attributes,
@@ -457,7 +460,7 @@ function SortableItem({
   );
 }
 
-export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardProps) {
+export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = false }: AgendaBoardProps) {
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
@@ -553,12 +556,14 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
   };
 
   const handleDelete = (item: AgendaItem) => {
+    if (isReadOnly) return; // Disable deletion in read-only mode
     if (window.confirm(`Are you sure you want to delete "${item.title}"?`)) {
       deleteMutation.mutate(item.id);
     }
   };
 
   const startEdit = (item: AgendaItem, field: string) => {
+    if (isReadOnly) return; // Disable editing in read-only mode
     setEditingItem(item.id.toString());
     setEditingField(field);
     if (field === 'duration') {
@@ -768,6 +773,7 @@ export default function AgendaBoard({ viewMode, agendaItems = [] }: AgendaBoardP
                   onDelete={handleDelete}
                   setEditValue={setEditValue}
                   onTimeUpdate={handleTimeUpdate}
+                  isReadOnly={isReadOnly}
                 />
               );
               

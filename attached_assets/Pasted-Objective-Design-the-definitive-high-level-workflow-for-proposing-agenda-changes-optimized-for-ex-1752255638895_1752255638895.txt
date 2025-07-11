@@ -1,0 +1,43 @@
+Objective:
+Design the definitive, high-level workflow for proposing agenda changes, optimized for executive use. The system must provide a crystal-clear distinction between a read-only "Live Mode" and a fully interactive "Draft Mode," ensuring the entire process is intuitive, efficient, and results in proposals that are easy for an executive to approve.
+
+Persona:
+Act as a top-tier product designer and strategist creating the best possible tool for an executive team. Your design philosophy is rooted in clarity and efficiency. Every feature must reduce cognitive load and help leaders make decisions faster. You will design a workflow that feels both powerful for the proposer and effortlessly simple for the executive approver.
+
+Core Feature Requirements: A Two-Part Workflow
+Part 1: The Proposer's "Live Mode" (The Single Source of Truth)
+
+Functionality: This is the default, purely read-only view of the official agenda.
+
+Interface: In this mode, all editing capabilities are completely disabled and hidden. There are no "Edit" buttons, drag handles, or active input fields. The user cannot change anything.
+
+Call-to-Action: The only primary action available is a single, prominent button labeled "Enter Draft Mode" or "Propose Changes."
+
+Part 2: The Proposer's "Draft Mode" (The Interactive Canvas)
+
+Upon clicking "Enter Draft Mode," the user transitions to their personal editing sandbox.
+
+Seamless UI Transition: The overall visual design (layout, colors, typography) of Draft Mode must be identical to the Live Mode. This consistency is crucial to ensure the user feels grounded and not disoriented. A clear, persistent banner at the top of the screen should appear, stating: "You are in Draft Mode."
+
+Enhanced Time Editing: The start and end times must "work better" by being more fluid.
+
+Clicking a time field should allow for direct inline keyboard editing (e.g., typing "10:30 AM").
+
+The bidirectional link between start time, end time, and duration must be instantaneous and flawless.
+
+Comprehensive Editing Tools: Within this mode, the proposer has full control:
+
+Reordering: Drag handles appear on each session tile, allowing for reordering in both "Single Day" and "Full Day" views.
+
+Session Notes: A subtle "Add Note" icon is always available on each tile. This allows the proposer to add contextual notes before, during, or after an edit to explain their rationale to the approver (e.g., "Moved this to accommodate the speaker.").
+
+Deliverable:
+Generate a set of high-fidelity visual mockups that illustrate this definitive workflow:
+
+The Proposer's "Live Mode" view, showcasing its clean, read-only state with the single "Enter Draft Mode" button.
+
+The "Draft Mode" view, demonstrating the identical UI but now activated with editing tools. This view should also feature the "Single Day" / "Full Day" view toggle.
+
+A close-up interaction showing the improved time editing functionality (e.g., an inline input field).
+
+A visual of a proposer adding a session-specific note to a tile they have just edited.

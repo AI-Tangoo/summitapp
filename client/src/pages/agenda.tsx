@@ -100,56 +100,59 @@ export default function Agenda() {
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
-      {/* Draft Mode Banner */}
-      {isDraftMode && (
-        <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-4 rounded-lg mb-6 shadow-lg">
+      {/* Draft Mode - Persistent Banner */}
+      {proposerMode === 'draft' && (
+        <div className="bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl p-6 mb-8 shadow-xl sticky top-0 z-10 border-4 border-green-500">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Edit3 className="w-6 h-6" />
+            <div className="flex items-center gap-6">
+              <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
+                <Edit3 className="w-8 h-8 text-white" />
+              </div>
               <div>
-                <h3 className="text-lg font-bold">You are in Draft Mode</h3>
-                <p className="text-green-100 text-sm">
-                  You're building a proposal. Changes here won't affect the live agenda until approved.
+                <h3 className="text-2xl font-bold mb-2">🎯 YOU ARE IN DRAFT MODE</h3>
+                <p className="text-green-100 text-lg">
+                  Interactive editing workspace - Make changes, reorder sessions, and add contextual notes
                 </p>
               </div>
             </div>
             <Button
               onClick={handleExitDraftMode}
               variant="outline"
-              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+              className="bg-white/10 border-white/30 text-white hover:bg-white/20 font-semibold px-6 py-3"
+              size="lg"
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
+              <ArrowLeft className="w-5 h-5 mr-2" />
               Exit Draft Mode
             </Button>
           </div>
         </div>
       )}
 
-      {/* Live Mode - Proposer Default View */}
+      {/* Live Mode - Clean Read-Only State */}
       {isProposer && proposerMode === 'live' && (
-        <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6 mb-8 shadow-sm">
-          <div className="flex items-start justify-between">
-            <div className="flex items-start gap-4">
-              <div className="p-3 bg-blue-200 rounded-lg">
-                <Eye className="w-6 h-6 text-blue-700" />
+        <div className="bg-gradient-to-r from-slate-50 to-slate-100 border-2 border-slate-200 rounded-xl p-8 mb-8 shadow-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-6">
+              <div className="p-4 bg-slate-200 rounded-xl shadow-sm">
+                <Eye className="w-8 h-8 text-slate-700" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-blue-900 mb-2">Live Agenda View</h3>
-                <p className="text-blue-800 mb-3">
-                  You're viewing the current official agenda. This is read-only and shows what all attendees see.
+                <h3 className="text-2xl font-bold text-slate-900 mb-3">Official Live Agenda</h3>
+                <p className="text-slate-700 text-lg mb-2">
+                  This is the single source of truth - the current official agenda that all attendees see.
                 </p>
-                <p className="text-sm text-blue-700">
-                  Ready to propose changes? Create a new proposal to get started.
+                <p className="text-slate-600">
+                  All editing is disabled in this view to preserve agenda integrity.
                 </p>
               </div>
             </div>
             <Button
               onClick={handleEnterDraftMode}
-              className="bg-green-600 hover:bg-green-700 text-white font-semibold shadow-lg"
+              className="bg-green-600 hover:bg-green-700 text-white font-bold text-lg px-8 py-4 shadow-xl transform hover:scale-105 transition-all duration-200"
               size="lg"
             >
-              <FileText className="w-5 h-5 mr-2" />
-              Create New Proposal
+              <Edit3 className="w-6 h-6 mr-3" />
+              Enter Draft Mode
             </Button>
           </div>
         </div>
@@ -264,7 +267,7 @@ export default function Agenda() {
         <AgendaBoard 
           viewMode={viewMode} 
           agendaItems={currentItems} 
-          isDraftMode={false}
+          isReadOnly={proposerMode === 'live'}
         />
       )}
 
