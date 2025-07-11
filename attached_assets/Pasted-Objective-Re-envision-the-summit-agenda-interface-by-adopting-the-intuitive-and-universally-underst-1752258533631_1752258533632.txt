@@ -1,0 +1,67 @@
+Objective:
+Re-envision the summit agenda interface by adopting the intuitive and universally understood design language of Google Calendar. The new UI must feature both a multi-day "Full Summit View" and a focused "Single Day View," with a beautifully designed, information-rich hover interaction as the centerpiece of the user experience.
+
+Persona:
+Act as a senior product designer tasked with creating a best-in-class scheduling tool for an executive audience. You understand the power of familiarity and will leverage the mental models users already have from Google Calendar to create an experience that requires zero learning curve. Your focus is on polish, clarity, and adding a layer of custom design elegance to a classic UI pattern.
+
+Core UI/UX Requirements:
+The foundation of the design will be a direct interpretation of the Google Calendar interface.
+
+1. The "Full Summit View" (Modeled after Google Calendar's Week View)
+
+Layout: Create a grid with the days of the summit as columns ("Monday," "Tuesday," etc.) and a vertical timeline with hourly slots (e.g., 8 AM, 9 AM, 10 AM) running down the side.
+
+Agenda Items as Events: Each session (workshop, break, lunch) should be rendered as a colored block within this grid. The block's vertical position and height are determined by its exact start time and duration.
+
+Information on Event Blocks: By default, each block should cleanly display the Session Title and Start Time.
+
+2. The "Single Day View" (Modeled after Google Calendar's Day View)
+
+Layout: When a user selects a specific day, the view should transition to a single, wider column representing that day's schedule against the same vertical timeline.
+
+Purpose: This focused view allows for longer session titles to be fully visible and provides a clearer, more detailed look at the day's events.
+
+UI Consistency: The visual styling of the event blocks (colors, fonts, etc.) must be identical to the Full Summit View.
+
+3. The "Beautifully Designed" Hover Interaction
+
+This is the key element that elevates the design. When a user hovers over any event block in either view, a custom pop-over must appear.
+
+Aesthetics: The pop-over should be beautifully designed with:
+
+A soft, subtle shadow.
+
+Slightly rounded corners.
+
+A clean, professional layout with excellent typography.
+
+A smooth, non-jarring fade-in/fade-out animation.
+
+Content: The pop-over must contain a well-organized summary of the session:
+
+Full Session Title
+
+Start & End Time (e.g., "10:00 AM - 11:30 AM")
+
+Duration (e.g., "90 min")
+
+Facilitator(s) Name(s)
+
+A short, 1-2 sentence description.
+
+Actionable Element: The "Propose Note" button for that specific session must be integrated directly and clearly within this pop-over.
+
+4. Integration of Existing Features
+
+Color-Coding: The event blocks must be color-coded according to the session category (workshop, keynote, break, etc.) as previously defined.
+
+Proposal Buttons: The higher-level "Propose Overall Change" and "Propose Change for this Day" buttons should be placed in intuitive locations (e.g., in the main header and at the top of each day's column, respectively).
+
+Deliverable:
+Generate a set of high-fidelity visual mockups that illustrate this complete Google Calendar-inspired interface:
+
+A mockup of the "Full Summit View," showcasing the multi-day grid with several colored event blocks.
+
+A mockup of the "Single Day View," focusing on one day's schedule in greater detail.
+
+A close-up view demonstrating the "beautifully designed" hover pop-over appearing over an event block. This mockup should clearly display the pop-over's content and the integrated "Propose Note" button.

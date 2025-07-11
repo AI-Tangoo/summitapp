@@ -1081,460 +1081,224 @@ export default function AgendaBoard({
   const maxDuration = Math.max(...dayDurations.map(d => d.totalMinutes));
 
   return (
-    <div className="space-y-6">
-      {/* Strategic Summit Overview Header */}
-      <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6">
+    <div className="bg-white h-full flex flex-col">
+      {/* Google Calendar Header */}
+      <div className="border-b border-gray-200 bg-white px-6 py-4 flex-shrink-0">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
-            <h3 className="text-lg font-bold text-slate-900">Strategic Summit Overview</h3>
+          <div className="flex items-center space-x-4">
+            <h1 className="text-xl font-medium text-gray-900">Tangoo Sync Summit 2025</h1>
+            {showProposalButtons && proposals && onProposalChange && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    Propose Overall Change
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Overall Summit Proposal</DialogTitle>
+                    <DialogDescription>
+                      Share comprehensive feedback and suggestions for the complete summit agenda
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <Textarea
+                      placeholder="Describe your proposed changes for the overall summit agenda structure, timing, or content..."
+                      value={proposals.overall}
+                      onChange={(e) => onProposalChange({
+                        ...proposals,
+                        overall: e.target.value
+                      })}
+                      className="min-h-[150px]"
+                    />
+                    <Button onClick={() => {}} className="w-full">
+                      Submit Overall Proposal
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </div>
-
+          <div className="text-sm text-gray-500">
+            Week View • {dayDurations.length} Days
+          </div>
         </div>
-        
-        {/* Overall Summit Proposal Button */}
-        {showProposalButtons && proposals && onProposalChange && (
-          <div className="mt-4 pt-4 border-t border-slate-200">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="border-purple-300 text-purple-700 hover:bg-purple-100"
-                >
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Propose Overall Summit Changes
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Propose Changes for Overall Summit</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <p className="text-sm text-gray-600">
-                    Share your high-level feedback about the entire summit structure, flow, and strategic alignment.
-                  </p>
-                  <Textarea
-                    value={proposals.overall || ''}
-                    onChange={(e) => onProposalChange({
-                      ...proposals,
-                      overall: e.target.value
-                    })}
-                    placeholder="e.g., 'The summit feels front-loaded with content. Suggest balancing strategic sessions across all days' or 'Missing dedicated networking time between days 2 and 3'"
-                    rows={4}
-                  />
-                  <div className="flex justify-end">
-                    <Button>Propose Suggestion</Button>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-        )}
       </div>
-
-      {/* Time-Synchronized Executive Grid */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-        {dayDurations.map((dayInfo) => {
-          // Calculate dynamic height based on actual session content
-          const totalSessionHeight = dayInfo.items?.reduce((acc: number, item: any) => {
-            const blockHeight = Math.max((item.duration / dayInfo.totalMinutes) * 90, 20);
-            return acc + Math.max(blockHeight * 6, 40); // Convert percentage to pixels
-          }, 0) || 0;
-          
-          const containerHeight = Math.max(totalSessionHeight + 200, 400); // Add padding for header/footer
-          
-          return (
-            <div 
-              key={dayInfo.dayId} 
-              className="bg-white rounded-xl shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-200 cursor-pointer overflow-hidden"
-              onClick={() => {
-                setActiveDay(dayInfo.dayId);
-              }}
-              style={{ 
-                height: `${containerHeight}px`,
-                fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif'
-              }}
-            >
-              <div className="flex flex-col h-full">
-                {/* Fixed Header Section */}
-                <div className="p-6 border-b border-slate-100">
-                  <div className="flex items-start justify-between mb-4">
-                    <h3 className="text-xl font-bold text-tangoo-secondary leading-tight">{dayInfo.title}</h3>
-                  {/* Day Level Proposal Button */}
-                  {showProposalButtons && proposals && onProposalChange && (
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-green-600 hover:bg-green-100 p-1"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <MessageSquare className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Propose Changes for {dayInfo.title}</DialogTitle>
-                        </DialogHeader>
-                        <div className="space-y-4">
-                          <p className="text-sm text-gray-600">
-                            Share your feedback about this day's strategic positioning and flow.
-                          </p>
-                          <Textarea
-                            value={proposals.days[dayInfo.dayId] || ''}
-                            onChange={(e) => onProposalChange({
-                              ...proposals,
-                              days: { ...proposals.days, [dayInfo.dayId]: e.target.value }
-                            })}
-                            placeholder="e.g., 'This day feels too packed' or 'Suggest adding more break time'"
-                            rows={4}
-                          />
-                          <div className="flex justify-end">
-                            <Button>Propose Suggestion</Button>
-                          </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
-                  )}
+      
+      {/* Google Calendar Week View Grid */}
+      <div className="flex-1 overflow-auto">
+        <div className="grid grid-cols-6 min-h-full">
+          {/* Time Column */}
+          <div className="border-r border-gray-200 bg-gray-50">
+            <div className="h-12 border-b border-gray-200"></div>
+            {Array.from({ length: 12 }, (_, i) => {
+              const hour = 8 + i;
+              const timeStr = hour <= 12 ? `${hour}:00 AM` : `${hour - 12}:00 PM`;
+              return (
+                <div key={hour} className="h-16 border-b border-gray-100 text-xs text-gray-500 p-2">
+                  {timeStr}
                 </div>
+              );
+            })}
+          </div>
+          
+          {/* Day Columns */}
+          {dayDurations.map((dayInfo) => (
+            <div key={dayInfo.dayId} className="border-r border-gray-200 relative">
+              {/* Day Header */}
+              <div className="h-12 border-b border-gray-200 bg-white px-3 py-2 flex items-center justify-between">
+                <div className="font-medium text-gray-900">{dayInfo.title}</div>
+                {showProposalButtons && proposals && onProposalChange && (
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="ghost" size="sm" className="text-blue-600 hover:bg-blue-50">
+                        <MessageSquare className="w-3 h-3" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Propose Changes for {dayInfo.title}</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <Textarea
+                          placeholder={`Propose changes for ${dayInfo.title}...`}
+                          value={proposals.days[dayInfo.dayId] || ''}
+                          onChange={(e) => onProposalChange({
+                            ...proposals,
+                            days: { ...proposals.days, [dayInfo.dayId]: e.target.value }
+                          })}
+                        />
+                        <Button className="w-full">Submit Day Proposal</Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                )}
+              </div>
+              
+              {/* Time Grid */}
+              {Array.from({ length: 12 }, (_, i) => (
+                <div key={i} className="h-16 border-b border-gray-100"></div>
+              ))}
+              
+              {/* Session Blocks */}
+              {dayInfo.items?.map((item: any, index: number) => {
+                // Calculate position based on time
+                let sessionStartTime = timeToMinutes(dayInfo.startTime);
+                for (let i = 0; i < index; i++) {
+                  sessionStartTime += dayInfo.items[i].duration;
+                }
                 
-                  {/* Day Metrics */}
-                  <div className="text-sm text-slate-600 flex items-center space-x-4 font-medium">
-                    <span className="flex items-center space-x-1">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span>{Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h total</span>
-                    </span>
-                    <span className="text-slate-400">•</span>
-                    <span className="flex items-center space-x-1">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                      </svg>
-                      <span>{dayInfo.items?.length || 0} sessions</span>
-                    </span>
-                  </div>
-                </div>
+                const dayStartMinutes = 8 * 60; // 8:00 AM
+                const minutesFromStart = sessionStartTime - dayStartMinutes;
+                const topPosition = (minutesFromStart / 60) * 64; // 64px per hour
+                const height = (item.duration / 60) * 64; // Height based on duration
                 
-                {/* Sessions Container with Time Synchronization */}
-                <div className="flex-1 relative p-6 pt-4" style={{ minHeight: '500px' }}>
-                  {dayInfo.items?.map((item: any, index: number) => {
-                    // Calculate precise timing for each session
-                    let sessionStartTime = timeToMinutes(dayInfo.startTime);
-                    for (let i = 0; i < index; i++) {
-                      sessionStartTime += dayInfo.items[i].duration;
-                    }
-                    const sessionEndTime = sessionStartTime + item.duration;
-                    const startTimeStr = minutesToTime(sessionStartTime);
-                    const endTimeStr = minutesToTime(sessionEndTime);
+                const startTimeStr = minutesToTime(sessionStartTime);
+                
+                return (
+                  <div
+                    key={index}
+                    className={`absolute left-1 right-1 rounded group cursor-pointer transition-all ${getItemClass(item.title)} border border-white/20 hover:shadow-lg hover:z-20`}
+                    style={{
+                      top: `${48 + topPosition}px`, // 48px offset for header
+                      height: `${Math.max(height, 24)}px`,
+                      zIndex: 10
+                    }}
+                  >
+                    {/* Event Content */}
+                    <div className="p-2 h-full overflow-hidden">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {item.title}
+                      </div>
+                      <div className="text-xs text-white/80 truncate">
+                        {startTimeStr}
+                      </div>
+                    </div>
                     
-                    // Time-based positioning: calculate position based on time of day
-                    const dayStartMinutes = 8 * 60; // 8:00 AM baseline
-                    const dayEndMinutes = 18 * 60; // 6:00 PM baseline
-                    const timeRange = dayEndMinutes - dayStartMinutes;
-                    
-                    // Position based on actual time within the day
-                    const topPosition = Math.max(((sessionStartTime - dayStartMinutes) / timeRange) * 100, 0);
-                    const blockHeight = Math.max((item.duration / timeRange) * 100, 8); // Minimum 8% height
-                    
-                    const isLargeBlock = item.duration > 90; // Based on actual duration
-                    const isMediumBlock = item.duration > 45 && item.duration <= 90;
-                    
-                    // Determine text color based on background for WCAG AA compliance
-                    const getTextColor = (title: string) => {
-                      const lowerTitle = title.toLowerCase();
-                      if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
-                        return 'text-slate-900'; // Dark text on light background
-                      } else if (lowerTitle.includes('coffee break') || lowerTitle.includes('break')) {
-                        return 'text-amber-900'; // Dark text on light background
-                      } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner') || lowerTitle.includes('meal')) {
-                        return 'text-emerald-900'; // Dark text on light background
-                      }
-                      return 'text-white'; // White text on saturated backgrounds
-                    };
-                    
-                    const textColor = getTextColor(item.title);
-                    const isLightText = textColor === 'text-white';
-                    
-                    return (
-                      <div
-                        key={index}
-                        className={`absolute left-2 right-2 rounded-lg group cursor-pointer transition-all duration-200 ${getItemClass(item.title)} border border-black border-opacity-15 shadow-sm hover:shadow-xl hover:scale-[1.02]`}
-                        style={{ 
-                          top: `${topPosition}%`,
-                          height: `${blockHeight}%`, 
-                          minHeight: isLargeBlock ? '75px' : isMediumBlock ? '60px' : '50px',
-                          fontFamily: 'Inter, "SF Pro Display", system-ui, sans-serif',
-                          zIndex: 10 + index
-                        }}
-                        title={`${item.title} • ${startTimeStr} - ${endTimeStr} • ${item.duration} minutes`}
-                      >
-                        {/* Essential Information Display */}
-                        <div className="absolute inset-0 p-3 flex flex-col justify-between">
-                          <div className="flex-1 pr-12"> {/* Reserve space for duration badge */}
-                            {/* Session Title - Always Visible */}
-                            <div className={`
-                              font-semibold leading-tight mb-1 ${textColor}
-                              ${isLargeBlock ? 'text-sm' : 'text-xs'}
-                              line-clamp-2
-                            `}>
-                              {item.title}
-                            </div>
-                            
-                            {/* Time Range - Always Visible */}
-                            <div className={`
-                              font-medium tracking-wide
-                              ${isLargeBlock ? 'text-xs' : 'text-xs'}
-                              ${isLightText ? 'text-white text-opacity-90' : 'text-gray-700'}
-                            `}>
-                              {startTimeStr} - {endTimeStr}
-                            </div>
-                            
-                            {/* Facilitator - Show when space allows */}
-                            {isLargeBlock && item.facilitator && (
-                              <div className={`
-                                text-xs mt-1 truncate font-normal
-                                ${isLightText ? 'text-white text-opacity-75' : 'text-gray-600'}
-                              `}>
-                                {item.facilitator}
-                              </div>
-                            )}
+                    {/* Google Calendar-Style Hover Popover */}
+                    <div className="absolute left-full top-0 ml-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 opacity-0 group-hover:opacity-100 transition-all duration-200 z-30 pointer-events-none">
+                      <div className="p-4 space-y-3">
+                        {/* Header */}
+                        <div className="border-b border-gray-100 pb-3">
+                          <h3 className="font-semibold text-gray-900 text-sm leading-tight">
+                            {item.title}
+                          </h3>
+                          <div className="flex items-center space-x-4 mt-2 text-xs text-gray-600">
+                            <span className="flex items-center">
+                              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                              {startTimeStr} - {minutesToTime(sessionStartTime + item.duration)}
+                            </span>
+                            <span>•</span>
+                            <span>{item.duration} min</span>
                           </div>
                         </div>
                         
-                        {/* Duration Badge - Tertiary Element (Bottom-Right, Pill Shape) */}
-                        <div className="absolute bottom-2 right-2">
-                          <div className="bg-gray-100 bg-opacity-95 text-gray-800 text-xs font-medium px-2 py-1 rounded-full shadow-sm">
-                            {item.duration}min
-                          </div>
+                        {/* Content */}
+                        <div className="space-y-2">
+                          {item.facilitator && (
+                            <div>
+                              <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Facilitator</div>
+                              <div className="text-sm text-gray-900">{item.facilitator}</div>
+                            </div>
+                          )}
+                          
+                          {item.objectives && (
+                            <div>
+                              <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Objectives</div>
+                              <div className="text-sm text-gray-700 leading-relaxed">{item.objectives}</div>
+                            </div>
+                          )}
+                          
+                          {item.description && (
+                            <div>
+                              <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Description</div>
+                              <div className="text-sm text-gray-700 leading-relaxed">{item.description}</div>
+                            </div>
+                          )}
                         </div>
                         
-                        {/* Designer-Grade Hover Information Panel */}
-                        <div className="absolute left-full top-0 ml-6 w-96 bg-gradient-to-br from-white to-slate-50 rounded-2xl shadow-2xl border border-slate-200 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100 backdrop-blur-sm">
-                          <div className="p-6 space-y-5">
-                            {/* Elegant Header with Visual Accent */}
-                            <div className="relative">
-                              <div className="absolute -left-2 top-0 bottom-0 w-1 bg-gradient-to-b from-tangoo-primary to-tangoo-secondary rounded-full"></div>
-                              <div className="pl-4">
-                                <h3 className="text-xl font-bold text-slate-900 leading-tight mb-2">{item.title}</h3>
-                                <div className="flex items-center space-x-4 text-sm">
-                                  <span className="flex items-center space-x-2 bg-tangoo-primary/10 px-3 py-1 rounded-full">
-                                    <svg className="w-4 h-4 text-tangoo-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    <span className="font-semibold text-tangoo-primary">{startTimeStr} - {endTimeStr}</span>
-                                  </span>
-                                  <span className="flex items-center space-x-2 bg-slate-100 px-3 py-1 rounded-full">
-                                    <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                    </svg>
-                                    <span className="font-semibold text-slate-700">{item.duration} minutes</span>
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            {/* Content Grid with Visual Hierarchy */}
-                            <div className="grid gap-4">
-                              {item.facilitator && (
-                                <div className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
-                                  <div className="flex items-center space-x-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl flex items-center justify-center">
-                                      <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                      </svg>
-                                    </div>
-                                    <div className="flex-1">
-                                      <div className="text-xs font-bold text-blue-600 uppercase tracking-wider">Session Facilitator</div>
-                                      <div className="text-base font-semibold text-slate-900 mt-1">{item.facilitator}</div>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {item.objectives && (
-                                <div className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
-                                  <div className="flex items-start space-x-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-xl flex items-center justify-center flex-shrink-0">
-                                      <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                      </svg>
-                                    </div>
-                                    <div className="flex-1">
-                                      <div className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2">Learning Objectives</div>
-                                      <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {item.description && (
-                                <div className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
-                                  <div className="flex items-start space-x-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl flex items-center justify-center flex-shrink-0">
-                                      <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                      </svg>
-                                    </div>
-                                    <div className="flex-1">
-                                      <div className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-2">Session Description</div>
-                                      <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {/* Session Metadata */}
-                              <div className="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl p-4 border border-slate-200">
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div>
-                                    <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Session Type</div>
-                                    <div className="text-sm font-semibold text-slate-900 mt-1">
-                                      {item.title.toLowerCase().includes('workshop') ? 'Interactive Workshop' :
-                                       item.title.toLowerCase().includes('break') ? 'Networking Break' :
-                                       item.title.toLowerCase().includes('lunch') || item.title.toLowerCase().includes('dinner') ? 'Meal Period' :
-                                       item.title.toLowerCase().includes('keynote') ? 'Keynote Presentation' : 'Strategic Session'}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Schedule Position</div>
-                                    <div className="text-sm font-semibold text-slate-900 mt-1">Session #{index + 1} of {dayInfo.items?.length}</div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            {/* Professional Footer */}
-                            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-                              <div className="text-xs text-slate-500 flex items-center space-x-1">
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span>Tangoo Sync Summit 2025</span>
-                              </div>
-                              <div className="text-xs text-tangoo-primary font-medium">Click to propose changes</div>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        {/* Hover Enhancement */}
-                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-5 transition-all duration-200 rounded-lg"></div>
-                        
-                        {/* Session Level Proposal Button */}
-                        {showProposalButtons && proposals && onProposalChange && (
-                          <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {/* Propose Note Button */}
+                        {showProposalButtons && (
+                          <div className="pt-3 border-t border-gray-100">
                             <Dialog>
                               <DialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-blue-600 hover:bg-white hover:bg-opacity-80 p-1 h-6 w-6 rounded-full"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <MessageSquare className="h-3 w-3" />
+                                <Button size="sm" className="w-full bg-blue-600 hover:bg-blue-700 text-white">
+                                  <MessageSquare className="w-3 h-3 mr-2" />
+                                  Propose Note
                                 </Button>
                               </DialogTrigger>
                               <DialogContent>
                                 <DialogHeader>
-                                  <DialogTitle>Propose Changes for "{item.title}"</DialogTitle>
+                                  <DialogTitle>Propose Note for {item.title}</DialogTitle>
                                 </DialogHeader>
                                 <div className="space-y-4">
-                                  <div className="bg-slate-50 p-4 rounded-lg">
-                                    <div className="text-sm font-medium">{item.title}</div>
-                                    <div className="text-xs text-slate-600 mt-1">
-                                      {startTimeStr} - {endTimeStr} ({item.duration} minutes)
-                                    </div>
-                                    {item.facilitator && (
-                                      <div className="text-xs text-slate-600 mt-1">
-                                        Facilitator: {item.facilitator}
-                                      </div>
-                                    )}
-                                  </div>
-                                  <p className="text-sm text-gray-600">
-                                    Share your specific feedback about this session.
-                                  </p>
                                   <Textarea
-                                    value={proposals.sessions[item.id?.toString()] || ''}
-                                    onChange={(e) => onProposalChange({
+                                    placeholder="Share your suggestions for this session..."
+                                    value={proposals?.sessions[item.id] || ''}
+                                    onChange={(e) => onProposalChange?.({
                                       ...proposals,
-                                      sessions: { ...proposals.sessions, [item.id?.toString() || index]: e.target.value }
+                                      sessions: { ...proposals.sessions, [item.id]: e.target.value }
                                     })}
-                                    placeholder="e.g., 'Suggest shortening this to 60 minutes' or 'Can we get a different speaker?'"
-                                    rows={4}
                                   />
-                                  <div className="flex justify-end">
-                                    <Button>Propose Suggestion</Button>
-                                  </div>
+                                  <Button className="w-full">Submit Session Proposal</Button>
                                 </div>
                               </DialogContent>
                             </Dialog>
                           </div>
                         )}
-                        
-                        {/* Executive Popover - Information Rich for Strategic Planning */}
-                        <div className="absolute left-full top-0 ml-3 w-96 bg-white rounded-xl shadow-2xl border border-slate-200 p-6 opacity-0 group-hover:opacity-100 transition-all duration-300 z-50 pointer-events-none transform scale-95 group-hover:scale-100">
-                          <div className="space-y-4">
-                            {/* Header */}
-                            <div className="border-b border-slate-100 pb-3">
-                              <h4 className="font-bold text-lg text-slate-900 leading-tight">{item.title}</h4>
-                              <div className="text-sm text-tangoo-primary font-semibold mt-2">
-                                {startTimeStr} - {endTimeStr} • {item.duration} minutes
-                              </div>
-                            </div>
-                            
-                            {/* Key Details Grid */}
-                            <div className="grid grid-cols-2 gap-4">
-                              {item.facilitator && (
-                                <div className="bg-slate-50 p-3 rounded-lg">
-                                  <div className="text-xs font-bold text-slate-700 uppercase tracking-wide">Facilitator</div>
-                                  <div className="text-sm text-slate-900 mt-1">{item.facilitator}</div>
-                                </div>
-                              )}
-                              
-                              <div className="bg-blue-50 p-3 rounded-lg">
-                                <div className="text-xs font-bold text-blue-700 uppercase tracking-wide">Duration</div>
-                                <div className="text-sm text-blue-900 mt-1">{Math.round(item.duration / 60 * 10) / 10}h session</div>
-                              </div>
-                            </div>
-                            
-                            {/* Objectives */}
-                            {item.objectives && (
-                              <div className="bg-gradient-to-r from-tangoo-primary/5 to-tangoo-secondary/5 p-4 rounded-lg border border-tangoo-primary/10">
-                                <div className="text-xs font-bold text-tangoo-primary uppercase tracking-wide mb-2">Session Objectives</div>
-                                <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
-                              </div>
-                            )}
-                            
-                            {/* Strategic Context */}
-                            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                              <div className="flex items-center space-x-2 text-xs text-slate-500">
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                </svg>
-                                <span>Executive Master Schedule View</span>
-                              </div>
-                              <div className="text-xs text-tangoo-primary font-medium">Click to propose changes</div>
-                            </div>
-                          </div>
-                        </div>
                       </div>
-                    );
-                  })}
-                  
-                  {/* All sessions now displayed with time alignment */}
-                </div>
-                
-                <div className="mt-3 pt-3 border-t border-slate-200">
-                  <div className="text-xs text-slate-500">
-                    Click to focus on this day
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </div>
   );
 }
+
