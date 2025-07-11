@@ -577,6 +577,7 @@ export default function AgendaBoard({
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
   const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
+  const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const queryClient = useQueryClient();
 
   // Drag and drop sensors
@@ -1320,9 +1321,9 @@ export default function AgendaBoard({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (!isReadOnly) {
-                            setEditMode(isInEditMode ? null : { itemId: item.id, dayId: dayInfo.dayId });
-                          }
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setFixedPopover({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                          setHoveredItem({ itemId: item.id, dayId: dayInfo.dayId, rect });
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly && !isDraftMode) {
@@ -1364,27 +1365,28 @@ export default function AgendaBoard({
   </div>
   
   {/* Floating Popover Portal - Always on top */}
-  {hoveredItem && (() => {
-    const item = agendaItems.find(i => i.id === hoveredItem.itemId);
+  {(hoveredItem || fixedPopover) && (() => {
+    const popoverData = fixedPopover || hoveredItem;
+    const item = agendaItems.find(i => i.id === popoverData.itemId);
     if (!item) return null;
     
-    const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === hoveredItem.dayId;
-    const shouldStayFixed = isInEditMode;
+    const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
+    const isFixed = !!fixedPopover;
     
     return (
       <div 
-        className={`fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform ${
-          shouldStayFixed
-            ? 'opacity-100 scale-100 -translate-y-2 pointer-events-auto' 
-            : 'opacity-100 scale-100 -translate-y-2 pointer-events-auto'
-        }`}
+        className="fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 -translate-y-2 pointer-events-auto"
         style={{
-          left: `${hoveredItem.rect.right + 16}px`,
-          top: `${hoveredItem.rect.top}px`,
+          left: `${popoverData.rect.right + 16}px`,
+          top: `${popoverData.rect.top}px`,
         }}
-        onMouseEnter={() => setHoveredItem(hoveredItem)}
+        onMouseEnter={() => {
+          if (!isFixed) {
+            setHoveredItem(popoverData);
+          }
+        }}
         onMouseLeave={() => {
-          if (!shouldStayFixed) {
+          if (!isFixed) {
             setHoveredItem(null);
           }
         }}
@@ -1401,7 +1403,7 @@ export default function AgendaBoard({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      setEditMode({ itemId: item.id, dayId: hoveredItem.dayId });
+                      setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
                     }}
                     className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
                   >
@@ -1415,6 +1417,7 @@ export default function AgendaBoard({
                   onClick={(e) => {
                     e.stopPropagation();
                     setHoveredItem(null);
+                    setFixedPopover(null);
                     setEditMode(null);
                   }}
                   className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
