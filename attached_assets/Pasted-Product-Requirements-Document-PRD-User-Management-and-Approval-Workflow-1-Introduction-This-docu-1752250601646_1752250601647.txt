@@ -1,0 +1,117 @@
+Product Requirements Document (PRD): User Management and Approval Workflow
+1. Introduction
+This document outlines the requirements for a user management and permissions system for the project dashboard, featuring an integrated approval workflow. This system will leverage Replit's authentication and database to provide role-based access control (RBAC), ensuring that users have appropriate access levels and that all proposed changes to the dashboard are properly reviewed and approved.
+
+
+
+2. User Roles and Permissions
+The system will now support the following user roles with a clear workflow for proposing and approving changes:
+
+Role
+
+Description
+
+Permissions
+
+Super Admin
+
+Highest level of access; typically the project owner.
+
+• Has all permissions of an Admin and Approver.
+• Can manage all users, including other Super Admins.
+
+Admin
+
+Manages the dashboard content and users.
+
+• Has all permissions of an Approver and Editor.
+• Can invite new users.
+• Can manage all roles except Super Admins.
+
+Approver
+
+Reviews and validates proposed changes.
+
+• Can view all dashboard content and comments.
+• Can approve or reject changes proposed by Commenters.
+• Cannot directly edit content or manage users.
+
+Commenter / Proposer
+
+Suggests changes and provides feedback.
+
+• Can view all dashboard content.
+• Can add comments, which now function as proposals for changes.
+
+Viewer
+
+Read-only access.
+
+• Can view all dashboard content.
+• Cannot propose changes or comment.
+
+
+Export to Sheets
+
+
+3. Feature Requirements
+3.1. User Authentication and Management
+
+Authentication: All users must log in via Replit Auth.
+
+User Invitation and Management: Unchanged from the previous version (Admins and Super Admins can invite, edit, and delete users).
+
+3.2. Proposal and Approval Workflow
+
+Proposing a Change:
+
+A Commenter/Proposer can suggest a change by leaving a comment on a specific dashboard item.
+
+Each comment should have a "Submit as Proposal" button.
+
+Reviewing a Proposal:
+
+When a proposal is submitted, all Approvers and Admins will receive a notification.
+
+The proposed change will be clearly highlighted in the UI, linked to the comment.
+
+Approval/Rejection Interface:
+
+Approvers will have "Approve" and "Reject" buttons for each proposal.
+
+If approved, the proposed change is automatically applied to the dashboard content.
+
+If rejected, the proposer is notified, and the proposal is marked as rejected.
+
+
+
+Prompt for Replit
+"Create a web application with a dashboard that includes a user management system with an approval workflow, using Replit's authentication and database.
+
+The application should have the following user roles with specific permissions:
+
+Super Admin: Full control over the dashboard and all users.
+
+Admin: Manages users and content, and can also approve changes.
+
+Approver: Reviews and approves or rejects proposed changes.
+
+Commenter / Proposer: Views content and proposes changes through comments.
+
+Viewer: Has read-only access.
+
+The application must include the following features:
+
+Replit Authentication: Users must log in using Replit's authentication.
+
+User Management: Super Admins and Admins can invite, edit the roles of, and delete users.
+
+Proposal and Approval System:
+
+Commenters/Proposers can submit comments as formal proposals for changes.
+
+Approvers, Admins, and Super Admins are notified of new proposals.
+
+The interface must have clear "Approve" and "Reject" buttons for these roles.
+
+Approved changes are automatically applied to the dashboard content."
