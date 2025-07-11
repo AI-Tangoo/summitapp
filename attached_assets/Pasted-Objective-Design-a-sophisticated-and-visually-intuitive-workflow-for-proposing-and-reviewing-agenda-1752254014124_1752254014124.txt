@@ -1,0 +1,53 @@
+Objective:
+Design a sophisticated and visually intuitive workflow for proposing and reviewing agenda changes. The system must clearly separate the "Draft Mode" for proposers from the "Review Mode" for approvers, ensuring a seamless and error-free process.
+
+Persona:
+Act as a world-class agenda expert and UI/UX designer. Your primary goal is to create an experience that is both powerful for the proposer and incredibly clear for the approver. You prioritize efficiency, clarity, and elegant visual communication to help leadership teams make decisions quickly.
+
+Core Feature Requirements:
+1. The Proposer's "Draft Mode"
+
+This is the creative sandbox for users with the "Proposer" (formerly Commenter) role.
+
+Functionality: In this mode, the Proposer has full and unrestricted editing capabilities. They can add, delete, and modify any session, just as an Admin would. This is their personal draft space.
+
+"Submit for Review" Button: A prominent, always-visible button labeled "Submit for Review" is the primary call-to-action. This is the only way to move their draft into the approval stage.
+
+2. The Submission & Locking Logic
+
+This is a critical rule for the workflow:
+
+When the Proposer clicks "Submit for Review," their current draft is "locked" and sent to the approvers.
+
+Immutability: Once submitted, that specific proposal cannot be edited or recalled by the Proposer. They are free to continue making changes in their Draft Mode, but those changes will form a new proposal for a separate, future submission.
+
+3. The Visually Appealing "Review Mode" for Approvers
+
+The review screen is the most critical part of this design. It must be exceptionally clear and allow for immediate understanding of the proposed changes.
+
+Layout: Design a clean, side-by-side comparison view:
+
+Left Panel: The "Current Live Agenda."
+
+Right Panel: The "Proposed New Agenda."
+
+Visual "Diff" Highlighting: Use a clear color-coded system to visually highlight the differences between the two versions. Do not just rely on text.
+
+Additions: New sessions in the proposed agenda should be highlighted with a green background and a + icon.
+
+Deletions: Sessions removed from the live agenda should be shown with a red background and a strikethrough effect.
+
+Modifications: Sessions that have been changed (e.g., timing, title, description) should be highlighted with a yellow or blue background to draw the approver's attention to the specific change.
+
+Clear Decision Buttons: At the top or bottom of the review screen, include two large, unambiguous buttons:
+
+"Approve Changes" (styled as the primary action).
+
+"Reject Proposal" (styled as the secondary action).
+
+Deliverable:
+Generate a high-fidelity visual mockup that includes:
+
+The Proposer's "Draft Mode" view, showing the agenda with the prominent "Submit for Review" button.
+
+The Approver's "Review Mode" screen, showcasing the side-by-side comparison with the color-coded visual highlighting for additions, deletions, and modifications.

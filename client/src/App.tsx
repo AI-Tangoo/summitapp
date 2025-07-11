@@ -8,6 +8,7 @@ import Header from "@/components/layout/header";
 import Home from "@/pages/home";
 import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
+import Proposals from "@/pages/proposals";
 import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 import Join from "@/pages/join";
@@ -26,6 +27,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/agenda" component={Agenda} />
           <Route path="/speakers" component={Speakers} />
+          <Route path="/proposals" component={Proposals} />
           <Route path="/admin" component={Admin} />
         </>
       )}

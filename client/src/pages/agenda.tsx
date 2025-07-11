@@ -149,6 +149,7 @@ export default function Agenda() {
                 onClick={() => submitDraft.mutate()}
                 size="sm"
                 disabled={submitDraft.isPending || !currentItems || currentItems.length === 0}
+                className="bg-tangoo-primary hover:bg-tangoo-primary/90 text-white font-semibold shadow-lg"
               >
                 <Send className="w-4 h-4 mr-1" />
                 Submit for Review
