@@ -1,19 +1,72 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import SpeakerProfile from "@/components/speakers/speaker-profile";
 import SpeakerComparison from "@/components/speakers/speaker-comparison";
-import { speakerData } from "@/lib/speaker-data";
+import { Speaker } from "@shared/schema";
 
 export default function Speakers() {
   const [viewMode, setViewMode] = useState<'profile' | 'comparison'>('profile');
   const [selectedSpeaker, setSelectedSpeaker] = useState('tez');
 
-  const themes = [
-    { name: 'Leadership', color: 'bg-blue-500', speakers: ['Amy Tez', 'Simon Lancaster'] },
-    { name: 'Communication', color: 'bg-green-500', speakers: ['Amy Tez', 'Simon Lancaster', 'Lee Warren'] },
-    { name: 'Persuasion', color: 'bg-purple-500', speakers: ['Lee Warren', 'Simon Lancaster'] },
-    { name: 'Executive Presence', color: 'bg-indigo-500', speakers: ['Amy Tez'] },
-    { name: 'Business Skills', color: 'bg-orange-500', speakers: ['Lee Warren'] }
-  ];
+  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
+    queryKey: ['/api/speakers'],
+  });
+
+  // Create themes dynamically based on speaker data
+  const themes = useMemo(() => {
+    const themeMapping = {
+      'Storytelling & Narrative': {
+        keywords: ['Storytelling', 'Narrative', 'Rhetoric', 'Speechwriting', 'Persuasion'],
+        color: 'bg-purple-500',
+        speakers: [] as Speaker[]
+      },
+      'Leadership & Culture': {
+        keywords: ['Leadership', 'Executive Presence', 'Self-leadership', 'Culture', 'Behavioral', 'Business Romanticism', 'Future of Work'],
+        color: 'bg-blue-500',
+        speakers: [] as Speaker[]
+      },
+      'Communication & Presence': {
+        keywords: ['Communication', 'Networking', 'Confidence', 'Public Speaking', 'Listening', 'Improv', 'Creativity'],
+        color: 'bg-green-500',
+        speakers: [] as Speaker[]
+      },
+      'Technology & Data': {
+        keywords: ['Data', 'Visualization', 'Information Design', 'Economics', 'AI', 'Artificial Intelligence', 'Technology', 'SEO', 'Innovation', 'Entrepreneurship', 'Cybersecurity', 'Privacy'],
+        color: 'bg-indigo-500',
+        speakers: [] as Speaker[]
+      },
+      'Marketing & Brand Strategy': {
+        keywords: ['Brand', 'Marketing', 'Customer Engagement', 'Content'],
+        color: 'bg-orange-500',
+        speakers: [] as Speaker[]
+      }
+    };
+
+    // Categorize speakers based on their domains
+    speakers.forEach(speaker => {
+      const speakerDomain = speaker.domain.toLowerCase();
+      const assignedThemes = new Set<string>();
+
+      Object.entries(themeMapping).forEach(([themeName, themeData]) => {
+        themeData.keywords.forEach(keyword => {
+          if (speakerDomain.includes(keyword.toLowerCase()) && !assignedThemes.has(themeName)) {
+            themeData.speakers.push(speaker);
+            assignedThemes.add(themeName);
+          }
+        });
+      });
+    });
+
+    return Object.entries(themeMapping).map(([name, data]) => ({
+      name,
+      color: data.color,
+      speakers: data.speakers
+    })).filter(theme => theme.speakers.length > 0);
+  }, [speakers]);
+
+  if (isLoading) {
+    return <div className="text-center py-8">Loading speakers...</div>;
+  }
 
   return (
     <div className="container mx-auto p-4 sm:p-6 md:p-10">
@@ -57,8 +110,18 @@ export default function Speakers() {
                 <p className="text-sm opacity-90">{theme.speakers.length} speakers</p>
                 <div className="mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
                   <ul className="text-sm space-y-1">
-                    {theme.speakers.map((speaker, idx) => (
-                      <li key={idx}>• {speaker}</li>
+                    {theme.speakers.map((speaker) => (
+                      <li key={speaker.speakerId} className="flex items-center gap-2">
+                        <img 
+                          src={speaker.imageUrl || 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP'} 
+                          alt={speaker.name}
+                          className="w-5 h-5 rounded-full"
+                          onError={(e) => {
+                            e.currentTarget.src = 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP';
+                          }}
+                        />
+                        <span>{speaker.name}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>

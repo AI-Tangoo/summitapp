@@ -1,4 +1,5 @@
-import { speakerData } from "@/lib/speaker-data";
+import { useQuery } from "@tanstack/react-query";
+import { Speaker } from "@shared/schema";
 
 interface SpeakerProfileProps {
   selectedSpeaker: string;
@@ -6,7 +7,15 @@ interface SpeakerProfileProps {
 }
 
 export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: SpeakerProfileProps) {
-  const speaker = speakerData[selectedSpeaker];
+  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
+    queryKey: ['/api/speakers'],
+  });
+
+  if (isLoading) {
+    return <div className="text-center py-8">Loading speakers...</div>;
+  }
+
+  const speaker = speakers.find(s => s.speakerId === selectedSpeaker);
 
   if (!speaker) return null;
 
@@ -21,12 +30,12 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
 
       {/* Speaker Tabs */}
       <div className="flex flex-wrap justify-center gap-2 mb-6">
-        {Object.entries(speakerData).map(([key, speakerInfo]) => (
+        {speakers.map((speakerInfo) => (
           <button
-            key={key}
-            onClick={() => onSpeakerChange(key)}
+            key={speakerInfo.speakerId}
+            onClick={() => onSpeakerChange(speakerInfo.speakerId)}
             className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              selectedSpeaker === key
+              selectedSpeaker === speakerInfo.speakerId
                 ? 'bg-gray-700 text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
@@ -41,9 +50,12 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-1">
             <img 
-              src={speaker.image} 
+              src={speaker.imageUrl || 'https://placehold.co/400x400/E2E8F0/4A5568?text=No+Image'} 
               alt={speaker.name} 
               className="w-full h-64 object-cover rounded-xl shadow-lg mb-4"
+              onError={(e) => {
+                e.currentTarget.src = 'https://placehold.co/400x400/E2E8F0/4A5568?text=No+Image';
+              }}
             />
             <div className="text-center">
               <h3 className="text-xl font-bold text-gray-800">{speaker.name}</h3>
@@ -60,6 +72,50 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
               <div>
                 <h4 className="text-lg font-semibold text-gray-800 mb-2">Primary Domain</h4>
                 <p className="text-gray-600">{speaker.domain}</p>
+              </div>
+              
+              <div>
+                <h4 className="text-lg font-semibold text-gray-800 mb-2">Signature Concepts</h4>
+                <p className="text-gray-600">{speaker.signatureConcepts}</p>
+              </div>
+              
+              <div>
+                <h4 className="text-lg font-semibold text-gray-800 mb-2">Style & Tone</h4>
+                <p className="text-gray-600 mb-2"><strong>Style:</strong> {speaker.style}</p>
+                <p className="text-gray-600"><strong>Tone:</strong> {speaker.tone}</p>
+              </div>
+              
+              <div>
+                <h4 className="text-lg font-semibold text-gray-800 mb-2">Ideal Event Types</h4>
+                <p className="text-gray-600">{speaker.eventTypes}</p>
+              </div>
+              
+              <div>
+                <h4 className="text-lg font-semibold text-gray-800 mb-2">Languages</h4>
+                <p className="text-gray-600">{speaker.languages}</p>
+              </div>
+              
+              <div className="flex gap-4 mt-6">
+                {speaker.linkedin && (
+                  <a
+                    href={speaker.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    LinkedIn
+                  </a>
+                )}
+                {speaker.video && (
+                  <a
+                    href={speaker.video}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                  >
+                    Watch Video
+                  </a>
+                )}
               </div>
               
               <div>

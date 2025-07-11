@@ -1,4 +1,4 @@
-import { users, agendaItems, type User, type InsertUser, type AgendaItem, type InsertAgendaItem } from "@shared/schema";
+import { users, agendaItems, speakers, type User, type InsertUser, type AgendaItem, type InsertAgendaItem, type Speaker, type InsertSpeaker } from "@shared/schema";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -14,6 +14,12 @@ export interface IStorage {
   updateAgendaItem(id: number, item: Partial<InsertAgendaItem>): Promise<AgendaItem>;
   deleteAgendaItem(id: number): Promise<void>;
   updateAgendaItemPosition(id: number, position: number): Promise<void>;
+  // Speaker management
+  getSpeakers(): Promise<Speaker[]>;
+  getSpeaker(id: number): Promise<Speaker | undefined>;
+  createSpeaker(speaker: InsertSpeaker): Promise<Speaker>;
+  updateSpeaker(id: number, speaker: Partial<InsertSpeaker>): Promise<Speaker>;
+  deleteSpeaker(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -85,6 +91,46 @@ export class DatabaseStorage implements IStorage {
       .update(agendaItems)
       .set({ position })
       .where(eq(agendaItems.id, id));
+  }
+
+  // Speaker management methods
+  async getSpeakers(): Promise<Speaker[]> {
+    const { db } = await import("./db");
+    const { asc } = await import("drizzle-orm");
+    return await db.select().from(speakers).orderBy(asc(speakers.name));
+  }
+
+  async getSpeaker(id: number): Promise<Speaker | undefined> {
+    const { db } = await import("./db");
+    const { eq } = await import("drizzle-orm");
+    const [speaker] = await db.select().from(speakers).where(eq(speakers.id, id));
+    return speaker || undefined;
+  }
+
+  async createSpeaker(speaker: InsertSpeaker): Promise<Speaker> {
+    const { db } = await import("./db");
+    const [newSpeaker] = await db
+      .insert(speakers)
+      .values(speaker)
+      .returning();
+    return newSpeaker;
+  }
+
+  async updateSpeaker(id: number, speaker: Partial<InsertSpeaker>): Promise<Speaker> {
+    const { db } = await import("./db");
+    const { eq } = await import("drizzle-orm");
+    const [updatedSpeaker] = await db
+      .update(speakers)
+      .set(speaker)
+      .where(eq(speakers.id, id))
+      .returning();
+    return updatedSpeaker;
+  }
+
+  async deleteSpeaker(id: number): Promise<void> {
+    const { db } = await import("./db");
+    const { eq } = await import("drizzle-orm");
+    await db.delete(speakers).where(eq(speakers.id, id));
   }
 }
 

@@ -1,6 +1,14 @@
-import { speakerData } from "@/lib/speaker-data";
+import { useQuery } from "@tanstack/react-query";
+import { Speaker } from "@shared/schema";
 
 export default function SpeakerComparison() {
+  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
+    queryKey: ['/api/speakers'],
+  });
+
+  if (isLoading) {
+    return <div className="text-center py-8">Loading speakers...</div>;
+  }
   return (
     <section>
       <div className="text-center mb-8">
@@ -21,17 +29,20 @@ export default function SpeakerComparison() {
             </tr>
           </thead>
           <tbody>
-            {Object.entries(speakerData).map(([key, speaker]) => {
+            {speakers.map((speaker) => {
               const statusColor = speaker.status === 'In Review' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
               
               return (
-                <tr key={key} className="bg-white border-b hover:bg-gray-50">
+                <tr key={speaker.speakerId} className="bg-white border-b hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">
                     <div className="flex items-center">
                       <img 
                         className="w-10 h-10 rounded-full mr-3" 
-                        src={speaker.image} 
+                        src={speaker.imageUrl || 'https://placehold.co/40x40/E2E8F0/4A5568?text=SP'} 
                         alt={speaker.name}
+                        onError={(e) => {
+                          e.currentTarget.src = 'https://placehold.co/40x40/E2E8F0/4A5568?text=SP';
+                        }}
                       />
                       <div>
                         <div className="font-semibold">{speaker.name}</div>

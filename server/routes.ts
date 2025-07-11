@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertAgendaItemSchema } from "@shared/schema";
+import { insertAgendaItemSchema, insertSpeakerSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Agenda API routes
@@ -88,6 +88,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.log(`Error reordering agenda items: ${error}`);
       res.status(500).json({ error: "Failed to reorder agenda items" });
+    }
+  });
+
+  // Speaker API routes
+  app.get("/api/speakers", async (req, res) => {
+    try {
+      const speakers = await storage.getSpeakers();
+      res.json(speakers);
+    } catch (error) {
+      console.log(`Error getting speakers: ${error}`);
+      res.status(500).json({ error: "Failed to get speakers" });
+    }
+  });
+
+  app.get("/api/speakers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const speaker = await storage.getSpeaker(parseInt(id));
+      if (!speaker) {
+        return res.status(404).json({ error: "Speaker not found" });
+      }
+      res.json(speaker);
+    } catch (error) {
+      console.log(`Error getting speaker: ${error}`);
+      res.status(500).json({ error: "Failed to get speaker" });
+    }
+  });
+
+  app.post("/api/speakers", async (req, res) => {
+    try {
+      const validatedData = insertSpeakerSchema.parse(req.body);
+      const speaker = await storage.createSpeaker(validatedData);
+      res.status(201).json(speaker);
+    } catch (error) {
+      console.log(`Error creating speaker: ${error}`);
+      res.status(400).json({ error: "Failed to create speaker" });
+    }
+  });
+
+  app.put("/api/speakers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertSpeakerSchema.partial().parse(req.body);
+      const speaker = await storage.updateSpeaker(parseInt(id), validatedData);
+      res.json(speaker);
+    } catch (error) {
+      console.log(`Error updating speaker: ${error}`);
+      res.status(400).json({ error: "Failed to update speaker" });
+    }
+  });
+
+  app.delete("/api/speakers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteSpeaker(parseInt(id));
+      res.status(204).send();
+    } catch (error) {
+      console.log(`Error deleting speaker: ${error}`);
+      res.status(500).json({ error: "Failed to delete speaker" });
     }
   });
 
