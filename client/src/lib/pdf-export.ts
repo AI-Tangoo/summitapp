@@ -1,11 +1,5 @@
 import type { AgendaItem } from '@shared/schema';
 
-declare global {
-  interface Window {
-    jsPDF: any;
-  }
-}
-
 export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
   try {
     if (!agendaItems || agendaItems.length === 0) {
@@ -15,32 +9,6 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
 
     console.log('Starting PDF generation with', agendaItems.length, 'items');
 
-    // Dynamically load jsPDF and html2canvas with better error handling
-    if (!window.jsPDF) {
-      console.log('Loading jsPDF...');
-      const jsPDFScript = document.createElement('script');
-      jsPDFScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-      document.head.appendChild(jsPDFScript);
-      
-      await new Promise((resolve, reject) => {
-        jsPDFScript.onload = () => {
-          console.log('jsPDF loaded successfully');
-          resolve(true);
-        };
-        jsPDFScript.onerror = () => {
-          console.error('Failed to load jsPDF');
-          reject(new Error('Failed to load jsPDF'));
-        };
-        // Timeout after 10 seconds
-        setTimeout(() => reject(new Error('jsPDF loading timeout')), 10000);
-      });
-    }
-
-
-
-    // Group agenda items by day
-    const agendaByDay: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
-    
     const dayTitles = {
       'day-1': 'Day 1: Sep 9',
       'day-2': 'Day 2: Sep 10', 
@@ -56,6 +24,9 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       'day-4': '09:00',
       'day-5': '09:30'
     };
+
+    // Group agenda items by day
+    const agendaByDay: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
     agendaItems.forEach(item => {
       if (!agendaByDay[item.dayId]) {
@@ -73,96 +44,142 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       day.items.sort((a, b) => a.position - b.position);
     });
 
-    console.log('Creating PDF directly with text...');
-    
-    // Create PDF with text content instead of canvas to avoid errors
-    const pdf = new window.jsPDF.jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4'
-    });
+    // Create a printable HTML page
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Please allow popups to download the PDF');
+      return;
+    }
 
-    // Set up fonts and styling
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(20);
-    pdf.setTextColor(255, 106, 0); // Tangoo orange
-    pdf.text('Tangoo Sync Summit 2025 - Agenda', 20, 20);
-    
-    pdf.setFontSize(16);
-    pdf.setTextColor(0, 51, 102); // Tangoo navy
-    pdf.text('ETNA RISING', 20, 35);
-    
-    let yPosition = 50;
-    
-    // Add agenda content
+    let htmlContent = `
+      <html>
+        <head>
+          <title>Tangoo Sync Summit 2025 - Agenda</title>
+          <style>
+            body { 
+              font-family: Arial, sans-serif; 
+              padding: 20px; 
+              line-height: 1.6;
+              color: #333;
+            }
+            .header { 
+              text-align: center; 
+              margin-bottom: 30px; 
+            }
+            .title { 
+              color: #FF6A00; 
+              font-size: 24px; 
+              font-weight: bold; 
+              margin-bottom: 10px;
+            }
+            .subtitle { 
+              color: #003366; 
+              font-size: 18px; 
+              margin-bottom: 20px;
+            }
+            .day-section { 
+              margin-bottom: 30px; 
+              page-break-inside: avoid;
+            }
+            .day-title { 
+              color: #003366; 
+              font-size: 16px; 
+              font-weight: bold; 
+              border-bottom: 2px solid #FF6A00; 
+              padding-bottom: 5px;
+              margin-bottom: 10px;
+            }
+            .day-time { 
+              color: #666; 
+              font-size: 12px; 
+              margin-bottom: 15px;
+            }
+            .item { 
+              margin-bottom: 20px; 
+              padding: 15px; 
+              border: 1px solid #ddd; 
+              border-radius: 8px;
+              page-break-inside: avoid;
+            }
+            .item-title { 
+              font-weight: bold; 
+              font-size: 14px; 
+              margin-bottom: 5px;
+            }
+            .item-time { 
+              color: #FF6A00; 
+              font-weight: bold; 
+              font-size: 12px; 
+              margin-bottom: 8px;
+            }
+            .item-field { 
+              font-size: 11px; 
+              margin-bottom: 5px;
+            }
+            .item-label { 
+              font-weight: bold;
+            }
+            @media print {
+              body { margin: 0; padding: 15px; }
+              .item { page-break-inside: avoid; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="title">Tangoo Sync Summit 2025 - Agenda</div>
+            <div class="subtitle">ETNA RISING</div>
+            <div style="color: #666; font-size: 12px;">September 9-13, 2025 | Sicily, Italy</div>
+          </div>
+    `;
+
     Object.entries(agendaByDay).forEach(([dayId, dayData]) => {
-      // Check if we need a new page
-      if (yPosition > 250) {
-        pdf.addPage();
-        yPosition = 20;
-      }
-      
-      pdf.setFontSize(14);
-      pdf.setTextColor(0, 51, 102);
-      pdf.text(dayData.title, 20, yPosition);
-      yPosition += 10;
-      
-      pdf.setFontSize(10);
-      pdf.setTextColor(102, 102, 102);
-      pdf.text(`Starting at ${dayData.startTime}`, 20, yPosition);
-      yPosition += 15;
+      htmlContent += `
+        <div class="day-section">
+          <div class="day-title">${dayData.title}</div>
+          <div class="day-time">Starting at ${dayData.startTime}</div>
+      `;
       
       let currentTime = timeToMinutes(dayData.startTime);
       
       dayData.items.forEach((item) => {
-        // Check if we need a new page
-        if (yPosition > 260) {
-          pdf.addPage();
-          yPosition = 20;
-        }
-        
         const startTime = minutesToTime(currentTime);
         const endTime = minutesToTime(currentTime + item.duration);
         
-        pdf.setFontSize(11);
-        pdf.setTextColor(0, 0, 0);
-        pdf.text(item.title, 20, yPosition);
-        yPosition += 7;
+        htmlContent += `
+          <div class="item">
+            <div class="item-title">${item.title}</div>
+            <div class="item-time">${startTime} - ${endTime} (${item.duration} minutes)</div>
+            <div class="item-field"><span class="item-label">Objective:</span> ${item.objective}</div>
+            <div class="item-field"><span class="item-label">Description:</span> ${item.description}</div>
+            ${item.facilitator ? `<div class="item-field"><span class="item-label">Facilitator:</span> ${item.facilitator}</div>` : ''}
+          </div>
+        `;
         
-        pdf.setFontSize(9);
-        pdf.setTextColor(255, 106, 0);
-        pdf.text(`${startTime} - ${endTime} (${item.duration} min)`, 20, yPosition);
-        yPosition += 7;
-        
-        pdf.setFontSize(8);
-        pdf.setTextColor(102, 102, 102);
-        
-        // Split long text into multiple lines
-        const objectiveLines = pdf.splitTextToSize(`Objective: ${item.objective}`, 170);
-        pdf.text(objectiveLines, 20, yPosition);
-        yPosition += objectiveLines.length * 4;
-        
-        if (item.description) {
-          const descriptionLines = pdf.splitTextToSize(`Description: ${item.description}`, 170);
-          pdf.text(descriptionLines, 20, yPosition);
-          yPosition += descriptionLines.length * 4;
-        }
-        
-        if (item.facilitator) {
-          pdf.text(`Facilitator: ${item.facilitator}`, 20, yPosition);
-          yPosition += 4;
-        }
-        
-        yPosition += 5; // Space between items
         currentTime += item.duration;
       });
       
-      yPosition += 10; // Space between days
+      htmlContent += '</div>';
     });
 
-    console.log('Saving PDF...');
-    pdf.save('tangoo-sync-summit-agenda.pdf');
+    htmlContent += `
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    // Wait for content to load then trigger print
+    printWindow.onload = () => {
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 500);
+    };
+    
     console.log('PDF generation completed successfully!');
+    
   } catch (error) {
     console.error('Error generating PDF:', error);
     alert('Error generating PDF. Please try again.');
