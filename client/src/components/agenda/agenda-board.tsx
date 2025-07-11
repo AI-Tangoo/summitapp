@@ -42,7 +42,6 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useToast } from "@/hooks/use-toast";
 
 interface AgendaBoardProps {
   viewMode: 'single' | 'full';
@@ -181,7 +180,7 @@ function SortableItem({
       )}
       
       <div className="flex items-start justify-between">
-        <div className="flex items-start space-x-3 flex-1">
+        <div className="flex items-start space-x-3">
           {!isReadOnly && (
             <span 
               className="drag-handle text-slate-400 hover:text-tangoo-primary pt-1 cursor-grab active:cursor-grabbing"
@@ -193,7 +192,7 @@ function SortableItem({
               </svg>
             </span>
           )}
-          <div className="flex-1">
+          <div>
             {editingItem === item.id.toString() && editingField === 'title' ? (
               <div className="flex items-center space-x-2">
                 <Input
@@ -218,7 +217,7 @@ function SortableItem({
                 </button>
               </div>
             ) : (
-              <h3 className="font-semibold text-slate-700 mb-2">{item.title}</h3>
+              <h3 className="font-semibold text-slate-700">{item.title}</h3>
             )}
             {editingItem === item.id.toString() && editingField === 'duration' ? (
               <div className="flex items-center space-x-2 mt-1">
@@ -316,31 +315,20 @@ function SortableItem({
                 </button>
               </div>
             ) : (
-              <div className="bg-gradient-to-r from-tangoo-primary/10 to-tangoo-secondary/10 rounded-lg px-4 py-2 border-l-4 border-tangoo-primary">
-                <div className="text-lg font-bold text-tangoo-primary tracking-wider">
-                  {startTime} - {endTime}
-                </div>
-                <div className="text-sm text-slate-600 font-medium">
-                  {item.duration} minutes
-                </div>
-              </div>
-            )}
-            
-            {/* Hide other details unless expanded */}
-            {isExpanded && (
-              <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
-                {/* Time editing controls */}
-                <div className="flex items-center space-x-2">
-                  {isReadOnly ? (
-                    <>
-                      <span className="text-sm font-medium text-tangoo-primary">
-                        {startTime}
-                      </span>
-                      <span className="text-sm font-medium text-tangoo-primary">-</span>
-                      <span className="text-sm font-medium text-tangoo-primary">
-                        {endTime}
-                      </span>
-                    </>
+              <div className="flex items-center space-x-2">
+                {isReadOnly ? (
+                  <>
+                    <span className="text-sm font-medium text-tangoo-primary">
+                      {startTime}
+                    </span>
+                    <span className="text-sm font-medium text-tangoo-primary">-</span>
+                    <span className="text-sm font-medium text-tangoo-primary">
+                      {endTime}
+                    </span>
+                    <span className="text-sm font-medium text-tangoo-primary">
+                      ({item.duration} min)
+                    </span>
+                  </>
                 ) : (
                   <>
                     <span 
@@ -428,8 +416,7 @@ function SortableItem({
         </span>
       </div>
       
-      {isExpanded && (
-        <div className={`details-content pl-8 pt-2 space-y-3`}>
+      <div className={`details-content pl-8 pt-2 space-y-3 ${isExpanded ? 'expanded' : ''}`}>
         <div>
           <strong className="text-sm text-tangoo-secondary">Objective:</strong>
           {editingItem === item.id.toString() && editingField === 'objective' ? (
@@ -565,8 +552,7 @@ function SortableItem({
             </div>
           </div>
         )}
-        </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -580,7 +566,6 @@ export default function AgendaBoard({
   onProposalChange,
   showProposalButtons = false
 }: AgendaBoardProps) {
-  const { toast } = useToast();
   const { canEditContent } = useAuth();
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -656,20 +641,14 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Refresh the agenda data to trigger repositioning
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      
-      // Reset edit state
+      // Refresh the agenda data
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setEditMode(null);
       setEditFormData({});
       
-      // Close any open popovers to see the repositioned tile
-      setHoveredItem(null);
-      setFixedPopover(null);
-      
       toast({
         title: "Success",
-        description: "Session updated and repositioned successfully",
+        description: "Agenda item updated successfully",
       });
     } catch (error) {
       console.error('Failed to save agenda item:', error);
@@ -819,12 +798,6 @@ export default function AgendaBoard({
   };
 
   const calculateItemEndTime = (item: AgendaItem): string => {
-    // Use actual saved end time if available
-    if (item.endTime) {
-      return item.endTime;
-    }
-    
-    // Calculate from start time and duration
     const startTime = calculateItemStartTime(item);
     return calculateEndTime(startTime, item.duration);
   };
@@ -1352,26 +1325,12 @@ export default function AgendaBoard({
                 const timeSlots: { startTime: number; endTime: number; items: any[] }[] = [];
                 
                 dayInfo.items?.forEach((item: any, index: number) => {
-                  // Use actual saved start time if available, otherwise calculate sequentially
-                  let sessionStartTime;
-                  if (item.startTime) {
-                    // Use the actual saved start time from the database
-                    sessionStartTime = timeToMinutes(item.startTime);
-                  } else {
-                    // Fallback to sequential calculation
-                    sessionStartTime = timeToMinutes(dayInfo.startTime);
-                    for (let i = 0; i < index; i++) {
-                      sessionStartTime += dayInfo.items[i].duration;
-                    }
+                  // Calculate precise timing for each session
+                  let sessionStartTime = timeToMinutes(dayInfo.startTime);
+                  for (let i = 0; i < index; i++) {
+                    sessionStartTime += dayInfo.items[i].duration;
                   }
-                  
-                  // Calculate end time - use saved end time if available, otherwise calculate
-                  let sessionEndTime;
-                  if (item.endTime) {
-                    sessionEndTime = timeToMinutes(item.endTime);
-                  } else {
-                    sessionEndTime = sessionStartTime + item.duration;
-                  }
+                  const sessionEndTime = sessionStartTime + item.duration;
                   
                   // Find or create time slot
                   let slot = timeSlots.find(s => 
@@ -1461,17 +1420,23 @@ export default function AgendaBoard({
                         }}
                         draggable={!isReadOnly && !isDraftMode}
                   >
-                    {/* Clean Tile Content - Title Only */}
+                    {/* Premium Event Content */}
                     <div className="p-3 h-full overflow-hidden flex flex-col justify-between">
-                      <div className="flex-1 flex flex-col justify-center">
-                        <div className="text-sm font-bold text-white truncate leading-tight text-center">
+                      <div>
+                        <div className="text-xs font-bold text-white truncate leading-tight">
                           {item.title}
                         </div>
-                      </div>
-                      <div className="mt-auto">
-                        <div className="text-lg font-bold text-white/95 tracking-wider text-center bg-black/20 rounded px-2 py-1 backdrop-blur-sm">
+                        <div className="text-xs text-white/90 truncate mt-1 font-medium">
                           {startTimeStr}
                         </div>
+                        {item.objective && (
+                          <div className="text-xs text-white/75 truncate mt-1 italic">
+                            {item.objective}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-xs text-white/80 font-medium">
+                        {item.duration}min
                       </div>
                     </div>
                   </div>
