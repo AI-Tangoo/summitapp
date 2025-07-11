@@ -349,12 +349,6 @@ export default function Agenda() {
               </div>
             </button>
           </div>
-          
-          <div className="text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-full border">
-            {viewMode === 'full' 
-              ? '📊 Compare days and overall pacing' 
-              : '🔍 Focus on specific day scheduling'}
-          </div>
         </div>
         <div className="flex space-x-4">
           {isDraftMode && (
@@ -379,29 +373,29 @@ export default function Agenda() {
             </div>
           )}
           {!isDraftMode && (
-            <>
+            <div className="flex space-x-2">
               {canEditContent && (
                 <button
                   onClick={() => setIsModalOpen(true)}
-                  className="flex items-center space-x-2 bg-tangoo-primary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
+                  className="px-6 py-3 text-sm font-medium rounded-lg transition-all duration-200 flex items-center space-x-2 bg-tangoo-primary text-white shadow-md hover:bg-tangoo-primary/90"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
                     <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
                   </svg>
-                  <span>Add Session</span>
+                  <span className="font-semibold">Add Session</span>
                 </button>
               )}
               <button
                 onClick={handleDownloadPDF}
-                className="flex items-center space-x-2 bg-tangoo-secondary text-white font-semibold px-4 py-2 rounded-lg shadow hover:bg-opacity-90 transition-all"
+                className="px-6 py-3 text-sm font-medium rounded-lg transition-all duration-200 flex items-center space-x-2 bg-tangoo-secondary text-white shadow-md hover:bg-tangoo-secondary/90"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
                   <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
                   <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
                 </svg>
-                <span>Download PDF</span>
+                <span className="font-semibold">Download PDF</span>
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>

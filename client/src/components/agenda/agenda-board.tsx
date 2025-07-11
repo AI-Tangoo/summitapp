@@ -966,9 +966,7 @@ export default function AgendaBoard({
               <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
               <h3 className="text-lg font-bold text-slate-900">Detailed Day Planning</h3>
             </div>
-            <div className="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-              Focus Mode - Expanded view for detailed scheduling
-            </div>
+
           </div>
           
           <div className="flex space-x-3 overflow-x-auto pb-2">
@@ -1084,9 +1082,7 @@ export default function AgendaBoard({
             <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
             <h3 className="text-lg font-bold text-slate-900">Strategic Summit Overview</h3>
           </div>
-          <div className="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-            Compare days and overall pacing - Duration-based strategic blocks
-          </div>
+
         </div>
         
         {/* Overall Summit Proposal Button */}
