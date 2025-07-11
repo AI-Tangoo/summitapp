@@ -570,6 +570,7 @@ export default function AgendaBoard({
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
+  const [summitView, setSummitView] = useState<'full' | 'core'>('full');
   const queryClient = useQueryClient();
 
   // Drag and drop sensors
@@ -1079,9 +1080,8 @@ export default function AgendaBoard({
   });
   
   const maxDuration = Math.max(...dayDurations.map(d => d.totalMinutes));
-
+  
   // Premium view filtering
-  const [summitView, setSummitView] = useState<'full' | 'core'>('full');
   const filteredDays = summitView === 'core' 
     ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
     : dayDurations;
