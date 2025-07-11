@@ -578,7 +578,62 @@ export default function AgendaBoard({
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
   const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
+  const [editFormData, setEditFormData] = useState<Partial<AgendaItem>>({});
   const queryClient = useQueryClient();
+
+  // Utility functions for time calculations
+  const calculateEndTime = (startTime: string, duration: number): string => {
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const totalMinutes = hours * 60 + minutes + duration;
+    const endHours = Math.floor(totalMinutes / 60);
+    const endMinutes = totalMinutes % 60;
+    return `${endHours.toString().padStart(2, '0')}:${endMinutes.toString().padStart(2, '0')}`;
+  };
+
+  const calculateDuration = (startTime: string, endTime: string): number => {
+    const [startHours, startMinutes] = startTime.split(':').map(Number);
+    const [endHours, endMinutes] = endTime.split(':').map(Number);
+    const startTotalMinutes = startHours * 60 + startMinutes;
+    const endTotalMinutes = endHours * 60 + endMinutes;
+    return endTotalMinutes - startTotalMinutes;
+  };
+
+  // Handle edit form changes with automatic calculations
+  const handleEditFormChange = (field: string, value: string | number) => {
+    setEditFormData(prev => {
+      const updated = { ...prev, [field]: value };
+      
+      // Auto-calculate based on changes
+      if (field === 'duration' && updated.startTime) {
+        updated.endTime = calculateEndTime(updated.startTime, Number(value));
+      } else if (field === 'startTime' && updated.duration) {
+        updated.endTime = calculateEndTime(value as string, updated.duration);
+      } else if (field === 'endTime' && updated.startTime) {
+        updated.duration = calculateDuration(updated.startTime, value as string);
+      }
+      
+      return updated;
+    });
+  };
+
+  // Save edit form data
+  const saveEditForm = async () => {
+    if (!editFormData.id) return;
+    
+    try {
+      await apiRequest(`/api/agenda/${editFormData.id}`, {
+        method: 'PATCH',
+        body: editFormData
+      });
+      
+      // Refresh the agenda data
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      setEditMode(null);
+      setEditFormData({});
+    } catch (error) {
+      console.error('Failed to save agenda item:', error);
+    }
+  };
 
   // Drag and drop sensors
   const sensors = useSensors(
@@ -1435,15 +1490,28 @@ export default function AgendaBoard({
           {/* Elegant Header with Action Buttons */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
-              <h3 className="font-bold text-slate-900 text-lg leading-tight">
-                {item.title}
-              </h3>
+              {isInEditMode ? (
+                <div className="flex-1 mr-4">
+                  <input
+                    type="text"
+                    value={editFormData.title || ''}
+                    onChange={(e) => handleEditFormChange('title', e.target.value)}
+                    className="w-full text-lg font-bold text-slate-900 bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Session title"
+                  />
+                </div>
+              ) : (
+                <h3 className="font-bold text-slate-900 text-lg leading-tight">
+                  {item.title}
+                </h3>
+              )}
               <div className="flex items-center space-x-2">
                 {!isInEditMode && canEditContent && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
+                      setEditFormData({...item});
                     }}
                     className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
                   >
@@ -1452,6 +1520,35 @@ export default function AgendaBoard({
                     </svg>
                     <span>Edit</span>
                   </button>
+                )}
+                {isInEditMode && (
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        saveEditForm();
+                      }}
+                      className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>Save</span>
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditMode(null);
+                        setEditFormData({});
+                      }}
+                      className="flex items-center space-x-2 px-3 py-2 bg-gray-500 text-white rounded-lg text-sm font-medium hover:bg-gray-600 transition-colors"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      <span>Cancel</span>
+                    </button>
+                  </div>
                 )}
                 <button
                   onClick={(e) => {
@@ -1468,46 +1565,144 @@ export default function AgendaBoard({
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2 text-slate-600">
-                  <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
-                    <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+            {isInEditMode ? (
+              // Edit Form
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Time</label>
+                    <input
+                      type="time"
+                      value={editFormData.startTime || ''}
+                      onChange={(e) => handleEditFormChange('startTime', e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
                   </div>
-                  <span className="font-medium">{item.duration} minutes</span>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Duration (min)</label>
+                    <input
+                      type="number"
+                      value={editFormData.duration || ''}
+                      onChange={(e) => handleEditFormChange('duration', parseInt(e.target.value) || 0)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      min="1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Time</label>
+                    <input
+                      type="time"
+                      value={editFormData.endTime || ''}
+                      onChange={(e) => handleEditFormChange('endTime', e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
+                  <input
+                    type="text"
+                    value={editFormData.facilitator || ''}
+                    onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Facilitator name"
+                  />
                 </div>
               </div>
-              <div className="space-y-3">
-                {item.facilitator && (
+            ) : (
+              // Display Mode
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="space-y-3">
                   <div className="flex items-center space-x-2 text-slate-600">
-                    <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
-                    <span className="font-medium truncate">{item.facilitator}</span>
+                    <span className="font-medium">{item.duration} minutes</span>
                   </div>
-                )}
+                </div>
+                <div className="space-y-3">
+                  {item.facilitator && (
+                    <div className="flex items-center space-x-2 text-slate-600">
+                      <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                      </div>
+                      <span className="font-medium truncate">{item.facilitator}</span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
           
           {/* Content Sections */}
           <div className="space-y-4">
-            {item.objectives && (
-              <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
-                <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
-                <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
-              </div>
-            )}
-            
-            {item.description && (
-              <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
-                <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
-                <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
-              </div>
+            {isInEditMode ? (
+              <>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</label>
+                  <textarea
+                    value={editFormData.objectives || ''}
+                    onChange={(e) => handleEditFormChange('objectives', e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-vertical"
+                    rows={3}
+                    placeholder="What will participants learn or achieve?"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</label>
+                  <textarea
+                    value={editFormData.description || ''}
+                    onChange={(e) => handleEditFormChange('description', e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-vertical"
+                    rows={3}
+                    placeholder="Detailed description of the session"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Location</label>
+                  <input
+                    type="text"
+                    value={editFormData.location || ''}
+                    onChange={(e) => handleEditFormChange('location', e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Room or venue location"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Day ID</label>
+                  <select
+                    value={editFormData.dayId || ''}
+                    onChange={(e) => handleEditFormChange('dayId', e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="day-1">Day 1: Sep 9</option>
+                    <option value="day-2">Day 2: Sep 10</option>
+                    <option value="day-3">Day 3: Sep 11</option>
+                    <option value="day-4">Day 4: Sep 12</option>
+                    <option value="day-5">Day 5: Sep 13</option>
+                  </select>
+                </div>
+              </>
+            ) : (
+              <>
+                {item.objectives && (
+                  <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
+                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
+                    <div className="text-sm text-slate-700 leading-relaxed">{item.objectives}</div>
+                  </div>
+                )}
+                
+                {item.description && (
+                  <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
+                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
+                    <div className="text-sm text-slate-700 leading-relaxed">{item.description}</div>
+                  </div>
+                )}
+              </>
             )}
           </div>
           
