@@ -42,6 +42,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useToast } from "@/hooks/use-toast";
 
 interface AgendaBoardProps {
   viewMode: 'single' | 'full';
@@ -566,6 +567,7 @@ export default function AgendaBoard({
   onProposalChange,
   showProposalButtons = false
 }: AgendaBoardProps) {
+  const { toast } = useToast();
   const { canEditContent } = useAuth();
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
