@@ -1,0 +1,56 @@
+Of course. This prompt focuses on the critical technical and usability details of the calendar interface, ensuring it's robust, interactive, and free of visual glitches.
+
+Prompt for AI: Perfecting the Interactive Calendar Grid
+Objective:
+Finalize the core functionality of the calendar interface by implementing three critical features: preventing event overlap, creating a persistent "edit mode" on click, and ensuring flawless drag-and-drop functionality with automatic time recalculation.
+
+Persona:
+Act as a senior front-end developer and UI/UX interaction designer. You are focused on creating a fluid, intuitive, and technically sound user experience. Your task is to solve common but complex challenges in interactive calendar design, ensuring the final product is not only beautiful but also robust and bug-free.
+
+Core Technical & UX Requirements:
+1. Prevent Tile Overlap (The "No-Collision" Rule)
+
+This is a fundamental requirement for a clean and readable calendar.
+
+Logic: The system must ensure that no two event blocks can visually overlap within the same day's column.
+
+Implementation: When rendering the events for a given day, the layout algorithm must intelligently place events that occur in the same time slot. If two 60-minute events are scheduled from 10:00 AM to 11:00 AM, they should not be drawn on top of each other. Instead, they must be rendered side-by-side, each taking up a portion (e.g., 50%) of the available horizontal width within that time slot.
+
+Visual Goal: The calendar should always look clean and organized, with every event block clearly visible and distinct, no matter how crowded the schedule becomes.
+
+2. Refined Hover and "Edit Mode" Interaction
+
+This creates a two-stage interaction: a quick look, followed by a committed action.
+
+Stage 1: The Hover (Quick Look)
+
+Functionality: When the user hovers over an event tile, the beautifully designed, information-rich pop-over appears. This pop-over is transient and disappears when the user moves their mouse away.
+
+Visibility: The pop-over must be designed to never be clipped or hidden by the edges of the calendar grid or other event blocks. It should intelligently reposition itself (e.g., above, below, left, or right of the tile) to ensure it is always fully visible.
+
+Stage 2: The Click (Enter "Edit Mode")
+
+Functionality: When the user clicks on the main event tile, the hover pop-over becomes permanent (it "sticks" to the tile) and the tile enters a persistent "Edit Mode."
+
+Interface: In this mode, all relevant fields within the pop-over or on the tile itself become editable input fields (e.g., title, description, start/end times). A "Save" and "Cancel" button must appear.
+
+Exiting Edit Mode: Clicking "Save" commits the changes. Clicking "Cancel" discards them. Clicking anywhere outside of the "stuck" pop-over also dismisses it and exits Edit Mode.
+
+3. Flawless Drag-and-Drop with Time Recalculation
+
+This is the core interactive scheduling feature.
+
+Functionality: Users with the correct permissions can click and drag any event block to a new time slot or a different day.
+
+Automatic Time Recalculation: When an event block is dropped into a new position, the system must instantly and automatically update the start and end times of all other affected sessions to maintain a logical, sequential schedule with no gaps.
+
+Example: If a 90-minute session is moved from the end of the day to the beginning, all subsequent sessions must shift down by 90 minutes, and their displayed start/end times must update immediately.
+
+Deliverable:
+Generate a set of high-fidelity mockups or an interactive prototype that clearly demonstrates these perfected interactions:
+
+A view of a crowded day on the calendar, showcasing the "no-collision" layout with two events rendered side-by-side in the same time slot.
+
+A sequence showing the two-stage interaction: first, the transient hover pop-over, and second, the persistent "Edit Mode" that appears after a click.
+
+A visual sequence demonstrating the drag-and-drop functionality, showing a block being moved and the times of the other blocks automatically updating in response.

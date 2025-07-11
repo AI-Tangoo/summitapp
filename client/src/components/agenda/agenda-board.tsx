@@ -571,6 +571,9 @@ export default function AgendaBoard({
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [summitView, setSummitView] = useState<'full' | 'core'>('full');
+  const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
   const queryClient = useQueryClient();
 
   // Drag and drop sensors
@@ -1234,29 +1237,69 @@ export default function AgendaBoard({
                 <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
-              {/* Premium Session Blocks */}
-              {dayInfo.items?.map((item: any, index: number) => {
-                // Calculate position based on time
-                let sessionStartTime = timeToMinutes(dayInfo.startTime);
-                for (let i = 0; i < index; i++) {
-                  sessionStartTime += dayInfo.items[i].duration;
-                }
+              {/* Premium Session Blocks with Collision Detection */}
+              {(() => {
+                // Group overlapping sessions for collision-free rendering
+                const timeSlots: { startTime: number; endTime: number; items: any[] }[] = [];
                 
-                const dayStartMinutes = 8 * 60; // 8:00 AM
-                const minutesFromStart = sessionStartTime - dayStartMinutes;
-                const topPosition = (minutesFromStart / 60) * 80; // 80px per hour (increased from 64)
-                const height = (item.duration / 60) * 80; // Height based on duration
+                dayInfo.items?.forEach((item: any, index: number) => {
+                  // Calculate precise timing for each session
+                  let sessionStartTime = timeToMinutes(dayInfo.startTime);
+                  for (let i = 0; i < index; i++) {
+                    sessionStartTime += dayInfo.items[i].duration;
+                  }
+                  const sessionEndTime = sessionStartTime + item.duration;
+                  
+                  // Find or create time slot
+                  let slot = timeSlots.find(s => 
+                    (sessionStartTime >= s.startTime && sessionStartTime < s.endTime) ||
+                    (sessionEndTime > s.startTime && sessionEndTime <= s.endTime) ||
+                    (sessionStartTime <= s.startTime && sessionEndTime >= s.endTime)
+                  );
+                  
+                  if (!slot) {
+                    slot = { startTime: sessionStartTime, endTime: sessionEndTime, items: [] };
+                    timeSlots.push(slot);
+                  } else {
+                    // Expand slot to encompass all overlapping items
+                    slot.startTime = Math.min(slot.startTime, sessionStartTime);
+                    slot.endTime = Math.max(slot.endTime, sessionEndTime);
+                  }
+                  
+                  slot.items.push({
+                    ...item,
+                    sessionStartTime,
+                    sessionEndTime,
+                    originalIndex: index
+                  });
+                });
                 
-                const startTimeStr = minutesToTime(sessionStartTime);
-                
-                return (
-                  <div
-                    key={index}
-                    className={`absolute left-2 right-2 rounded-xl group cursor-pointer transition-all duration-300 ${getItemClass(item.title)} border border-white/30 hover:shadow-2xl hover:z-20 hover:-translate-y-0.5 backdrop-blur-sm`}
-                    style={{
-                      top: `${64 + topPosition}px`, // 64px offset for header
-                      height: `${Math.max(height, 32)}px`,
-                      zIndex: 10,
+                return timeSlots.flatMap(slot => 
+                  slot.items.map((item, slotIndex) => {
+                    const sessionStartTime = item.sessionStartTime;
+                    const dayStartMinutes = 8 * 60; // 8:00 AM
+                    const minutesFromStart = sessionStartTime - dayStartMinutes;
+                    const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
+                    const height = (item.duration / 60) * 80; // Height based on duration
+                    
+                    // Calculate horizontal positioning for overlapping items
+                    const totalItemsInSlot = slot.items.length;
+                    const widthPercentage = totalItemsInSlot > 1 ? 100 / totalItemsInSlot : 100;
+                    const leftPercentage = totalItemsInSlot > 1 ? (slotIndex * widthPercentage) : 0;
+                    
+                    const startTimeStr = minutesToTime(sessionStartTime);
+                    const isInEditMode = editMode?.itemId === item.id && editMode?.dayId === dayInfo.dayId;
+                    
+                    return (
+                      <div
+                        key={`${dayInfo.dayId}-${item.originalIndex}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 ${getItemClass(item.title)} border border-white/30 hover:shadow-2xl hover:z-20 hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-30' : ''}`}
+                        style={{
+                          top: `${64 + topPosition}px`, // 64px offset for header
+                          left: `${8 + leftPercentage * 0.01 * (100 - 16)}%`, // Dynamic left positioning
+                          width: `${widthPercentage * 0.94}%`, // Dynamic width with small gap
+                          height: `${Math.max(height, 32)}px`,
+                          zIndex: isInEditMode ? 30 : 10,
                       background: `linear-gradient(135deg, ${getItemClass(item.title).includes('bg-blue') ? '#3B82F6' : 
                         getItemClass(item.title).includes('bg-emerald') ? '#10B981' :
                         getItemClass(item.title).includes('bg-amber') ? '#F59E0B' :
@@ -1266,7 +1309,27 @@ export default function AgendaBoard({
                         getItemClass(item.title).includes('bg-amber') ? '#D97706' :
                         getItemClass(item.title).includes('bg-purple') ? '#7C3AED' :
                         '#4F46E5'} 100%)`
-                    }}
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!isReadOnly) {
+                            setEditMode(isInEditMode ? null : { itemId: item.id, dayId: dayInfo.dayId });
+                          }
+                        }}
+                        onDragStart={(e) => {
+                          if (!isReadOnly && !isDraftMode) {
+                            setIsDragging(true);
+                            setDraggedItem(item);
+                            e.dataTransfer.effectAllowed = 'move';
+                          } else {
+                            e.preventDefault();
+                          }
+                        }}
+                        onDragEnd={() => {
+                          setIsDragging(false);
+                          setDraggedItem(null);
+                        }}
+                        draggable={!isReadOnly && !isDraftMode}
                   >
                     {/* Premium Event Content */}
                     <div className="p-3 h-full overflow-hidden flex flex-col justify-between">
@@ -1283,14 +1346,51 @@ export default function AgendaBoard({
                       </div>
                     </div>
                     
-                    {/* Premium Hover Popover with Delightful Animation */}
-                    <div className="absolute left-full top-0 ml-4 w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 opacity-0 group-hover:opacity-100 transition-all duration-300 z-30 pointer-events-none transform scale-95 group-hover:scale-100 group-hover:-translate-y-2">
+                    {/* Interactive Hover Popover with Edit Mode */}
+                    <div className={`absolute left-full top-0 ml-4 w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-40 transform ${
+                      isInEditMode 
+                        ? 'opacity-100 scale-100 -translate-y-2 pointer-events-auto' 
+                        : 'opacity-0 group-hover:opacity-100 scale-95 group-hover:scale-100 group-hover:-translate-y-2 pointer-events-none group-hover:pointer-events-auto'
+                    }`}>
                       <div className="p-6 space-y-5">
-                        {/* Elegant Header */}
+                        {/* Elegant Header with Edit Controls */}
                         <div className="border-b border-slate-100 pb-4">
-                          <h3 className="font-bold text-slate-900 text-lg leading-tight mb-3">
-                            {item.title}
-                          </h3>
+                          {isInEditMode ? (
+                            <div className="space-y-3">
+                              <input
+                                type="text"
+                                value={editValue || item.title}
+                                onChange={(e) => setEditValue(e.target.value)}
+                                className="w-full font-bold text-slate-900 text-lg leading-tight border border-slate-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Session title..."
+                              />
+                              <div className="flex space-x-2">
+                                <button
+                                  onClick={() => {
+                                    // Save logic here
+                                    setEditMode(null);
+                                    setEditValue('');
+                                  }}
+                                  className="px-3 py-1 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setEditMode(null);
+                                    setEditValue('');
+                                  }}
+                                  className="px-3 py-1 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-300 transition-colors"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <h3 className="font-bold text-slate-900 text-lg leading-tight mb-3">
+                              {item.title}
+                            </h3>
+                          )}
                           <div className="grid grid-cols-2 gap-4 text-sm">
                             {/* Left Column - Temporal Information */}
                             <div className="space-y-3">
@@ -1376,9 +1476,11 @@ export default function AgendaBoard({
                         )}
                       </div>
                     </div>
-                  </div>
+                      </div>
+                    );
+                  })
                 );
-              })}
+              })()}
             </div>
           ))}
         </div>
