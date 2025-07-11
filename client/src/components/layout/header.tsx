@@ -1,13 +1,29 @@
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Header() {
   const [location] = useLocation();
+  const { user } = useAuth();
 
   const navItems = [
     { path: "/", label: "Home" },
     { path: "/agenda", label: "Agenda Planner" },
     { path: "/speakers", label: "Speakers" },
   ];
+
+  const handleLogout = () => {
+    window.location.href = "/auth/logout";
+  };
 
   return (
     <header className="bg-white shadow-md sticky top-0 z-50">
@@ -21,19 +37,52 @@ export default function Header() {
               <h1 className="text-xl font-bold text-tangoo-secondary">Tangoo Sync Summit 2025</h1>
             </div>
           </Link>
-          <nav className="flex space-x-1">
-            {navItems.map((item) => (
-              <Link key={item.path} href={item.path}>
-                <button
-                  className={`nav-item px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
-                    location === item.path ? "active" : ""
-                  }`}
-                >
-                  {item.label}
-                </button>
-              </Link>
-            ))}
-          </nav>
+          <div className="flex items-center space-x-4">
+            <nav className="flex space-x-1">
+              {navItems.map((item) => (
+                <Link key={item.path} href={item.path}>
+                  <button
+                    className={`nav-item px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                      location === item.path ? "active" : ""
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                </Link>
+              ))}
+            </nav>
+            
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user.profileImageUrl} alt={user.displayName || user.email} />
+                      <AvatarFallback>
+                        {user.firstName?.[0] || user.email?.[0] || "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {user.displayName || `${user.firstName || ""} ${user.lastName || ""}`}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         </div>
       </div>
     </header>

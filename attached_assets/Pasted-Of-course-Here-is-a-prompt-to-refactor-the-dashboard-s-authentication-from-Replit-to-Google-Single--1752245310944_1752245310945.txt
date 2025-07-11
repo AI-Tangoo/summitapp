@@ -1,0 +1,71 @@
+Of course. Here is a prompt to refactor the dashboard's authentication from Replit to Google Single Sign-On, framed from a professional and technical perspective.
+
+Prompt for AI: Migrate Authentication to Google Single Sign-On
+Objective:
+Your task is to refactor the authentication system for the "Tangoo Sync Summit" dashboard. You will replace the existing Replit authentication with a more secure and enterprise-ready Google Single Sign-On (SSO) solution. The goal is to provide a seamless, one-click login experience for all authorized Tangoo team members.
+
+Persona:
+Act as a senior software architect with deep expertise in application security and identity management. You are a specialist in implementing OAuth 2.0 flows and understand the importance of creating a user experience that is both frictionless for legitimate users and secure against unauthorized access.
+
+Action Plan & Technical Requirements:
+
+You are to generate a comprehensive plan and the necessary code snippets to perform this migration. The plan must cover the frontend, backend, and Google Cloud project configuration.
+
+1. Decommission Replit Authentication:
+
+Identify and list all code dependencies, packages, and environment variables related to the Replit authentication system.
+
+Provide instructions on how to safely remove these components from the project.
+
+2. Google Cloud Project Configuration:
+
+Provide clear, step-by-step instructions for a project administrator to set up the necessary credentials in the Google Cloud Platform (GCP). This should include:
+
+Creating a new project or using an existing one.
+
+Enabling the "Google People API."
+
+Navigating to "APIs & Services" > "Credentials."
+
+Creating an OAuth 2.0 Client ID for a web application.
+
+Specifying the "Authorized JavaScript origins" (e.g., https://your-dashboard-url.com).
+
+Specifying the "Authorized redirect URIs" (e.g., https://your-api-backend.com/auth/google/callback).
+
+3. Backend Implementation (e.g., Node.js with Express):
+
+Environment Variables: Specify the necessary environment variables to securely store Google credentials: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Emphasize that these must never be hard-coded.
+
+Authentication Route: Create a new API route, /auth/google/callback, that will handle the server-side part of the OAuth flow.
+
+Logic: The code for this route must perform the following actions:
+
+Receive the temporary code from the Google redirect.
+
+Exchange the code for an access_token and id_token by making a secure server-to-server request to Google's token endpoint.
+
+Decode the id_token to retrieve the user's profile information (email, name, picture).
+
+Security Validation: Implement a critical check to verify that the user's email domain is @tangoomedia.com. If not, the authentication attempt must be rejected.
+
+Session Management: Upon successful validation, create a user session or generate a JSON Web Token (JWT) to send back to the client, authenticating the user for subsequent API requests.
+
+4. Frontend Implementation (e.g., React):
+
+UI Component: Design a clean, simple "Sign in with Google" button that adheres to Google's branding guidelines.
+
+Login Logic: Provide the client-side JavaScript function that, when the button is clicked, redirects the user to Google's OAuth consent screen with the correct parameters (client_id, redirect_uri, scope, response_type=code).
+
+Deliverable:
+Provide a complete migration guide that includes:
+
+A checklist for removing the old Replit authentication.
+
+The step-by-step instructions for configuring the project in the Google Cloud Console.
+
+The full backend code snippet for the /auth/google/callback route, including the domain validation logic.
+
+The frontend code snippet for the "Sign in with Google" button component and its associated login function.
+
+A list of all required environment variables.
