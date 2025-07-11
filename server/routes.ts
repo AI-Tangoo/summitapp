@@ -383,7 +383,8 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
 
         const proposal = await storage.createProposal({
           proposalType: 'note-based',
-          description,
+          proposedChanges: null,
+          comment: description,
           status: 'pending',
           proposedBy: req.user.claims.sub,
         });

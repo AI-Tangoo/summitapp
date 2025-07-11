@@ -219,7 +219,7 @@ export default function Agenda() {
       )}
 
       {/* Note-Based Proposal System Header */}
-      {isProposer && proposerMode === 'live' && (
+      {isProposer && isDraftMode && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -254,7 +254,7 @@ export default function Agenda() {
                     />
                     <div className="flex justify-end space-x-2">
                       <Button variant="outline" onClick={() => setShowOverallDialog(false)}>Cancel</Button>
-                      <Button onClick={() => setShowOverallDialog(false)}>Save Note</Button>
+                      <Button onClick={() => setShowOverallDialog(false)}>Propose Suggestion</Button>
                     </div>
                   </div>
                 </DialogContent>
@@ -407,7 +407,7 @@ export default function Agenda() {
           isReadOnly={proposerMode === 'live'}
           proposals={proposals}
           onProposalChange={setProposals}
-          showProposalButtons={isProposer && proposerMode === 'live'}
+          showProposalButtons={isProposer && isDraftMode}
         />
       )}
 

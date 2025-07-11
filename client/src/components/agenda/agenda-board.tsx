@@ -378,7 +378,7 @@ function SortableItem({
                           rows={4}
                         />
                         <div className="flex justify-end">
-                          <Button>Save Note</Button>
+                          <Button>Propose Suggestion</Button>
                         </div>
                       </div>
                     </DialogContent>
@@ -954,7 +954,7 @@ export default function AgendaBoard({
                         rows={4}
                       />
                       <div className="flex justify-end">
-                        <Button>Save Note</Button>
+                        <Button>Propose Suggestion</Button>
                       </div>
                     </div>
                   </DialogContent>

@@ -81,7 +81,7 @@ export const proposals = pgTable("proposals", {
   agendaItemId: integer("agenda_item_id").references(() => agendaItems.id),
   proposedBy: varchar("proposed_by").references(() => users.id).notNull(),
   proposalType: varchar("proposal_type", { length: 20 }).notNull(), // edit, delete, create, full_agenda, ai_suggestion
-  proposedChanges: json("proposed_changes").notNull(), // The actual proposed changes or full agenda
+  proposedChanges: json("proposed_changes"), // The actual proposed changes or full agenda (nullable for note-based)
   comment: text("comment"), // Optional comment explaining the proposal
   status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, approved, rejected
   reviewedBy: varchar("reviewed_by").references(() => users.id),
@@ -151,6 +151,8 @@ export const insertUserSchema = createInsertSchema(users).omit({
 export const insertProposalSchema = createInsertSchema(proposals).omit({
   id: true,
   createdAt: true,
+}).extend({
+  proposedChanges: z.any().optional(), // Make proposedChanges optional for note-based proposals
 });
 
 export const insertCommentSchema = createInsertSchema(comments).omit({
