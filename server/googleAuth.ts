@@ -46,6 +46,20 @@ export async function setupGoogleAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
+  // Passport serialization
+  passport.serializeUser((user: any, done) => {
+    done(null, user.id);
+  });
+
+  passport.deserializeUser(async (id: number, done) => {
+    try {
+      const user = await storage.getUser(id);
+      done(null, user);
+    } catch (error) {
+      done(error, null);
+    }
+  });
+
   // Google OAuth Strategy
   if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
     passport.use(new GoogleStrategy({
@@ -96,34 +110,35 @@ export async function setupGoogleAuth(app: Express) {
         return done(error, null);
       }
     }));
+
+    // Google OAuth routes
+    app.get("/auth/google", 
+      passport.authenticate("google", { scope: ["profile", "email"] })
+    );
+
+    app.get("/auth/google/callback",
+      passport.authenticate("google", { failureRedirect: "/login" }),
+      (req, res) => {
+        // Successful authentication, redirect to dashboard
+        res.redirect("/");
+      }
+    );
+  } else {
+    // Handle missing credentials
+    app.get("/auth/google", (req, res) => {
+      res.status(500).json({ 
+        error: "Google OAuth not configured",
+        message: "Google OAuth credentials are required but not provided" 
+      });
+    });
+
+    app.get("/auth/google/callback", (req, res) => {
+      res.status(500).json({ 
+        error: "Google OAuth not configured",
+        message: "Google OAuth credentials are required but not provided" 
+      });
+    });
   }
-
-  // Passport serialization
-  passport.serializeUser((user: any, done) => {
-    done(null, user.id);
-  });
-
-  passport.deserializeUser(async (id: number, done) => {
-    try {
-      const user = await storage.getUser(id);
-      done(null, user);
-    } catch (error) {
-      done(error, null);
-    }
-  });
-
-  // Google OAuth routes
-  app.get("/auth/google", 
-    passport.authenticate("google", { scope: ["profile", "email"] })
-  );
-
-  app.get("/auth/google/callback",
-    passport.authenticate("google", { failureRedirect: "/login" }),
-    (req, res) => {
-      // Successful authentication, redirect to dashboard
-      res.redirect("/");
-    }
-  );
 
   // Logout route
   app.get("/auth/logout", (req, res) => {

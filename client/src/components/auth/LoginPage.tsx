@@ -24,6 +24,11 @@ export default function LoginPage() {
             <div className="text-center text-sm text-gray-500">
               <p>Only @tangoomedia.com email addresses are authorized</p>
             </div>
+
+            <div className="text-center text-sm text-orange-600 bg-orange-50 p-3 rounded-lg">
+              <p className="font-medium">Configuration Required</p>
+              <p>Google OAuth credentials need to be configured by your administrator.</p>
+            </div>
           </div>
         </div>
         
