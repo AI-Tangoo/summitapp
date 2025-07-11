@@ -1,0 +1,55 @@
+Objective:
+Design an elegant and highly efficient system for proposing changes to the summit agenda. This design must replace direct editing with a more intuitive, note-based proposal system tailored to an executive workflow. The entire experience should be built around making it as easy as possible for a user to provide high-level, directional feedback.
+
+Persona:
+Act as a seasoned consultant and designer who specializes in creating tools for C-suite executives. You understand that executives are time-poor and value clarity above all. Your design philosophy is "less is more." You will create a system that allows users to provide powerful feedback quickly, without getting bogged down in the details of implementation. The goal is to capture strategic intent, not to have them perform the edits themselves.
+
+Core Feature Requirements: A Note-Driven Workflow
+The concept of a separate "Draft Mode" with editing tools is now obsolete. Instead, the proposal functionality will be layered directly onto the read-only live agenda.
+
+1. Hierarchical "Propose a Note" Functionality
+
+The user will have distinct, clearly marked options to add notes at three levels of granularity:
+
+Overall Agenda Level:
+
+UI: A single, prominent button in the main dashboard header labeled "Propose Overall Change."
+
+Function: Clicking this opens a simple text box for high-level, strategic feedback about the entire summit. (e.g., "Suggest we add a central theme connecting all three days." or "The balance between technical and business sessions feels off.")
+
+Day Level:
+
+UI: In the header of each day's schedule (e.g., next to "Day 1: July 28"), there will be a button labeled "Propose Change for this Day."
+
+Function: This opens a text box for notes pertaining to that specific day's flow or content. (e.g., "This day feels too packed. Recommend adding a longer afternoon break." or "The energy on Wednesday seems low; can we move a more dynamic session here?")
+
+Workshop/Session Level:
+
+UI: On each individual agenda tile, there will be a subtle but clear icon or button labeled "Propose Note."
+
+Function: This opens a text box for specific feedback on that single session. (e.g., "Suggest shortening this to 60 minutes." or "Can we get a different speaker for this topic?" or "Recommend moving this session to the afternoon.")
+
+2. The Submission Process
+
+After adding one or more notes at any level, the user will have a single, global button to "Submit All Proposals."
+
+This action bundles all their notes—from all levels—into a single, cohesive proposal package for the approver.
+
+3. The Approver's Review Experience
+
+The review screen must be designed for maximum clarity and quick decision-making.
+
+Consolidated List View: Instead of a side-by-side comparison of agendas, the approver will see a clean, organized list of all the proposed notes.
+
+Clear Categorization: The notes must be grouped by their level: Overall Agenda, Day 1, Day 2, etc. Under each day, the workshop-specific notes should be listed.
+
+Actionable Items: Each individual note in the list should be an actionable item with its own "Approve" and "Reject" buttons. This allows the approver to action feedback piece by piece.
+
+Deliverable:
+Generate a set of high-fidelity visual mockups that illustrate this complete note-driven workflow:
+
+The main agenda view, clearly showing the "Propose Change" buttons at all three levels (Overall, Day, and individual Workshop).
+
+The user flow of clicking a workshop-level "Propose Note" button and typing a suggestion into a text box.
+
+The Approver's consolidated review screen, displaying the neatly organized list of proposed notes with individual "Approve" and "Reject" options.

@@ -47,6 +47,18 @@ interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
   isDraftMode?: boolean;
+  // Note-based proposal props
+  proposals?: {
+    overall: string;
+    days: { [dayId: string]: string };
+    sessions: { [sessionId: string]: string };
+  };
+  onProposalChange?: (proposals: {
+    overall: string;
+    days: { [dayId: string]: string };
+    sessions: { [sessionId: string]: string };
+  }) => void;
+  showProposalButtons?: boolean;
 }
 
 interface AgendaResource {
@@ -71,6 +83,18 @@ interface SortableItemProps {
   setEditValue: (value: string) => void;
   onTimeUpdate: (item: AgendaItem, field: 'startTime' | 'endTime' | 'duration', value: string) => void;
   isReadOnly?: boolean;
+  // Proposal props
+  proposals?: {
+    overall: string;
+    days: { [dayId: string]: string };
+    sessions: { [sessionId: string]: string };
+  };
+  onProposalChange?: (proposals: {
+    overall: string;
+    days: { [dayId: string]: string };
+    sessions: { [sessionId: string]: string };
+  }) => void;
+  showProposalButtons?: boolean;
 }
 
 function SortableItem({
@@ -88,7 +112,10 @@ function SortableItem({
   onDelete,
   setEditValue,
   onTimeUpdate,
-  isReadOnly = false
+  isReadOnly = false,
+  proposals,
+  onProposalChange,
+  showProposalButtons = false
 }: SortableItemProps) {
   const {
     attributes,
@@ -319,6 +346,44 @@ function SortableItem({
                 >
                   ({item.duration} min)
                 </span>
+                {/* Session Level Proposal Button */}
+                {showProposalButtons && proposals && onProposalChange && (
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-blue-300 text-blue-700 hover:bg-blue-100 text-xs ml-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <MessageSquare className="h-3 w-3 mr-1" />
+                        Propose Note
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Propose Change for "{item.title}"</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <p className="text-sm text-gray-600">
+                          Share your specific feedback about this session.
+                        </p>
+                        <Textarea
+                          value={proposals.sessions[item.id.toString()] || ''}
+                          onChange={(e) => onProposalChange({
+                            ...proposals,
+                            sessions: { ...proposals.sessions, [item.id.toString()]: e.target.value }
+                          })}
+                          placeholder="e.g., 'Suggest shortening this to 60 minutes' or 'Can we get a different speaker for this topic?' or 'Recommend moving this session to the afternoon'"
+                          rows={4}
+                        />
+                        <div className="flex justify-end">
+                          <Button>Save Note</Button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                )}
               </div>
             )}
           </div>
@@ -474,7 +539,15 @@ function SortableItem({
   );
 }
 
-export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = false, isDraftMode = false }: AgendaBoardProps) {
+export default function AgendaBoard({ 
+  viewMode, 
+  agendaItems = [], 
+  isReadOnly = false, 
+  isDraftMode = false,
+  proposals,
+  onProposalChange,
+  showProposalButtons = false
+}: AgendaBoardProps) {
   const [activeDay, setActiveDay] = useState('day-1');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
@@ -794,6 +867,9 @@ export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = f
                   setEditValue={setEditValue}
                   onTimeUpdate={handleTimeUpdate}
                   isReadOnly={isReadOnly}
+                  proposals={proposals}
+                  onProposalChange={onProposalChange}
+                  showProposalButtons={showProposalButtons}
                 />
               );
               
@@ -842,9 +918,48 @@ export default function AgendaBoard({ viewMode, agendaItems = [], isReadOnly = f
         {/* Day Content */}
         {agendaByDay[activeDay] && (
           <div className="bg-white rounded-lg shadow-lg p-6">
-            <div className="mb-6">
-              <h3 className="text-2xl font-bold text-tangoo-secondary">{agendaByDay[activeDay].title}</h3>
-              <p className="text-gray-600">Starting at {agendaByDay[activeDay].startTime}</p>
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h3 className="text-2xl font-bold text-tangoo-secondary">{agendaByDay[activeDay].title}</h3>
+                <p className="text-gray-600">Starting at {agendaByDay[activeDay].startTime}</p>
+              </div>
+              {/* Day Level Proposal Button */}
+              {showProposalButtons && proposals && onProposalChange && (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="border-blue-300 text-blue-700 hover:bg-blue-100"
+                    >
+                      <MessageSquare className="h-4 w-4 mr-1" />
+                      Propose Change for this Day
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Propose Change for {agendaByDay[activeDay].title}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <p className="text-sm text-gray-600">
+                        Share your feedback about this day's flow, content, or timing.
+                      </p>
+                      <Textarea
+                        value={proposals.days[activeDay] || ''}
+                        onChange={(e) => onProposalChange({
+                          ...proposals,
+                          days: { ...proposals.days, [activeDay]: e.target.value }
+                        })}
+                        placeholder="e.g., 'This day feels too packed. Recommend adding a longer afternoon break.' or 'The energy on this day seems low; can we move a more dynamic session here?'"
+                        rows={4}
+                      />
+                      <div className="flex justify-end">
+                        <Button>Save Note</Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
             </div>
             {renderDay(activeDay, agendaByDay[activeDay])}
           </div>

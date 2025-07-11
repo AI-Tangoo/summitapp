@@ -368,29 +368,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/proposals', isAuthenticated, requireRole(['commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post('/api/proposals', isAuthenticated, requireRole(['proposer', 'commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
     try {
-      const validatedData = insertProposalSchema.parse({
-        ...req.body,
-        proposedBy: req.user.claims.sub
-      });
-      const proposal = await storage.createProposal(validatedData);
+      const { type, notes, ...proposalData } = req.body;
       
-      // Create notifications for approvers
-      const approvers = await storage.getAllUsers();
-      const approverUsers = approvers.filter(user => ['approver', 'admin', 'super_admin'].includes(user.role));
-      
-      for (const approver of approverUsers) {
-        await storage.createNotification({
-          userId: approver.id,
-          type: 'proposal_submitted',
-          title: 'New Proposal Submitted',
-          message: `A new proposal has been submitted for agenda item`,
-          relatedId: proposal.id,
+      if (type === 'note-based' && notes) {
+        // Handle note-based proposals
+        const description = `Note-based proposal with feedback at multiple levels:
+${notes.overall ? `\nOverall Agenda: ${notes.overall}` : ''}
+${Object.keys(notes.days).length > 0 ? '\nDay-level feedback:' : ''}
+${Object.entries(notes.days).map(([dayId, note]: [string, any]) => `- ${dayId}: ${note}`).join('\n')}
+${Object.keys(notes.sessions).length > 0 ? '\nSession-level feedback:' : ''}
+${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Session ${sessionId}: ${note}`).join('\n')}`;
+
+        const proposal = await storage.createProposal({
+          proposalType: 'note-based',
+          description,
+          status: 'pending',
+          proposedBy: req.user.claims.sub,
         });
+        
+        // Create notifications for approvers
+        const approvers = await storage.getAllUsers();
+        const approverUsers = approvers.filter(user => ['approver', 'admin', 'super_admin'].includes(user.role));
+        
+        for (const approver of approverUsers) {
+          await storage.createNotification({
+            userId: approver.id,
+            type: 'proposal_submitted',
+            title: 'New Note-Based Proposal Submitted',
+            message: `A new strategic feedback proposal has been submitted`,
+            relatedId: proposal.id,
+          });
+        }
+        
+        res.status(201).json(proposal);
+      } else {
+        // Handle regular proposals
+        const validatedData = insertProposalSchema.parse({
+          ...proposalData,
+          proposedBy: req.user.claims.sub
+        });
+        const proposal = await storage.createProposal(validatedData);
+        
+        // Create notifications for approvers
+        const approvers = await storage.getAllUsers();
+        const approverUsers = approvers.filter(user => ['approver', 'admin', 'super_admin'].includes(user.role));
+        
+        for (const approver of approverUsers) {
+          await storage.createNotification({
+            userId: approver.id,
+            type: 'proposal_submitted',
+            title: 'New Proposal Submitted',
+            message: `A new proposal has been submitted for agenda item`,
+            relatedId: proposal.id,
+          });
+        }
+        
+        res.status(201).json(proposal);
       }
-      
-      res.status(201).json(proposal);
     } catch (error) {
       console.error("Error creating proposal:", error);
       res.status(400).json({ error: "Failed to create proposal" });

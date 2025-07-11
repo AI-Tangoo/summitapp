@@ -9,7 +9,15 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Send, Edit3, Eye, FileText, ArrowLeft } from "lucide-react";
+import { Copy, Send, Edit3, Eye, FileText, ArrowLeft, MessageSquare } from "lucide-react";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function Agenda() {
   const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
@@ -17,6 +25,20 @@ export default function Agenda() {
   const [proposerMode, setProposerMode] = useState<'live' | 'draft'>('live');
   const { isProposer, canEditContent } = useAuth();
   const { toast } = useToast();
+
+  // Note-based proposal state
+  const [proposals, setProposals] = useState<{
+    overall: string;
+    days: { [dayId: string]: string };
+    sessions: { [sessionId: string]: string };
+  }>({
+    overall: '',
+    days: {},
+    sessions: {}
+  });
+  const [showOverallDialog, setShowOverallDialog] = useState(false);
+  const [showDayDialog, setShowDayDialog] = useState(false);
+  const [activeDayId, setActiveDayId] = useState('');
 
   // Live agenda items for everyone
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
@@ -70,6 +92,44 @@ export default function Agenda() {
       });
     },
   });
+
+  // Submit note-based proposals
+  const submitNoteProposals = useMutation({
+    mutationFn: async () => {
+      const proposalData = {
+        type: 'note-based',
+        notes: {
+          overall: proposals.overall,
+          days: proposals.days,
+          sessions: proposals.sessions
+        }
+      };
+      return await apiRequest('/api/proposals', { 
+        method: 'POST',
+        body: JSON.stringify(proposalData)
+      });
+    },
+    onSuccess: () => {
+      setProposals({ overall: '', days: {}, sessions: {} });
+      toast({
+        title: "Success",
+        description: "Your proposals have been submitted for review!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to submit proposals",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const hasAnyProposals = () => {
+    return proposals.overall || 
+           Object.values(proposals.days).some(note => note) ||
+           Object.values(proposals.sessions).some(note => note);
+  };
 
   // Auto-copy live agenda to draft if proposer has no draft items when entering draft mode
   useEffect(() => {
@@ -155,6 +215,78 @@ export default function Agenda() {
               Enter Draft Mode
             </Button>
           </div>
+        </div>
+      )}
+
+      {/* Note-Based Proposal System Header */}
+      {isProposer && proposerMode === 'live' && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="bg-blue-100 p-2 rounded-full">
+                <MessageSquare className="h-5 w-5 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-blue-800">Propose Strategic Changes</h3>
+                <p className="text-sm text-blue-600">Add executive-level feedback at any level: overall agenda, specific days, or individual sessions.</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              {/* Overall Agenda Proposal */}
+              <Dialog open={showOverallDialog} onOpenChange={setShowOverallDialog}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="border-blue-300 text-blue-700 hover:bg-blue-100">
+                    <MessageSquare className="h-4 w-4 mr-1" />
+                    Propose Overall Change
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Propose Overall Agenda Change</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <p className="text-sm text-gray-600">Share your strategic feedback about the entire summit agenda.</p>
+                    <Textarea
+                      value={proposals.overall}
+                      onChange={(e) => setProposals(prev => ({ ...prev, overall: e.target.value }))}
+                      placeholder="e.g., 'Suggest adding a central theme connecting all three days' or 'The balance between technical and business sessions feels off'"
+                      rows={4}
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="outline" onClick={() => setShowOverallDialog(false)}>Cancel</Button>
+                      <Button onClick={() => setShowOverallDialog(false)}>Save Note</Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+
+              {/* Submit All Proposals */}
+              {hasAnyProposals() && (
+                <Button
+                  onClick={() => submitNoteProposals.mutate()}
+                  disabled={submitNoteProposals.isPending}
+                  size="sm"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <Send className="h-4 w-4 mr-1" />
+                  {submitNoteProposals.isPending ? 'Submitting...' : 'Submit All Proposals'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Show active proposals count */}
+          {hasAnyProposals() && (
+            <div className="mt-3 pt-3 border-t border-blue-200">
+              <div className="flex items-center text-sm text-blue-700">
+                <MessageSquare className="h-4 w-4 mr-1" />
+                Active proposals: 
+                {proposals.overall && ' Overall agenda'}
+                {Object.keys(proposals.days).length > 0 && ` • ${Object.keys(proposals.days).length} day(s)`}
+                {Object.keys(proposals.sessions).length > 0 && ` • ${Object.keys(proposals.sessions).length} session(s)`}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -273,6 +405,9 @@ export default function Agenda() {
           viewMode={viewMode} 
           agendaItems={currentItems} 
           isReadOnly={proposerMode === 'live'}
+          proposals={proposals}
+          onProposalChange={setProposals}
+          showProposalButtons={isProposer && proposerMode === 'live'}
         />
       )}
 
