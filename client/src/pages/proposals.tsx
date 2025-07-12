@@ -72,8 +72,8 @@ export default function Proposals() {
   const renderSuggestionCard = (suggestion: any) => (
     <Card key={suggestion.id} className="hover:shadow-md transition-shadow">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
             <CardTitle className="text-lg text-gray-900 mb-2">
               {suggestion.type === 'overall' ? (
                 <MessageSquare className="w-5 h-5 inline mr-2 text-blue-500" />
@@ -93,7 +93,9 @@ export default function Proposals() {
               </div>
             </div>
           </div>
-          {getStatusBadge(suggestion.status)}
+          <div className="flex-shrink-0">
+            {getStatusBadge(suggestion.status)}
+          </div>
         </div>
       </CardHeader>
       
