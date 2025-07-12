@@ -1267,67 +1267,7 @@ export default function AgendaBoard({
                 <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
               </div>
             </div>
-            
-            {/* Premium View Selector */}
-            <div className="flex items-center space-x-3">
-              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                <button
-                  onClick={() => setSummitView('full')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                    summitView === 'full' 
-                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                  }`}
-                >
-                  Complete View • 5 Days
-                </button>
-                <button
-                  onClick={() => setSummitView('core')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                    summitView === 'core' 
-                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                  }`}
-                >
-                  Core Summit (3 Days)
-                </button>
-              </div>
-            </div>
-            
-            {showProposalButtons && proposals && onProposalChange && (
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl transition-all duration-200">
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Propose Overall Change
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Overall Summit Proposal</DialogTitle>
-                    <DialogDescription>
-                      Share comprehensive feedback and suggestions for the complete summit agenda
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <Textarea
-                      placeholder="Describe your proposed changes for the overall summit agenda structure, timing, or content..."
-                      value={proposals.overall}
-                      onChange={(e) => onProposalChange({
-                        ...proposals,
-                        overall: e.target.value
-                      })}
-                      className="min-h-[150px]"
-                    />
-                    <Button onClick={() => {}} className="w-full">
-                      Submit Overall Proposal
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
           </div>
-
         </div>
       </div>
       
