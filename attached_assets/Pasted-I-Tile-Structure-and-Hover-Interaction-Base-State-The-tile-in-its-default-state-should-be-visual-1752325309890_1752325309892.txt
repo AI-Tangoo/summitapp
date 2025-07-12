@@ -1,0 +1,89 @@
+I. Tile Structure and Hover Interaction
+
+Base State:
+
+The tile in its default state should be visually clean, displaying only essential information (e.g., a title or an image).
+
+A subtle visual cue should indicate that the tile is interactive on hover (e.g., a slight shadow lift or a gentle scaling effect).
+
+Hover State (View Mode):
+
+When a user hovers over the tile, a detail overlay should smoothly appear.
+
+This overlay should contain the following information fields:
+
+Start Time:
+
+End Time:
+
+Facilitator/s
+
+Learning Objectives:
+
+Description:
+
+Below the information fields, display three Call-to-Action (CTA) buttons:
+
+ClickUP
+
+Notes
+
+Slides
+
+II. View Mode Specifics
+
+Conditional Visibility:
+
+In View Mode, if any of the information fields (Start Time, End Time, Learning Objectives, Description) are empty, the field (including its label) should not be displayed. The layout should dynamically adjust to avoid empty space.
+
+Similarly, if a URL has not been provided for any of the CTA buttons (ClickUP, Notes, Slides), the corresponding button should not be visible.
+
+CTA Button Appearance:
+
+The visible CTA buttons should be clearly styled as clickable elements (e.g., solid background color, clear text label, appropriate padding).
+
+They should have a distinct hover state to provide feedback on interaction (e.g., a change in background color or brightness).
+
+III. Edit Mode Functionality
+
+Entering Edit Mode:
+
+On the hovered tile (in View Mode), there should be a clear and intuitive way to enter Edit Mode. This could be an "Edit" icon (e.g., a pencil icon) in a corner of the overlay or a subtle "Edit" text link.
+
+The transition to Edit Mode should be smooth, ideally an in-place transformation of the content fields and buttons without a full page reload.
+
+Information Field Editing:
+
+Upon entering Edit Mode, all information fields (Start Time, End Time, Learning Objectives, Description) should become editable.
+
+Even if a field was hidden in View Mode because it was empty, it must be displayed in Edit Mode with a clear input area (e.g., a text field or a text area) to allow the user to add content.
+
+Input fields should be clearly delineated with borders or a distinct background color.
+
+CTA Button URL Input:
+
+In Edit Mode, the CTA buttons (ClickUP, Notes, Slides) will transform into input fields for URLs.
+
+Each CTA label will remain, but next to or below it, an input field will appear, pre-filled with the existing URL if one exists, or empty if not.
+
+These input fields should have clear placeholder text (e.g., "Enter URL").
+
+Saving and Exiting Edit Mode:
+
+Provide clear "Save" and "Cancel" buttons within the overlay in Edit Mode.
+
+Clicking "Save" will commit the changes, and the tile will revert to the View Mode on hover, reflecting the updated information and button visibility.
+
+Clicking "Cancel" will discard any changes and return the tile to its previous state in View Mode on hover.
+
+IV. Visual Design and User Experience (UX) Considerations
+
+Clarity: The distinction between View Mode and Edit Mode should be immediately apparent to the user.
+
+Consistency: Maintain a consistent design language for typography, spacing, and color across both modes.
+
+Efficiency: The transition between modes and the process of editing should be quick and require minimal user effort.
+
+Responsiveness: Ensure the design is adaptable to different screen sizes and devices.
+
+By following this prompt, the AI agent should be able to generate a comprehensive and user-friendly design for the interactive hover tile, fulfilling all the specified requirements for functionality and user experience.

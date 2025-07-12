@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,7 +7,7 @@ import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -223,10 +223,93 @@ export default function AgendaBoard({
   const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
+  
+  // Enhanced tile hover system state
   const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
+  const [editingTile, setEditingTile] = useState<{itemId: number, dayId: string} | null>(null);
+  const [tileFormData, setTileFormData] = useState<{
+    startTime?: string;
+    endTime?: string;
+    facilitator?: string;
+    objectives?: string;
+    description?: string;
+    clickupUrl?: string;
+    notesUrl?: string;
+    slidesUrl?: string;
+  }>({});
   const [editFormData, setEditFormData] = useState<Partial<AgendaItem>>({});
   const queryClient = useQueryClient();
+
+  // Enhanced tile hover system functions
+  const enterEditMode = (itemId: number, dayId: string, item: AgendaItem) => {
+    setEditingTile({ itemId, dayId });
+    setTileFormData({
+      startTime: item.startTime || '',
+      endTime: item.endTime || '',
+      facilitator: item.facilitator || '',
+      objectives: item.objective || '',
+      description: item.description || '',
+      clickupUrl: '', // These would come from a resources field if implemented
+      notesUrl: '',
+      slidesUrl: ''
+    });
+  };
+
+  const saveTileEdit = async () => {
+    if (!editingTile) return;
+    
+    try {
+      const dataToSave = {
+        startTime: tileFormData.startTime || '',
+        endTime: tileFormData.endTime || '',
+        facilitator: tileFormData.facilitator || '',
+        objective: tileFormData.objectives || '',
+        description: tileFormData.description || '',
+      };
+
+      await apiRequest(`/api/agenda/${editingTile.itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify(dataToSave)
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      setEditingTile(null);
+      setTileFormData({});
+      setFixedPopover(null);
+      
+      toast({
+        title: "Success",
+        description: "Session updated successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save changes",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const cancelTileEdit = () => {
+    setEditingTile(null);
+    setTileFormData({});
+  };
+
+  // Close popover when clicking outside
+  const handleOutsideClick = (e: MouseEvent) => {
+    const target = e.target as Element;
+    if (!target.closest('.tile-popover') && !target.closest('.agenda-tile')) {
+      setFixedPopover(null);
+      setEditingTile(null);
+    }
+  };
+
+  // Add click outside listener
+  useEffect(() => {
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   // Utility functions for time calculations
   const calculateEndTime = (startTime: string, duration: number): string => {
@@ -798,7 +881,7 @@ export default function AgendaBoard({
       
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} min-h-full shadow-inner relative`}>
+        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} shadow-inner relative`} style={{ minHeight: `${16 * 80 + 64}px` }}>
           {/* Elegant Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
@@ -922,19 +1005,6 @@ export default function AgendaBoard({
                     const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes); // Ensure non-negative
                     const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
                     const height = Math.max(20, (item.duration / 60) * 80); // Minimum 20px height, duration-based
-                    
-                    // Debug logging for coffee break tiles
-                    if (item.title.toLowerCase().includes('coffee')) {
-                      console.log('Coffee break positioning:', {
-                        title: item.title,
-                        startTime: item.startTime,
-                        sessionStartTime,
-                        minutesFromStart,
-                        topPosition,
-                        duration: item.duration,
-                        height
-                      });
-                    }
                     
                     // Calculate horizontal positioning for overlapping items
                     const totalItemsInSlot = slot.items.length;
