@@ -21,12 +21,26 @@ export default function Agenda() {
 
   const handleDownloadPDF = async () => {
     try {
-      // Fetch fresh data directly from API to ensure latest changes
-      const response = await fetch('/api/agenda');
+      // Fetch fresh data directly from API with cache-busting timestamp
+      const timestamp = Date.now();
+      const response = await fetch(`/api/agenda?_t=${timestamp}`, {
+        cache: 'no-cache',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch agenda data');
       }
       const freshAgendaItems = await response.json();
+      console.log('Fresh agenda data fetched for PDF:', freshAgendaItems.length, 'items');
+      
+      // Log first item to verify we have latest data
+      if (freshAgendaItems.length > 0) {
+        console.log('Sample item data:', freshAgendaItems[0]);
+      }
+      
       await downloadPDF(freshAgendaItems);
     } catch (error) {
       console.error('Error fetching fresh agenda data for PDF:', error);

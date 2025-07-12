@@ -155,6 +155,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/agenda", isAuthenticated, async (req, res) => {
     try {
       const items = await storage.getAgendaItems();
+      console.log(`Fetched ${items.length} agenda items from database`);
+      if (items.length > 0) {
+        console.log('First item sample:', {
+          id: items[0].id,
+          title: items[0].title,
+          startTime: items[0].startTime,
+          duration: items[0].duration
+        });
+      }
       res.json(items);
     } catch (error) {
       console.log(`Error getting agenda items: ${error}`);
