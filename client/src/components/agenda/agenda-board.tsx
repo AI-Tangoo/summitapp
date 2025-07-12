@@ -1085,22 +1085,16 @@ export default function AgendaBoard({
                     const tileWidthPercent = maxConcurrent > 1 ? `calc(100% / ${maxConcurrent} - 2px)` : 'calc(100% - 4px)';
                     const leftPositionPercent = maxConcurrent > 1 ? `calc((100% / ${maxConcurrent}) * ${columnAssignments[groupIndex]} + 2px)` : '2px';
                     
-                    const isInEditMode = editMode?.itemId === session.id && editMode?.dayId === dayInfo.dayId;
+                    const isInEditMode = editMode?.itemId === session.id.toString() && editMode?.dayId === dayInfo.dayId;
                     
-                    // Debug logging for sessions under 30 minutes
-                    if (session.duration <= 30) {
-                      console.log(`🐛 DEBUG Session "${session.title}" (${session.duration}min):`, {
-                        calculatedHeight: calculatedHeight,
-                        finalRenderedHeight: finalHeight,
-                        topOffset: topPosition,
-                        minutesFromViewStart: minutesFromViewStart,
-                        width: tileWidthPercent,
-                        leftPosition: leftPositionPercent,
-                        columnIndex: columnAssignments[groupIndex],
-                        maxConcurrent: maxConcurrent,
-                        startTime: session.startTime,
-                        endTime: session.endTime,
-                        is15MinSpecial: is15MinSession
+                    // Debug logging for edit mode
+                    if (isInEditMode) {
+                      console.log(`🔧 EDIT MODE Active for "${session.title}":`, {
+                        sessionId: session.id,
+                        editModeItemId: editMode?.itemId,
+                        dayId: dayInfo.dayId,
+                        editModeDayId: editMode?.dayId,
+                        isInEditMode: isInEditMode
                       });
                     }
                     
@@ -1130,11 +1124,10 @@ export default function AgendaBoard({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (!editMode || editMode.itemId !== session.id.toString()) {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                            setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                          }
+                          // Always allow clicking to show popover, even in edit mode
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
+                          setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly && !isDraftMode) {
