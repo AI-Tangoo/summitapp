@@ -38,8 +38,12 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
 
   const createAgendaItemMutation = useMutation({
     mutationFn: async (newItem: any) => {
-      const response = await apiRequest("POST", "/api/agenda", newItem);
-      return response.json();
+      console.log("Sending request with data:", newItem);
+      const response = await apiRequest("/api/agenda", {
+        method: "POST",
+        body: JSON.stringify(newItem)
+      });
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
