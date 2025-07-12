@@ -892,14 +892,14 @@ export default function AgendaBoard({
       
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} shadow-inner relative`} style={{ minHeight: `${16 * 80 + 64}px` }}>
+        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} shadow-inner relative`} style={{ minHeight: `${17 * 80 + 64}px` }}>
           {/* Elegant Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
-            {Array.from({ length: 16 }, (_, i) => {
-              const hour = 8 + i;
+            {Array.from({ length: 17 }, (_, i) => {
+              const hour = 7 + i;
               let timeStr;
               if (hour === 24) {
                 timeStr = "12:00 AM";
@@ -1012,10 +1012,10 @@ export default function AgendaBoard({
                 return timeSlots.flatMap(slot => 
                   slot.items.map((item, slotIndex) => {
                     const sessionStartTime = item.sessionStartTime;
-                    const dayStartMinutes = 8 * 60; // 8:00 AM
+                    const dayStartMinutes = 7 * 60; // 7:00 AM
                     const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes); // Ensure non-negative
                     const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
-                    const height = Math.max(20, (item.duration / 60) * 80); // Minimum 20px height, duration-based
+                    const height = Math.max(48, (item.duration / 60) * 80); // Minimum 48px height for short items like coffee breaks
                     
                     // Calculate horizontal positioning for overlapping items
                     const totalItemsInSlot = slot.items.length;
@@ -1033,7 +1033,7 @@ export default function AgendaBoard({
                           top: `${64 + topPosition + 4}px`, // 64px offset for header + 4px spacing
                           left: `${10 + leftPercentage * 0.01 * (100 - 20)}%`, // Dynamic left positioning with better margins
                           width: `${widthPercentage * 0.92}%`, // Dynamic width with adequate gap
-                          height: `${Math.max(height - 4, 36)}px`, // Minimum height with spacing
+                          height: `${Math.max(height - 4, 48)}px`, // Minimum height with spacing, increased for short items
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
                             const gradients = getItemGradients(item.color || 'blue');
@@ -1073,7 +1073,7 @@ export default function AgendaBoard({
                   >
                     {/* Simplified Calendar Tile Content - Title Only */}
                     <div className="agenda-calendar-tile p-3 h-full w-full flex items-center justify-center overflow-hidden">
-                      <div className="agenda-calendar-title text-center font-bold text-white leading-tight">
+                      <div className="agenda-calendar-title text-center font-semibold text-white leading-tight text-xs">
                         {item.title}
                       </div>
                     </div>
