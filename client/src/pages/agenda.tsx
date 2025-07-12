@@ -20,8 +20,20 @@ export default function Agenda() {
   });
 
   const handleDownloadPDF = async () => {
-    if (agendaItems) {
-      await downloadPDF(agendaItems);
+    try {
+      // Fetch fresh data directly from API to ensure latest changes
+      const response = await fetch('/api/agenda');
+      if (!response.ok) {
+        throw new Error('Failed to fetch agenda data');
+      }
+      const freshAgendaItems = await response.json();
+      await downloadPDF(freshAgendaItems);
+    } catch (error) {
+      console.error('Error fetching fresh agenda data for PDF:', error);
+      // Fallback to cached data if API call fails
+      if (agendaItems) {
+        await downloadPDF(agendaItems);
+      }
     }
   };
 
