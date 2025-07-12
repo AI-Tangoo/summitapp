@@ -972,105 +972,47 @@ export default function AgendaBoard({
                 const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
                 const viewStartMinutes = 7 * 60; // 7:00 AM in minutes
                 const minTileHeight = 40; // Minimum height for readability
-                
-                // HARDCODED TEST CASE - Two 15-minute overlapping sessions
-                const isDebugMode = dayInfo.dayId === 'day-2'; // Only debug Day 2
-                const hardcodedTestItems = isDebugMode ? [
-                  {
-                    id: 'test-1',
-                    title: 'Test 15min Session A',
-                    duration: 15,
-                    startTime: '10:00',
-                    color: 'red'
-                  },
-                  {
-                    id: 'test-2', 
-                    title: 'Test 15min Session B',
-                    duration: 15,
-                    startTime: '10:05', // Overlaps with first session
-                    color: 'blue'
-                  }
-                ] : null;
-                
-                console.log(`🔍 DEBUGGING Day ${dayInfo.dayId}:`, isDebugMode ? 'HARDCODED TEST MODE' : 'NORMAL MODE');
 
                 // Step 1: Calculate precise timing for each session
-                const itemsToProcess = hardcodedTestItems || dayInfo.items || [];
-                console.log(`📋 Processing ${itemsToProcess.length} items for ${dayInfo.dayId}`);
-                
-                const sessionTimes = itemsToProcess.map((item: any, index: number) => {
+                const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
                   let sessionStartTime;
                   if (item.startTime && item.startTime !== '') {
                     sessionStartTime = timeToMinutes(item.startTime);
                   } else {
                     // Calculate based on previous items
-                    sessionStartTime = timeToMinutes(dayInfo.startTime || '8:00');
+                    sessionStartTime = timeToMinutes(dayInfo.startTime);
                     for (let i = 0; i < index; i++) {
-                      sessionStartTime += itemsToProcess[i].duration;
+                      sessionStartTime += dayInfo.items[i].duration;
                     }
                   }
                   
-                  const sessionData = {
+                  return {
                     ...item,
                     index,
                     startTime: sessionStartTime,
                     endTime: sessionStartTime + item.duration,
                     duration: item.duration
                   };
-                  
-                  if (isDebugMode) {
-                    console.log(`⏰ STEP 1 - Session ${index + 1} "${item.title}":`, {
-                      originalStartTime: item.startTime,
-                      calculatedStartTime: sessionStartTime,
-                      endTime: sessionData.endTime,
-                      duration: item.duration
-                    });
-                  }
-                  
-                  return sessionData;
-                });
+                }) || [];
 
                 // Step 2: Detect overlaps and create collision groups
                 const overlapGroups: any[] = [];
                 
-                if (isDebugMode) {
-                  console.log(`🔍 STEP 2 - Starting overlap detection for ${sessionTimes.length} sessions`);
-                }
-                
-                sessionTimes.forEach((session, sessionIndex) => {
+                sessionTimes.forEach((session) => {
                   // Find existing group this session overlaps with
                   let targetGroup = overlapGroups.find(group => 
-                    group.some((existingSession: any) => {
-                      const overlaps = !(session.endTime <= existingSession.startTime || session.startTime >= existingSession.endTime);
-                      if (isDebugMode) {
-                        console.log(`  📊 Checking overlap: "${session.title}" vs "${existingSession.title}"`, {
-                          sessionTime: `${session.startTime}-${session.endTime}`,
-                          existingTime: `${existingSession.startTime}-${existingSession.endTime}`,
-                          overlaps: overlaps
-                        });
-                      }
-                      return overlaps;
-                    })
+                    group.some((existingSession: any) => 
+                      !(session.endTime <= existingSession.startTime || session.startTime >= existingSession.endTime)
+                    )
                   );
                   
                   if (targetGroup) {
                     targetGroup.push(session);
-                    if (isDebugMode) {
-                      console.log(`  ✅ Added "${session.title}" to existing group (now ${targetGroup.length} sessions)`);
-                    }
                   } else {
                     // Create new group
                     overlapGroups.push([session]);
-                    if (isDebugMode) {
-                      console.log(`  🆕 Created new group for "${session.title}"`);
-                    }
                   }
                 });
-                
-                if (isDebugMode) {
-                  console.log(`📊 STEP 2 RESULT - Created ${overlapGroups.length} groups:`, 
-                    overlapGroups.map((group, i) => `Group ${i + 1}: ${group.map((s: any) => s.title).join(', ')}`));
-                }
 
                 // Step 3: Calculate positioning for each group
                 return overlapGroups.flatMap((group) => {
@@ -1082,15 +1024,8 @@ export default function AgendaBoard({
                     const concurrent = group.filter((other: any) => 
                       other.startTime < session.endTime && other.endTime > session.startTime
                     ).length;
-                    if (isDebugMode) {
-                      console.log(`  🔢 Concurrent count for "${session.title}": ${concurrent}`);
-                    }
                     return Math.max(max, concurrent);
                   }, 1);
-                  
-                  if (isDebugMode) {
-                    console.log(`📊 STEP 3 - Group has max ${maxConcurrent} concurrent sessions`);
-                  }
 
                   // Assign horizontal positions
                   const columnAssignments: number[] = [];
@@ -1099,12 +1034,8 @@ export default function AgendaBoard({
                     let column = 0;
                     for (let col = 0; col < maxConcurrent; col++) {
                       const conflictExists = group.slice(0, index).some((prev: any, prevIndex: number) => {
-                        const hasConflict = columnAssignments[prevIndex] === col && 
+                        return columnAssignments[prevIndex] === col && 
                                !(session.startTime >= prev.endTime || session.endTime <= prev.startTime);
-                        if (isDebugMode && hasConflict) {
-                          console.log(`    ❌ Column ${col} conflict: "${session.title}" vs "${prev.title}"`);
-                        }
-                        return hasConflict;
                       });
                       if (!conflictExists) {
                         column = col;
@@ -1112,10 +1043,6 @@ export default function AgendaBoard({
                       }
                     }
                     columnAssignments[index] = column;
-                    
-                    if (isDebugMode) {
-                      console.log(`  📍 STEP 4 - Assigned "${session.title}" to column ${column}`);
-                    }
                   });
 
                   // Render each session in the group
@@ -1132,9 +1059,9 @@ export default function AgendaBoard({
                     
                     const isInEditMode = editMode?.itemId === session.id && editMode?.dayId === dayInfo.dayId;
                     
-                    // Enhanced debug logging for all sessions in debug mode
-                    if (isDebugMode || session.duration <= 30) {
-                      console.log(`🎯 STEP 5 - Final positioning for "${session.title}" (${session.duration}min):`, {
+                    // Debug logging for sessions under 30 minutes
+                    if (session.duration <= 30) {
+                      console.log(`🐛 DEBUG Session "${session.title}" (${session.duration}min):`, {
                         calculatedHeight: calculatedHeight,
                         finalRenderedHeight: finalHeight,
                         topOffset: topPosition,
@@ -1144,9 +1071,7 @@ export default function AgendaBoard({
                         columnIndex: columnAssignments[groupIndex],
                         maxConcurrent: maxConcurrent,
                         startTime: session.startTime,
-                        endTime: session.endTime,
-                        pixelsPerMinute: pixelsPerMinute,
-                        viewStartMinutes: viewStartMinutes
+                        endTime: session.endTime
                       });
                     }
                     
@@ -1197,17 +1122,6 @@ export default function AgendaBoard({
                         }}
                         draggable={!isReadOnly && !isDraftMode}
                       >
-                        {/* Visual Debug Overlay for Test Mode */}
-                        {isDebugMode && (
-                          <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-50">
-                            <div className="absolute top-0 left-0 bg-black/70 text-white text-[8px] px-1 rounded">
-                              Col:{columnAssignments[groupIndex]} | {session.startTime}-{session.endTime}
-                            </div>
-                            <div className="absolute bottom-0 left-0 bg-black/70 text-white text-[8px] px-1 rounded">
-                              {finalHeight}px | {tileWidthPercent}
-                            </div>
-                          </div>
-                        )}
                         {/* Adaptive Content Based on Final Tile Size */}
                         <div 
                           className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${finalHeight < 50 ? 'p-1' : finalHeight < 80 ? 'p-2' : 'p-3'}`}
