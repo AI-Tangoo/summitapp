@@ -60,6 +60,9 @@ interface AgendaBoardProps {
     sessions: { [sessionId: string]: string };
   }) => void;
   showProposalButtons?: boolean;
+  // Single day view props
+  singleDayView?: string | null;
+  onDayHeaderClick?: (dayId: string) => void;
 }
 
 interface AgendaResource {
@@ -209,7 +212,9 @@ export default function AgendaBoard({
   isDraftMode = false,
   proposals,
   onProposalChange,
-  showProposalButtons = false
+  showProposalButtons = false,
+  singleDayView,
+  onDayHeaderClick
 }: AgendaBoardProps) {
   const { canEditContent, user } = useAuth();
   const { toast } = useToast();
@@ -218,7 +223,7 @@ export default function AgendaBoard({
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
-  const [summitView, setSummitView] = useState<'full' | 'core'>('full');
+  const [summitView, setSummitView] = useState<'full' | 'core' | 'single'>('full');
   const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
@@ -832,6 +837,8 @@ export default function AgendaBoard({
   // Premium view filtering
   const filteredDays = summitView === 'core' 
     ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
+    : summitView === 'single' && singleDayView
+    ? dayDurations.filter(day => day.dayId === singleDayView)
     : dayDurations;
 
   return (
@@ -874,6 +881,16 @@ export default function AgendaBoard({
                   }`}
                 >
                   Core Summit (3 Days)
+                </button>
+                <button
+                  onClick={() => setSummitView('single')}
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                    summitView === 'single' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                  }`}
+                >
+                  Single Day View
                 </button>
               </div>
             </div>
@@ -919,7 +936,9 @@ export default function AgendaBoard({
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
           minHeight: `${17 * 80 + 64}px`,
-          gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+          gridTemplateColumns: summitView === 'single' 
+            ? `64px 1fr` 
+            : `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
           {/* Compact Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
@@ -967,12 +986,23 @@ export default function AgendaBoard({
           {filteredDays.map((dayInfo) => (
             <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               {/* Premium Day Header */}
-              <div className="h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+              <div 
+                className={`h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between ${
+                  summitView !== 'single' && onDayHeaderClick ? 'cursor-pointer hover:bg-slate-50/80 transition-colors' : ''
+                }`}
+                onClick={() => {
+                  if (summitView !== 'single' && onDayHeaderClick) {
+                    onDayHeaderClick(dayInfo.dayId);
+                  }
+                }}
+              >
                 <div className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
                   <div>
-                    <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">
+                    <div className={`font-bold text-slate-900 ${summitView === 'single' ? 'text-2xl' : 'text-sm'}`}>
+                      {dayInfo.title}
+                    </div>
+                    <div className={`text-slate-500 mt-0.5 ${summitView === 'single' ? 'text-base' : 'text-xs'}`}>
                       {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
                     </div>
                   </div>

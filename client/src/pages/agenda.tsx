@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [proposerMode, setProposerMode] = useState<'live' | 'draft'>('live');
+  const [singleDayView, setSingleDayView] = useState<string | null>(null);
   const { isProposer, canEditContent } = useAuth();
   const { toast } = useToast();
 
@@ -150,6 +151,10 @@ export default function Agenda() {
 
   const handleExitDraftMode = () => {
     setProposerMode('live');
+  };
+
+  const handleDayHeaderClick = (dayId: string) => {
+    setSingleDayView(dayId);
   };
 
   // Determine what to show
@@ -350,6 +355,8 @@ export default function Agenda() {
           proposals={proposals}
           onProposalChange={setProposals}
           showProposalButtons={true}
+          singleDayView={singleDayView}
+          onDayHeaderClick={handleDayHeaderClick}
         />
       ) : (
         <AgendaBoard 
@@ -358,6 +365,8 @@ export default function Agenda() {
           proposals={proposals}
           onProposalChange={setProposals}
           showProposalButtons={isProposer && isDraftMode}
+          singleDayView={singleDayView}
+          onDayHeaderClick={handleDayHeaderClick}
         />
       )}
 
