@@ -804,9 +804,20 @@ export default function AgendaBoard({
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
-            {Array.from({ length: 12 }, (_, i) => {
+            {Array.from({ length: 16 }, (_, i) => {
               const hour = 8 + i;
-              const timeStr = hour <= 12 ? `${hour}:00 AM` : `${hour - 12}:00 PM`;
+              let timeStr;
+              if (hour === 24) {
+                timeStr = "12:00 AM";
+              } else if (hour > 24) {
+                timeStr = `${hour - 24}:00 AM`;
+              } else if (hour === 12) {
+                timeStr = "12:00 PM";
+              } else if (hour > 12) {
+                timeStr = `${hour - 12}:00 PM`;
+              } else {
+                timeStr = `${hour}:00 AM`;
+              }
               return (
                 <div key={hour} className="h-20 border-b border-slate-100/60 text-xs text-slate-600 p-3 flex items-start font-medium">
                   {timeStr}
@@ -856,8 +867,8 @@ export default function AgendaBoard({
                 )}
               </div>
               
-              {/* Refined Time Grid */}
-              {Array.from({ length: 12 }, (_, i) => (
+              {/* Refined Time Grid - Extended to 16 hours (8 AM to 12 AM) */}
+              {Array.from({ length: 16 }, (_, i) => (
                 <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
@@ -908,9 +919,22 @@ export default function AgendaBoard({
                   slot.items.map((item, slotIndex) => {
                     const sessionStartTime = item.sessionStartTime;
                     const dayStartMinutes = 8 * 60; // 8:00 AM
-                    const minutesFromStart = sessionStartTime - dayStartMinutes;
+                    const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes); // Ensure non-negative
                     const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
-                    const height = (item.duration / 60) * 80; // Height based on duration
+                    const height = Math.max(20, (item.duration / 60) * 80); // Minimum 20px height, duration-based
+                    
+                    // Debug logging for coffee break tiles
+                    if (item.title.toLowerCase().includes('coffee')) {
+                      console.log('Coffee break positioning:', {
+                        title: item.title,
+                        startTime: item.startTime,
+                        sessionStartTime,
+                        minutesFromStart,
+                        topPosition,
+                        duration: item.duration,
+                        height
+                      });
+                    }
                     
                     // Calculate horizontal positioning for overlapping items
                     const totalItemsInSlot = slot.items.length;
