@@ -918,28 +918,43 @@ export default function AgendaBoard({
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} shadow-inner relative`} style={{ minHeight: `${17 * 80 + 64}px` }}>
-          {/* Elegant Time Column */}
-          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+          {/* Compact Time Column */}
+          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50 w-16 min-w-16 max-w-16">
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
             {Array.from({ length: 17 }, (_, i) => {
               const hour = 7 + i;
-              let timeStr;
+              let hourNumber, period;
               if (hour === 24) {
-                timeStr = "12:00 AM";
+                hourNumber = "12";
+                period = "AM";
               } else if (hour > 24) {
-                timeStr = `${hour - 24}:00 AM`;
+                hourNumber = `${hour - 24}`;
+                period = "AM";
               } else if (hour === 12) {
-                timeStr = "12:00 PM";
+                hourNumber = "12";
+                period = "PM";
               } else if (hour > 12) {
-                timeStr = `${hour - 12}:00 PM`;
+                hourNumber = `${hour - 12}`;
+                period = "PM";
               } else {
-                timeStr = `${hour}:00 AM`;
+                hourNumber = `${hour}`;
+                period = "AM";
               }
               return (
-                <div key={hour} className="h-20 border-b border-slate-100/60 text-xs text-slate-600 p-3 flex items-start font-medium">
-                  {timeStr}
+                <div key={hour} className="h-20 border-b border-slate-100/60 p-2 flex flex-col items-center justify-start pt-3 relative">
+                  {/* Stacked Time Format */}
+                  <div className="flex flex-col items-center leading-none">
+                    <div className="text-lg font-semibold text-slate-700 leading-none">
+                      {hourNumber}
+                    </div>
+                    <div className="text-xs font-light text-slate-500 leading-none mt-0.5">
+                      {period}
+                    </div>
+                  </div>
+                  {/* Thin horizontal line extending to the right */}
+                  <div className="absolute top-6 right-0 w-2 h-px bg-slate-200"></div>
                 </div>
               );
             })}
