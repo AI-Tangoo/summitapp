@@ -988,6 +988,12 @@ export default function AgendaBoard({
                 <OverallSuggestionDialog />
               </div>
             )}
+            {/* Debug info */}
+            {user && (
+              <div className="text-xs text-gray-500 px-2 py-1 bg-gray-100 rounded">
+                User: {user.role}
+              </div>
+            )}
           </div>
 
         </div>
@@ -1942,6 +1948,13 @@ export default function AgendaBoard({
                 </Button>
               </div>
             )
+          )}
+          
+          {/* Debug: Show session suggestion availability */}
+          {!isInEditMode && (
+            <div className="text-xs text-gray-500 px-2 py-1 bg-yellow-100 rounded mt-2">
+              User: {user?.role || 'none'} | Edit: {isInEditMode ? 'yes' : 'no'} | Show: {(user && user.role === 'proposer') ? 'yes' : 'no'}
+            </div>
           )}
           </div>
         </div>

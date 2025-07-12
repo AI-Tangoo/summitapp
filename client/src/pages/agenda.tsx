@@ -120,6 +120,12 @@ export default function Agenda() {
       <div className="flex justify-between items-center mb-8">
         <div className="flex space-x-2">
           {isProposer && <OverallSuggestionDialog />}
+          {/* Debug: Show user role */}
+          {user && (
+            <div className="text-xs text-gray-500 px-2 py-1 bg-gray-100 rounded">
+              Role: {user.role} | isProposer: {isProposer ? 'true' : 'false'}
+            </div>
+          )}
         </div>
         <div className="flex space-x-2">
           {canEditContent && (
