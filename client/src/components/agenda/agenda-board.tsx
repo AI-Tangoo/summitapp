@@ -1051,7 +1051,10 @@ export default function AgendaBoard({
                     const minutesFromViewStart = Math.max(0, session.startTime - viewStartMinutes);
                     const topPosition = minutesFromViewStart * pixelsPerMinute;
                     const calculatedHeight = session.duration * pixelsPerMinute;
-                    const finalHeight = Math.max(minTileHeight, calculatedHeight);
+                    
+                    // Special handling for 15-minute sessions - make them minimal
+                    const is15MinSession = session.duration === 15;
+                    const finalHeight = is15MinSession ? 20 : Math.max(minTileHeight, calculatedHeight);
                     
                     // Calculate horizontal positioning with CSS calc for precision
                     const tileWidthPercent = maxConcurrent > 1 ? `calc(100% / ${maxConcurrent} - 2px)` : 'calc(100% - 4px)';
@@ -1071,7 +1074,8 @@ export default function AgendaBoard({
                         columnIndex: columnAssignments[groupIndex],
                         maxConcurrent: maxConcurrent,
                         startTime: session.startTime,
-                        endTime: session.endTime
+                        endTime: session.endTime,
+                        is15MinSpecial: is15MinSession
                       });
                     }
                     
@@ -1084,7 +1088,7 @@ export default function AgendaBoard({
                           left: leftPositionPercent,
                           width: tileWidthPercent,
                           height: `${finalHeight}px`,
-                          minHeight: `${minTileHeight}px`,
+                          minHeight: is15MinSession ? '20px' : `${minTileHeight}px`,
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
@@ -1124,27 +1128,38 @@ export default function AgendaBoard({
                       >
                         {/* Adaptive Content Based on Final Tile Size */}
                         <div 
-                          className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${finalHeight < 50 ? 'p-1' : finalHeight < 80 ? 'p-2' : 'p-3'}`}
+                          className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${is15MinSession ? 'p-0' : finalHeight < 50 ? 'p-1' : finalHeight < 80 ? 'p-2' : 'p-3'}`}
                           style={{ boxSizing: 'border-box' }}
                         >
-                          <div 
-                            className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${
-                              finalHeight < 50 ? 'text-[9px]' : 
-                              finalHeight < 80 ? 'text-[10px]' : 
-                              'text-xs'
-                            }`}
-                            style={{
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              display: '-webkit-box',
-                              WebkitLineClamp: Math.max(1, Math.floor(finalHeight / 16)),
-                              WebkitBoxOrient: 'vertical',
-                              boxSizing: 'border-box'
-                            }}
-                            title={session.title} // Tooltip for overflow
-                          >
-                            {session.title}
-                          </div>
+                          {/* 15-minute sessions show no title to prevent overlap */}
+                          {!is15MinSession && (
+                            <div 
+                              className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${
+                                finalHeight < 50 ? 'text-[9px]' : 
+                                finalHeight < 80 ? 'text-[10px]' : 
+                                'text-xs'
+                              }`}
+                              style={{
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                display: '-webkit-box',
+                                WebkitLineClamp: Math.max(1, Math.floor(finalHeight / 16)),
+                                WebkitBoxOrient: 'vertical',
+                                boxSizing: 'border-box'
+                              }}
+                              title={session.title} // Tooltip for overflow
+                            >
+                              {session.title}
+                            </div>
+                          )}
+                          {/* 15-minute sessions show only a minimal visual indicator */}
+                          {is15MinSession && (
+                            <div 
+                              className="w-full h-full opacity-80"
+                              title={`${session.title} (15 min)`} // Full tooltip for 15-min sessions
+                              style={{ boxSizing: 'border-box' }}
+                            />
+                          )}
                         </div>
                       </div>
                     );
