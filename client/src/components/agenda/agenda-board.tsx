@@ -1014,6 +1014,13 @@ export default function AgendaBoard({
                 <OverallSuggestionDialog />
               </div>
             )}
+            
+            {/* Debug info for testing */}
+            {process.env.NODE_ENV === 'development' && (
+              <div className="text-xs text-gray-500 mt-2">
+                Debug: canMakeProposals={String(canMakeProposals)}, role={user?.role}
+              </div>
+            )}
           </div>
 
         </div>
