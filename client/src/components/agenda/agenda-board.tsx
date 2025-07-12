@@ -966,55 +966,31 @@ export default function AgendaBoard({
                 <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
-              {/* Premium Session Blocks with Collision Detection */}
+              {/* Premium Session Blocks - Sequential Positioning */}
               {(() => {
-                // Group overlapping sessions for collision-free rendering
-                const timeSlots: { startTime: number; endTime: number; items: any[] }[] = [];
-                
-                dayInfo.items?.forEach((item: any, index: number) => {
-                  // Use actual startTime from the item if available, otherwise calculate sequentially
+                return dayInfo.items?.map((item: any, index: number) => {
+                  // Calculate sequential start time for each item
                   let sessionStartTime;
                   if (item.startTime && item.startTime !== '') {
                     sessionStartTime = timeToMinutes(item.startTime);
                   } else {
-                    // Fallback to sequential calculation
+                    // Calculate based on previous items
                     sessionStartTime = timeToMinutes(dayInfo.startTime);
                     for (let i = 0; i < index; i++) {
                       sessionStartTime += dayInfo.items[i].duration;
                     }
                   }
-                  const sessionEndTime = sessionStartTime + item.duration;
+                  const dayStartMinutes = 7 * 60; // 7:00 AM
+                  const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes);
+                  const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
+                  const height = Math.max(item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48, (item.duration / 60) * 80);
                   
-                  // Create individual time slot for each item to prevent overlapping
-                  const slot = { startTime: sessionStartTime, endTime: sessionEndTime, items: [] };
-                  timeSlots.push(slot);
+                  const startTimeStr = minutesToTime(sessionStartTime);
+                  const isInEditMode = editMode?.itemId === item.id && editMode?.dayId === dayInfo.dayId;
                   
-                  slot.items.push({
-                    ...item,
-                    sessionStartTime,
-                    sessionEndTime,
-                    originalIndex: index
-                  });
-                });
-                
-                return timeSlots.flatMap(slot => 
-                  slot.items.map((item, slotIndex) => {
-                    const sessionStartTime = item.sessionStartTime;
-                    const dayStartMinutes = 7 * 60; // 7:00 AM
-                    const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes); // Ensure non-negative
-                    const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
-                    const height = Math.max(item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48, (item.duration / 60) * 80); // Special handling for 15-minute items
-                    
-                    // Simple horizontal positioning - full width for each item
-                    const widthPercentage = 100;
-                    const leftPercentage = 0;
-                    
-                    const startTimeStr = minutesToTime(sessionStartTime);
-                    const isInEditMode = editMode?.itemId === item.id && editMode?.dayId === dayInfo.dayId;
-                    
-                    return (
-                      <div
-                        key={`${dayInfo.dayId}-${item.originalIndex}`}
+                  return (
+                    <div
+                      key={`${dayInfo.dayId}-${index}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${64 + topPosition + 4}px`, // 64px offset for header + 4px spacing
@@ -1065,10 +1041,9 @@ export default function AgendaBoard({
                       </div>
                     </div>
                   </div>
-                );
-              })
-            );
-          })()}
+                  );
+                }) || [];
+              })()}
         </div>
       ))}
     </div>
