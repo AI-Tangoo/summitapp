@@ -172,20 +172,26 @@ export class DatabaseStorage implements IStorage {
     // Delete user's comments
     await db.delete(comments).where(eq(comments.userId, id));
     
-    // Update proposals to set proposedBy and reviewedBy to null instead of deleting
-    await db.update(proposals)
-      .set({ proposedBy: null })
-      .where(eq(proposals.proposedBy, id));
+    // Delete user's draft agenda items
+    await db.delete(draftAgendaItems).where(eq(draftAgendaItems.draftId, id));
     
+    // Update suggestions to set reviewedBy to null (since user might have reviewed suggestions)
+    await db.update(suggestions)
+      .set({ reviewedBy: null })
+      .where(eq(suggestions.reviewedBy, id));
+    
+    // Delete proposals where the user is the proposer (can't set to null due to NOT NULL constraint)
+    await db.delete(proposals).where(eq(proposals.proposedBy, id));
+    
+    // Update proposals to set reviewedBy to null (this field can be null)
     await db.update(proposals)
       .set({ reviewedBy: null })
       .where(eq(proposals.reviewedBy, id));
     
-    // Update invites to set createdBy and usedBy to null instead of deleting
-    await db.update(invites)
-      .set({ createdBy: null })
-      .where(eq(invites.createdBy, id));
+    // Delete invites created by this user (can't set to null due to NOT NULL constraint)
+    await db.delete(invites).where(eq(invites.createdBy, id));
       
+    // Update invites to set usedBy to null (this field can be null)
     await db.update(invites)
       .set({ usedBy: null })
       .where(eq(invites.usedBy, id));
