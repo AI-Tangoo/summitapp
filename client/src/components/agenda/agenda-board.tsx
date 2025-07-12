@@ -1,14 +1,13 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import type { AgendaItem } from "@shared/schema";
+import type { AgendaItem, SessionColor } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Edit3, Save, X, ExternalLink } from 'lucide-react';
-import { SESSION_COLORS, getSessionColorClasses, getSessionColorGradient, getSessionColor } from '@/lib/session-colors';
 import { 
   Dialog, 
   DialogContent, 
@@ -677,19 +676,24 @@ export default function AgendaBoard({
     }
   };
 
+  // Fetch session colors from API
+  const { data: sessionColors = [] } = useQuery<SessionColor[]>({
+    queryKey: ['/api/session-colors/active']
+  });
+
   const getItemColorClass = (color: string = 'blue') => {
-    const sessionColor = getSessionColor(color);
-    return sessionColor ? sessionColor.bgClass : SESSION_COLORS[0].bgClass;
+    const sessionColor = sessionColors.find(c => c.id === color);
+    return sessionColor ? sessionColor.bgClass : 'bg-blue-500';
   };
 
   const getItemGradients = (color: string = 'blue') => {
-    const sessionColor = getSessionColor(color);
+    const sessionColor = sessionColors.find(c => c.id === color);
     return sessionColor ? {
-      from: sessionColor.rgb.primary,
-      to: sessionColor.rgb.secondary
+      from: sessionColor.primaryColor,
+      to: sessionColor.secondaryColor
     } : {
-      from: SESSION_COLORS[0].rgb.primary,
-      to: SESSION_COLORS[0].rgb.secondary
+      from: '#3B82F6',
+      to: '#1D4ED8'
     };
   };
 
@@ -1739,16 +1743,19 @@ export default function AgendaBoard({
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tile Color</label>
                   <div className="grid grid-cols-5 gap-2">
-                    {SESSION_COLORS.map((color) => (
+                    {sessionColors.map((color) => (
                       <button
                         key={color.id}
                         type="button"
                         onClick={() => handleEditFormChange('color', color.id)}
-                        className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${color.bgClass} ${
+                        className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${
                           (editFormData.color || 'blue') === color.id 
                             ? `${color.borderClass} ring-2 ring-offset-2 ring-slate-400` 
                             : 'border-slate-200'
                         }`}
+                        style={{
+                          background: color.gradient
+                        }}
                         title={color.name}
                       >
                         <span className="sr-only">{color.label}</span>
@@ -1756,7 +1763,7 @@ export default function AgendaBoard({
                     ))}
                   </div>
                   <div className="text-xs text-slate-500 mt-1 text-center">
-                    Selected: {SESSION_COLORS.find(c => c.id === (editFormData.color || 'blue'))?.name || 'Ocean Blue'}
+                    Selected: {sessionColors.find(c => c.id === (editFormData.color || 'blue'))?.name || 'Ocean Blue'}
                   </div>
                 </div>
               </>

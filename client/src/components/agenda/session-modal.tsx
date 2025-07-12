@@ -5,11 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { nanoid } from "nanoid";
-import { SESSION_COLORS, getSessionColorGradient } from "@/lib/session-colors";
+import { type SessionColor } from "@shared/schema";
 
 interface SessionModalProps {
   isOpen: boolean;
@@ -36,6 +36,11 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  // Fetch session colors from API
+  const { data: sessionColors = [] } = useQuery<SessionColor[]>({
+    queryKey: ['/api/session-colors/active']
+  });
 
   const createAgendaItemMutation = useMutation({
     mutationFn: async (newItem: any) => {
@@ -279,7 +284,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
           <div>
             <Label className="text-sm font-medium">Session Color</Label>
             <div className="grid grid-cols-5 gap-2 mt-2">
-              {SESSION_COLORS.map((color) => (
+              {sessionColors.map((color) => (
                 <button
                   key={color.id}
                   type="button"
@@ -297,7 +302,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
               ))}
             </div>
             <div className="text-xs text-gray-500 mt-2 text-center">
-              Selected: {SESSION_COLORS.find(c => c.id === formData.color)?.name || 'Ocean Blue'}
+              Selected: {sessionColors.find(c => c.id === formData.color)?.name || 'Ocean Blue'}
             </div>
           </div>
           
