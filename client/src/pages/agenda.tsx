@@ -22,8 +22,6 @@ import { Textarea } from '@/components/ui/textarea';
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [proposerMode, setProposerMode] = useState<'live' | 'draft'>('live');
-  const [singleDayView, setSingleDayView] = useState<string | null>(null);
-  const [selectedSession, setSelectedSession] = useState<any | null>(null);
   const { isProposer, canEditContent } = useAuth();
   const { toast } = useToast();
 
@@ -152,14 +150,6 @@ export default function Agenda() {
 
   const handleExitDraftMode = () => {
     setProposerMode('live');
-  };
-
-  const handleDayHeaderClick = (dayId: string) => {
-    setSingleDayView(dayId);
-  };
-
-  const handleDaySwitch = (dayId: string) => {
-    setSingleDayView(dayId);
   };
 
   // Determine what to show
@@ -360,11 +350,6 @@ export default function Agenda() {
           proposals={proposals}
           onProposalChange={setProposals}
           showProposalButtons={true}
-          singleDayView={singleDayView}
-          onDayHeaderClick={handleDayHeaderClick}
-          onDaySwitch={handleDaySwitch}
-          selectedSession={selectedSession}
-          onSessionSelect={setSelectedSession}
         />
       ) : (
         <AgendaBoard 
@@ -373,129 +358,7 @@ export default function Agenda() {
           proposals={proposals}
           onProposalChange={setProposals}
           showProposalButtons={isProposer && isDraftMode}
-          singleDayView={singleDayView}
-          onDayHeaderClick={handleDayHeaderClick}
-          onDaySwitch={handleDaySwitch}
-          selectedSession={selectedSession}
-          onSessionSelect={setSelectedSession}
         />
-      )}
-
-      {/* Fixed Side Panel for Session Details */}
-      {selectedSession && (
-        <div className="fixed inset-y-0 right-0 w-96 bg-white/95 backdrop-blur-sm border-l border-slate-200/60 shadow-2xl z-50 overflow-y-auto">
-          {/* Panel Header */}
-          <div className="sticky top-0 bg-white/95 backdrop-blur-sm border-b border-slate-200/60 p-6 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900">Session Details</h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedSession(null)}
-              className="p-2 hover:bg-slate-100/80 rounded-lg"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-
-          {/* Panel Content */}
-          <div className="p-6 space-y-6">
-            {/* Session Title */}
-            <div>
-              <h3 className="text-2xl font-bold text-slate-900 leading-tight">
-                {selectedSession.title}
-              </h3>
-            </div>
-
-            {/* Time Information */}
-            <div className="space-y-3">
-              <div className="flex items-center space-x-3">
-                <Clock className="w-4 h-4 text-slate-500" />
-                <div>
-                  <div className="text-sm text-slate-500">Start Time</div>
-                  <div className="font-medium text-slate-900">
-                    {selectedSession.startTime || 'Not set'}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <Clock className="w-4 h-4 text-slate-500" />
-                <div>
-                  <div className="text-sm text-slate-500">End Time</div>
-                  <div className="font-medium text-slate-900">
-                    {selectedSession.endTime || 'Not set'}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <Calendar className="w-4 h-4 text-slate-500" />
-                <div>
-                  <div className="text-sm text-slate-500">Duration</div>
-                  <div className="font-medium text-slate-900">
-                    {selectedSession.duration} minutes
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Learning Objectives */}
-            {selectedSession.objectives && (
-              <div>
-                <h4 className="text-lg font-semibold text-slate-900 mb-3">Learning Objectives</h4>
-                <div className="text-slate-700 whitespace-pre-wrap leading-relaxed">
-                  {selectedSession.objectives}
-                </div>
-              </div>
-            )}
-
-            {/* Description */}
-            {selectedSession.description && (
-              <div>
-                <h4 className="text-lg font-semibold text-slate-900 mb-3">Description</h4>
-                <div className="text-slate-700 whitespace-pre-wrap leading-relaxed">
-                  {selectedSession.description}
-                </div>
-              </div>
-            )}
-
-            {/* CTA Buttons */}
-            <div className="space-y-3 pt-4 border-t border-slate-200/60">
-              <Button 
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white flex items-center space-x-2"
-                onClick={() => {
-                  // Handle edit action
-                  console.log('Edit session:', selectedSession.id);
-                }}
-              >
-                <Edit3 className="w-4 h-4" />
-                <span>Edit Session</span>
-              </Button>
-              
-              <Button 
-                variant="outline"
-                className="w-full border-green-200 text-green-700 hover:bg-green-50 flex items-center space-x-2"
-                onClick={() => {
-                  // Handle view resources action
-                  console.log('View resources:', selectedSession.id);
-                }}
-              >
-                <ExternalLink className="w-4 h-4" />
-                <span>View Resources</span>
-              </Button>
-              
-              <Button 
-                variant="outline"
-                className="w-full border-orange-200 text-orange-700 hover:bg-orange-50 flex items-center space-x-2"
-                onClick={() => {
-                  // Handle comment action
-                  console.log('Add comment:', selectedSession.id);
-                }}
-              >
-                <MessageSquare className="w-4 h-4" />
-                <span>Add Comment</span>
-              </Button>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* Session Modal */}

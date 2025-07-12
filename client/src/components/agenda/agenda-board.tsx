@@ -7,7 +7,7 @@ import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -15,12 +15,6 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { 
   timeToMinutes, 
   minutesToTime, 
@@ -66,13 +60,6 @@ interface AgendaBoardProps {
     sessions: { [sessionId: string]: string };
   }) => void;
   showProposalButtons?: boolean;
-  // Single day view props
-  singleDayView?: string | null;
-  onDayHeaderClick?: (dayId: string) => void;
-  onDaySwitch?: (dayId: string) => void;
-  // Side panel props
-  selectedSession?: AgendaItem | null;
-  onSessionSelect?: (session: AgendaItem | null) => void;
 }
 
 interface AgendaResource {
@@ -222,12 +209,7 @@ export default function AgendaBoard({
   isDraftMode = false,
   proposals,
   onProposalChange,
-  showProposalButtons = false,
-  singleDayView,
-  onDayHeaderClick,
-  onDaySwitch,
-  selectedSession,
-  onSessionSelect
+  showProposalButtons = false
 }: AgendaBoardProps) {
   const { canEditContent, user } = useAuth();
   const { toast } = useToast();
@@ -236,7 +218,7 @@ export default function AgendaBoard({
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
-  const [summitView, setSummitView] = useState<'full' | 'core' | 'single'>('full');
+  const [summitView, setSummitView] = useState<'full' | 'core'>('full');
   const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
@@ -834,8 +816,8 @@ export default function AgendaBoard({
 
 
   // Sort days in chronological order for full view
-  const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
+    const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
     return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
   });
 
@@ -850,8 +832,6 @@ export default function AgendaBoard({
   // Premium view filtering
   const filteredDays = summitView === 'core' 
     ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
-    : summitView === 'single' && singleDayView
-    ? dayDurations.filter(day => day.dayId === singleDayView)
     : dayDurations;
 
   return (
@@ -894,16 +874,6 @@ export default function AgendaBoard({
                   }`}
                 >
                   Core Summit (3 Days)
-                </button>
-                <button
-                  onClick={() => setSummitView('single')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                    summitView === 'single' 
-                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                  }`}
-                >
-                  Single Day View
                 </button>
               </div>
             </div>
@@ -948,10 +918,8 @@ export default function AgendaBoard({
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
-          minHeight: summitView === 'single' ? `${17 * 60 + 64}px` : `${17 * 80 + 64}px`,
-          gridTemplateColumns: summitView === 'single' 
-            ? `64px 1fr` 
-            : `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+          minHeight: `${17 * 80 + 64}px`,
+          gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
           {/* Compact Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
@@ -978,14 +946,10 @@ export default function AgendaBoard({
                 period = "AM";
               }
               return (
-                <div key={hour} className={`border-b border-slate-100/60 p-2 flex flex-col items-center justify-start pt-2 relative ${
-                  summitView === 'single' ? 'h-15' : 'h-20'
-                }`}>
+                <div key={hour} className="h-20 border-b border-slate-100/60 p-2 flex flex-col items-center justify-start pt-3 relative">
                   {/* Stacked Time Format */}
                   <div className="flex flex-col items-center leading-none">
-                    <div className={`font-semibold text-slate-700 leading-none ${
-                      summitView === 'single' ? 'text-base' : 'text-lg'
-                    }`}>
+                    <div className="text-lg font-semibold text-slate-700 leading-none">
                       {hourNumber}
                     </div>
                     <div className="text-xs font-light text-slate-500 leading-none mt-0.5">
@@ -993,9 +957,7 @@ export default function AgendaBoard({
                     </div>
                   </div>
                   {/* Thin horizontal line extending to the right */}
-                  <div className={`absolute right-0 w-2 h-px bg-slate-200 ${
-                    summitView === 'single' ? 'top-4' : 'top-6'
-                  }`}></div>
+                  <div className="absolute top-6 right-0 w-2 h-px bg-slate-200"></div>
                 </div>
               );
             })}
@@ -1005,129 +967,16 @@ export default function AgendaBoard({
           {filteredDays.map((dayInfo) => (
             <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               {/* Premium Day Header */}
-              <div 
-                className={`h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between ${
-                  summitView !== 'single' && onDayHeaderClick ? 'cursor-pointer hover:bg-slate-50/80 transition-colors' : ''
-                }`}
-                onClick={() => {
-                  if (summitView !== 'single' && onDayHeaderClick) {
-                    onDayHeaderClick(dayInfo.dayId);
-                  }
-                }}
-              >
-                {summitView === 'single' ? (
-                  // Single Day View with hybrid navigation
-                  <div className="flex items-center space-x-4 w-full">
-                    {/* Previous Day Arrow */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`p-2 rounded-lg transition-all ${
-                        ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === 0
-                          ? 'opacity-40 cursor-not-allowed'
-                          : 'hover:bg-slate-100/80 text-slate-600 hover:text-slate-900'
-                      }`}
-                      disabled={['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === 0}
-                      onClick={() => {
-                        const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
-                        const currentIndex = dayOrder.indexOf(dayInfo.dayId);
-                        if (currentIndex > 0 && onDaySwitch) {
-                          onDaySwitch(dayOrder[currentIndex - 1]);
-                        }
-                      }}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-
-                    {/* Central day info with dropdown */}
-                    <div className="flex items-center space-x-3 flex-1">
-                      <div className="w-4 h-4 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                      <div className="flex-1">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button className="text-left hover:bg-slate-50/80 rounded-lg p-2 transition-colors cursor-pointer">
-                              <div className="text-2xl font-bold text-slate-900">
-                                {dayInfo.title}
-                              </div>
-                              <div className="text-base text-slate-500 mt-0.5">
-                                {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
-                              </div>
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent 
-                            align="start" 
-                            className="w-64 bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-xl rounded-xl"
-                          >
-                            {['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map((dId) => {
-                              const day = sortedDays.find(([id]) => id === dId);
-                              if (!day) return null;
-                              const [, dData] = day;
-                              return (
-                                <DropdownMenuItem
-                                  key={dId}
-                                  onClick={() => onDaySwitch && onDaySwitch(dId)}
-                                  className={`p-3 cursor-pointer rounded-lg transition-colors ${
-                                    dId === dayInfo.dayId
-                                      ? 'bg-slate-100 font-semibold text-slate-900'
-                                      : 'hover:bg-slate-50/80 text-slate-700'
-                                  }`}
-                                >
-                                  <div className="flex items-center space-x-3">
-                                    <div className={`w-3 h-3 rounded-full ${
-                                      dId === dayInfo.dayId
-                                        ? 'bg-gradient-to-br from-tangoo-primary to-tangoo-secondary'
-                                        : 'bg-slate-300'
-                                    }`}></div>
-                                    <div>
-                                      <div className="font-medium">{dData.title}</div>
-                                      <div className="text-xs text-slate-500">
-                                        {dData.items?.length || 0} sessions
-                                      </div>
-                                    </div>
-                                  </div>
-                                </DropdownMenuItem>
-                              );
-                            })}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-
-                    {/* Next Day Arrow */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`p-2 rounded-lg transition-all ${
-                        ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].length - 1
-                          ? 'opacity-40 cursor-not-allowed'
-                          : 'hover:bg-slate-100/80 text-slate-600 hover:text-slate-900'
-                      }`}
-                      disabled={['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].length - 1}
-                      onClick={() => {
-                        const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
-                        const currentIndex = dayOrder.indexOf(dayInfo.dayId);
-                        if (currentIndex < dayOrder.length - 1 && onDaySwitch) {
-                          onDaySwitch(dayOrder[currentIndex + 1]);
-                        }
-                      }}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  // Multi-day view (existing layout)
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                    <div>
-                      <div className="font-bold text-slate-900 text-sm">
-                        {dayInfo.title}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
-                      </div>
+              <div className="h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
                     </div>
                   </div>
-                )}
+                </div>
                 {showProposalButtons && proposals && onProposalChange && (
                   <Dialog>
                     <DialogTrigger asChild>
@@ -1157,17 +1006,15 @@ export default function AgendaBoard({
               
               {/* Refined Time Grid - Extended to 17 hours (7 AM to 11 PM) */}
               {Array.from({ length: 17 }, (_, i) => (
-                <div key={i} className={`border-b border-slate-100/40 ${
-                  summitView === 'single' ? 'h-15' : 'h-20'
-                }`}></div>
+                <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
               {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
               {(() => {
-                const pixelsPerHour = summitView === 'single' ? 60 : 80; // Compact 60px per hour in single view
-                const pixelsPerMinute = pixelsPerHour / 60; // px per minute
+                const pixelsPerHour = 80; // 80px per hour
+                const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
                 const viewStartMinutes = 7 * 60; // 7:00 AM in minutes
-                const minTileHeight = summitView === 'single' ? 30 : 40; // Smaller minimum height for single view
+                const minTileHeight = 40; // Minimum height for readability
 
                 // Step 1: Calculate precise timing for each session
                 const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
@@ -1272,10 +1119,7 @@ export default function AgendaBoard({
                     return (
                       <div
                         key={`${dayInfo.dayId}-${session.index}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${
-                          isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 
-                          selectedSession?.id === session.id ? 'ring-2 ring-tangoo-primary ring-opacity-50 z-[9999]' : 'z-10'
-                        }`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${64 + topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -1298,10 +1142,10 @@ export default function AgendaBoard({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Toggle session selection for side panel
-                          if (onSessionSelect) {
-                            onSessionSelect(selectedSession?.id === session.id ? null : session);
-                          }
+                          // Always allow clicking to show popover, even in edit mode
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
+                          setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly && !isDraftMode) {
