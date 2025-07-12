@@ -298,6 +298,9 @@ export default function AgendaBoard({
 
   // Close popover when clicking outside
   const handleOutsideClick = (e: MouseEvent) => {
+    // Don't close popover if we're in edit mode
+    if (editMode) return;
+    
     const target = e.target as Element;
     if (!target.closest('.tile-popover') && !target.closest('.agenda-tile')) {
       setFixedPopover(null);
@@ -364,6 +367,10 @@ export default function AgendaBoard({
         facilitator: editFormData.facilitator || '',
         location: editFormData.location || '',
         dayId: editFormData.dayId || '',
+        // Add URL fields
+        clickupUrl: editFormData.clickupUrl || '',
+        notesUrl: editFormData.notesUrl || '',
+        slidesUrl: editFormData.slidesUrl || '',
       };
 
       console.log('Saving agenda item:', dataToSave);
@@ -1043,9 +1050,12 @@ export default function AgendaBoard({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setFixedPopover({ itemId: item.id, dayId: dayInfo.dayId, rect });
-                          setHoveredItem({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                          // Only set fixed popover if we're not already in edit mode for this item
+                          if (!editMode || editMode.itemId !== item.id.toString()) {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setFixedPopover({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                            setHoveredItem({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                          }
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly && !isDraftMode) {
@@ -1119,9 +1129,10 @@ export default function AgendaBoard({
     
     return (
       <div 
-        className={`fixed bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto ${
+        className={`fixed bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
           isInEditMode ? 'w-[500px]' : 'w-96'
         }`}
+        data-popover="fixed"
         style={{
           left: leftPosition,
           top: `${topPosition}px`,
