@@ -93,7 +93,7 @@ function OverallSuggestionDialog() {
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { canEditContent, canMakeProposals } = useAuth();
+  const { canEditContent, user, isProposer } = useAuth();
 
   // Live agenda items
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
@@ -119,7 +119,7 @@ export default function Agenda() {
       {/* Action Controls */}
       <div className="flex justify-between items-center mb-8">
         <div className="flex space-x-2">
-          {canMakeProposals && <OverallSuggestionDialog />}
+          {isProposer && <OverallSuggestionDialog />}
         </div>
         <div className="flex space-x-2">
           {canEditContent && (

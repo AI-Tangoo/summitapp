@@ -982,8 +982,8 @@ export default function AgendaBoard({
               </div>
             </div>
             
-            {/* Overall Agenda Suggestion Button for Proposers */}
-            {user?.role === 'proposer' && (
+            {/* Overall Agenda Suggestion Button for Proposers ONLY */}
+            {user && user.role === 'proposer' && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
                 <OverallSuggestionDialog />
               </div>
@@ -1922,8 +1922,8 @@ export default function AgendaBoard({
             </div>
           )}
 
-          {/* Session Suggestion Form for Proposers */}
-          {!isInEditMode && user?.role === 'proposer' && (
+          {/* Session Suggestion Form for Proposers ONLY */}
+          {!isInEditMode && user && user.role === 'proposer' && (
             showSuggestionForm ? (
               <SessionSuggestionForm 
                 item={item} 
@@ -1935,7 +1935,7 @@ export default function AgendaBoard({
                   onClick={() => setShowSuggestionForm(true)}
                   variant="outline"
                   size="sm"
-                  className="w-full"
+                  className="w-full bg-blue-50 border-blue-200 hover:bg-blue-100"
                 >
                   <MessageSquare className="w-3 h-3 mr-1" />
                   Suggest Changes for This Session
