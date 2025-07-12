@@ -7,7 +7,7 @@ import type { AgendaItem } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -15,6 +15,12 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { 
   timeToMinutes, 
   minutesToTime, 
@@ -63,6 +69,7 @@ interface AgendaBoardProps {
   // Single day view props
   singleDayView?: string | null;
   onDayHeaderClick?: (dayId: string) => void;
+  onDaySwitch?: (dayId: string) => void;
 }
 
 interface AgendaResource {
@@ -214,7 +221,8 @@ export default function AgendaBoard({
   onProposalChange,
   showProposalButtons = false,
   singleDayView,
-  onDayHeaderClick
+  onDayHeaderClick,
+  onDaySwitch
 }: AgendaBoardProps) {
   const { canEditContent, user } = useAuth();
   const { toast } = useToast();
@@ -821,8 +829,8 @@ export default function AgendaBoard({
 
 
   // Sort days in chronological order for full view
+  const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
-    const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
     return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
   });
 
@@ -996,17 +1004,119 @@ export default function AgendaBoard({
                   }
                 }}
               >
-                <div className="flex items-center space-x-3">
-                  <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                  <div>
-                    <div className={`font-bold text-slate-900 ${summitView === 'single' ? 'text-2xl' : 'text-sm'}`}>
-                      {dayInfo.title}
+                {summitView === 'single' ? (
+                  // Single Day View with hybrid navigation
+                  <div className="flex items-center space-x-4 w-full">
+                    {/* Previous Day Arrow */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={`p-2 rounded-lg transition-all ${
+                        ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === 0
+                          ? 'opacity-40 cursor-not-allowed'
+                          : 'hover:bg-slate-100/80 text-slate-600 hover:text-slate-900'
+                      }`}
+                      disabled={['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === 0}
+                      onClick={() => {
+                        const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+                        const currentIndex = dayOrder.indexOf(dayInfo.dayId);
+                        if (currentIndex > 0 && onDaySwitch) {
+                          onDaySwitch(dayOrder[currentIndex - 1]);
+                        }
+                      }}
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </Button>
+
+                    {/* Central day info with dropdown */}
+                    <div className="flex items-center space-x-3 flex-1">
+                      <div className="w-4 h-4 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                      <div className="flex-1">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button className="text-left hover:bg-slate-50/80 rounded-lg p-2 transition-colors cursor-pointer">
+                              <div className="text-2xl font-bold text-slate-900">
+                                {dayInfo.title}
+                              </div>
+                              <div className="text-base text-slate-500 mt-0.5">
+                                {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                              </div>
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent 
+                            align="start" 
+                            className="w-64 bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-xl rounded-xl"
+                          >
+                            {['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map((dId) => {
+                              const day = sortedDays.find(([id]) => id === dId);
+                              if (!day) return null;
+                              const [, dData] = day;
+                              return (
+                                <DropdownMenuItem
+                                  key={dId}
+                                  onClick={() => onDaySwitch && onDaySwitch(dId)}
+                                  className={`p-3 cursor-pointer rounded-lg transition-colors ${
+                                    dId === dayInfo.dayId
+                                      ? 'bg-slate-100 font-semibold text-slate-900'
+                                      : 'hover:bg-slate-50/80 text-slate-700'
+                                  }`}
+                                >
+                                  <div className="flex items-center space-x-3">
+                                    <div className={`w-3 h-3 rounded-full ${
+                                      dId === dayInfo.dayId
+                                        ? 'bg-gradient-to-br from-tangoo-primary to-tangoo-secondary'
+                                        : 'bg-slate-300'
+                                    }`}></div>
+                                    <div>
+                                      <div className="font-medium">{dData.title}</div>
+                                      <div className="text-xs text-slate-500">
+                                        {dData.items?.length || 0} sessions
+                                      </div>
+                                    </div>
+                                  </div>
+                                </DropdownMenuItem>
+                              );
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </div>
-                    <div className={`text-slate-500 mt-0.5 ${summitView === 'single' ? 'text-base' : 'text-xs'}`}>
-                      {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+
+                    {/* Next Day Arrow */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={`p-2 rounded-lg transition-all ${
+                        ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].length - 1
+                          ? 'opacity-40 cursor-not-allowed'
+                          : 'hover:bg-slate-100/80 text-slate-600 hover:text-slate-900'
+                      }`}
+                      disabled={['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].indexOf(dayInfo.dayId) === ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].length - 1}
+                      onClick={() => {
+                        const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+                        const currentIndex = dayOrder.indexOf(dayInfo.dayId);
+                        if (currentIndex < dayOrder.length - 1 && onDaySwitch) {
+                          onDaySwitch(dayOrder[currentIndex + 1]);
+                        }
+                      }}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  // Multi-day view (existing layout)
+                  <div className="flex items-center space-x-3">
+                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">
+                        {dayInfo.title}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
                 {showProposalButtons && proposals && onProposalChange && (
                   <Dialog>
                     <DialogTrigger asChild>

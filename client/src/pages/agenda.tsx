@@ -157,6 +157,10 @@ export default function Agenda() {
     setSingleDayView(dayId);
   };
 
+  const handleDaySwitch = (dayId: string) => {
+    setSingleDayView(dayId);
+  };
+
   // Determine what to show
   const currentItems = (isProposer && proposerMode === 'draft') ? draftItems : agendaItems;
   const currentLoading = (isProposer && proposerMode === 'draft') ? draftLoading : agendaLoading;
@@ -357,6 +361,7 @@ export default function Agenda() {
           showProposalButtons={true}
           singleDayView={singleDayView}
           onDayHeaderClick={handleDayHeaderClick}
+          onDaySwitch={handleDaySwitch}
         />
       ) : (
         <AgendaBoard 
@@ -367,6 +372,7 @@ export default function Agenda() {
           showProposalButtons={isProposer && isDraftMode}
           singleDayView={singleDayView}
           onDayHeaderClick={handleDayHeaderClick}
+          onDaySwitch={handleDaySwitch}
         />
       )}
 

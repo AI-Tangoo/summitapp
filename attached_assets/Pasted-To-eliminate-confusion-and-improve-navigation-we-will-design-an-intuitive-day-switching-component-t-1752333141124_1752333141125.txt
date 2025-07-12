@@ -1,0 +1,43 @@
+To eliminate confusion and improve navigation, we will design an intuitive day-switching component that allows the user to change the displayed day without leaving the Single Day View.
+
+Overarching Design Principle: Maintain Consistency
+As always, this new component must adhere strictly to the established UI. Reuse existing styles for icons, buttons, fonts, and popover menus to ensure a cohesive experience.
+
+1. Component Location:
+The new day-switching functionality will be seamlessly integrated into the Enhanced Day Header of the Single Day View. It will be part of the same line that displays the current date.
+
+2. A Hybrid Navigation Design (for Usability & Elegance):
+We will implement a hybrid approach that offers both quick step-by-step navigation and a "jump-to" list.
+
+a) Previous/Next Day Arrows:
+
+Place subtle chevron icons (< and >) on either side of the prominently displayed date text.
+
+These arrows should use the application's standard icon style and color. They should have a clear hover state (e.g., a subtle background highlight).
+
+Logic: The < (previous) arrow should be disabled if the user is on the very first day of the event. The > (next) arrow should be disabled on the last day.
+
+b) Clickable Date for Full List:
+
+The date text itself (e.g., "Tuesday, September 10") will function as a button.
+
+When the user clicks on this text, it will open a 'Jump to Day' dropdown menu.
+
+c) The 'Jump to Day' Dropdown Menu:
+
+This dropdown must use the same visual styling (background color, shadow, rounded corners) as the event detail popovers we've already designed.
+
+It will contain a simple vertical list of all available days for the summit.
+
+Each item in the list must be clear and easy to read (e.g., "Day 1: Sep 9", "Day 2: Sep 10").
+
+The currently active day must be visually highlighted within this list (e.g., with bold text or a different background color).
+
+3. Interaction Flow:
+Clicking < or >: The view instantly transitions to the previous or next day's schedule.
+
+Clicking the Date Text: The 'Jump to Day' dropdown appears.
+
+Selecting from Dropdown: Clicking a day in the list closes the dropdown and instantly loads that day's schedule.
+
+This hybrid approach provides a best-in-class user experience: it allows for fast, sequential Browse with the arrows, while also offering a powerful shortcut to jump to any day in the event, all within a clean, intuitive, and consistent interface.
