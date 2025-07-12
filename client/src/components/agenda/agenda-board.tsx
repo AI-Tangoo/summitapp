@@ -984,7 +984,9 @@ export default function AgendaBoard({
             
             {/* Overall Agenda Suggestion Button for Proposers */}
             {user?.role === 'proposer' && (
-              <OverallSuggestionDialog />
+              <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
+                <OverallSuggestionDialog />
+              </div>
             )}
           </div>
 
