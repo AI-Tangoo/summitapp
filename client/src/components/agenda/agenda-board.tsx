@@ -945,9 +945,9 @@ export default function AgendaBoard({
                 period = "AM";
               }
               return (
-                <div key={hour} className="h-20 border-b border-slate-100/60 px-2 flex flex-col items-center justify-center relative">
-                  {/* Stacked Time Format - Centered on hour line */}
-                  <div className="flex flex-col items-center leading-none">
+                <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
+                  {/* Stacked Time Format - Positioned so hour line passes through middle */}
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center leading-none">
                     <div className="text-lg font-semibold text-slate-700 leading-none">
                       {hourNumber}
                     </div>
@@ -955,8 +955,8 @@ export default function AgendaBoard({
                       {period}
                     </div>
                   </div>
-                  {/* Horizontal line passing through the center of the text */}
-                  <div className="absolute top-1/2 right-0 w-2 h-px bg-slate-200 transform -translate-y-1/2"></div>
+                  {/* Horizontal line at the hour boundary */}
+                  <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
                 </div>
               );
             })}
