@@ -985,6 +985,10 @@ export default function AgendaBoard({
                   const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
                   const height = Math.max(item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48, (item.duration / 60) * 80);
                   
+                  // Add spacing between consecutive items to prevent overlap
+                  const itemSpacing = 8; // 8px gap between items
+                  const adjustedTopPosition = topPosition + (index * itemSpacing);
+                  
                   const startTimeStr = minutesToTime(sessionStartTime);
                   const isInEditMode = editMode?.itemId === item.id && editMode?.dayId === dayInfo.dayId;
                   
@@ -993,7 +997,7 @@ export default function AgendaBoard({
                       key={`${dayInfo.dayId}-${index}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
-                          top: `${64 + topPosition + 4}px`, // 64px offset for header + 4px spacing
+                          top: `${64 + adjustedTopPosition + 4}px`, // 64px offset for header + spacing
                           left: `4px`, // Fixed left margin
                           width: `calc(100% - 8px)`, // Full width with small margins
                           height: `${Math.max(height - 4, item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48)}px`, // Special handling for 15-minute items
