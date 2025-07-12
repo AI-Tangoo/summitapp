@@ -223,6 +223,10 @@ export function canMakeProposals(role: string): boolean {
   return ['super_admin', 'admin', 'approver', 'contributor'].includes(role);
 }
 
+export function canMakeSuggestions(role: string): boolean {
+  return role === 'contributor';
+}
+
 export function canViewContent(role: string): boolean {
   return ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes(role);
 }

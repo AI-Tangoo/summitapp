@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, requireRole, canManageUsers, canApproveProposals, canMakeProposals } from "./replitAuth";
+import { setupAuth, isAuthenticated, requireRole, canManageUsers, canApproveProposals, canMakeProposals, canMakeSuggestions } from "./replitAuth";
 import { 
   insertAgendaItemSchema, 
   insertSpeakerSchema, 
@@ -495,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/proposals', isAuthenticated, requireRole(['contributor', 'commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post('/api/proposals', isAuthenticated, requireRole(['contributor', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const { type, notes, ...proposalData } = req.body;
       
@@ -622,7 +622,7 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     }
   });
 
-  app.post('/api/agenda/:agendaItemId/comments', isAuthenticated, requireRole(['commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post('/api/agenda/:agendaItemId/comments', isAuthenticated, requireRole(['contributor', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const { agendaItemId } = req.params;
       const validatedData = insertCommentSchema.parse({
@@ -638,14 +638,14 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     }
   });
 
-  // Suggestions API routes
-  app.post("/api/suggestions", isAuthenticated, async (req: any, res) => {
+  // Suggestions API routes (Contributors only)
+  app.post("/api/suggestions", isAuthenticated, requireRole(['contributor']), async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       const userRole = user?.role || 'viewer';
       
-      if (!canMakeProposals(userRole)) {
+      if (!canMakeSuggestions(userRole)) {
         return res.status(403).json({ message: "Access denied: Only contributors can submit suggestions" });
       }
       

@@ -59,10 +59,10 @@ function OverallSuggestionDialog() {
   const [suggestion, setSuggestion] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
-  const { user, canMakeProposals } = useAuth();
+  const { user, canMakeSuggestions } = useAuth();
 
-  // Don't render if user can't make proposals
-  if (!canMakeProposals) {
+  // Don't render if user can't make suggestions
+  if (!canMakeSuggestions) {
     return null;
   }
 
@@ -137,10 +137,10 @@ function OverallSuggestionDialog() {
 function SessionSuggestionForm({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
   const [suggestion, setSuggestion] = useState('');
   const { toast } = useToast();
-  const { user, canMakeProposals } = useAuth();
+  const { user, canMakeSuggestions } = useAuth();
 
-  // Don't render if user can't make proposals
-  if (!canMakeProposals) {
+  // Don't render if user can't make suggestions
+  if (!canMakeSuggestions) {
     return null;
   }
 
@@ -337,7 +337,7 @@ export default function AgendaBoard({
   agendaItems = [], 
   isReadOnly = false
 }: AgendaBoardProps) {
-  const { canEditContent, canMakeProposals, user } = useAuth();
+  const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
 
 
@@ -995,7 +995,7 @@ export default function AgendaBoard({
             </div>
             
             {/* Overall Agenda Suggestion Button for Contributors */}
-            {canMakeProposals && (
+            {canMakeSuggestions && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
                 <OverallSuggestionDialog />
               </div>
@@ -1936,7 +1936,7 @@ export default function AgendaBoard({
           )}
 
           {/* Session Suggestion Form */}
-          {!isInEditMode && canMakeProposals && (
+          {!isInEditMode && canMakeSuggestions && (
             showSuggestionForm ? (
               <SessionSuggestionForm 
                 item={item} 
