@@ -70,6 +70,9 @@ interface AgendaBoardProps {
   singleDayView?: string | null;
   onDayHeaderClick?: (dayId: string) => void;
   onDaySwitch?: (dayId: string) => void;
+  // Side panel props
+  selectedSession?: AgendaItem | null;
+  onSessionSelect?: (session: AgendaItem | null) => void;
 }
 
 interface AgendaResource {
@@ -222,7 +225,9 @@ export default function AgendaBoard({
   showProposalButtons = false,
   singleDayView,
   onDayHeaderClick,
-  onDaySwitch
+  onDaySwitch,
+  selectedSession,
+  onSessionSelect
 }: AgendaBoardProps) {
   const { canEditContent, user } = useAuth();
   const { toast } = useToast();
@@ -943,7 +948,7 @@ export default function AgendaBoard({
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
-          minHeight: `${17 * 80 + 64}px`,
+          minHeight: summitView === 'single' ? `${17 * 60 + 64}px` : `${17 * 80 + 64}px`,
           gridTemplateColumns: summitView === 'single' 
             ? `64px 1fr` 
             : `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
@@ -973,10 +978,14 @@ export default function AgendaBoard({
                 period = "AM";
               }
               return (
-                <div key={hour} className="h-20 border-b border-slate-100/60 p-2 flex flex-col items-center justify-start pt-3 relative">
+                <div key={hour} className={`border-b border-slate-100/60 p-2 flex flex-col items-center justify-start pt-2 relative ${
+                  summitView === 'single' ? 'h-15' : 'h-20'
+                }`}>
                   {/* Stacked Time Format */}
                   <div className="flex flex-col items-center leading-none">
-                    <div className="text-lg font-semibold text-slate-700 leading-none">
+                    <div className={`font-semibold text-slate-700 leading-none ${
+                      summitView === 'single' ? 'text-base' : 'text-lg'
+                    }`}>
                       {hourNumber}
                     </div>
                     <div className="text-xs font-light text-slate-500 leading-none mt-0.5">
@@ -984,7 +993,9 @@ export default function AgendaBoard({
                     </div>
                   </div>
                   {/* Thin horizontal line extending to the right */}
-                  <div className="absolute top-6 right-0 w-2 h-px bg-slate-200"></div>
+                  <div className={`absolute right-0 w-2 h-px bg-slate-200 ${
+                    summitView === 'single' ? 'top-4' : 'top-6'
+                  }`}></div>
                 </div>
               );
             })}
@@ -1146,15 +1157,17 @@ export default function AgendaBoard({
               
               {/* Refined Time Grid - Extended to 17 hours (7 AM to 11 PM) */}
               {Array.from({ length: 17 }, (_, i) => (
-                <div key={i} className="h-20 border-b border-slate-100/40"></div>
+                <div key={i} className={`border-b border-slate-100/40 ${
+                  summitView === 'single' ? 'h-15' : 'h-20'
+                }`}></div>
               ))}
               
               {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
               {(() => {
-                const pixelsPerHour = 80; // 80px per hour
-                const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
+                const pixelsPerHour = summitView === 'single' ? 60 : 80; // Compact 60px per hour in single view
+                const pixelsPerMinute = pixelsPerHour / 60; // px per minute
                 const viewStartMinutes = 7 * 60; // 7:00 AM in minutes
-                const minTileHeight = 40; // Minimum height for readability
+                const minTileHeight = summitView === 'single' ? 30 : 40; // Smaller minimum height for single view
 
                 // Step 1: Calculate precise timing for each session
                 const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
@@ -1259,7 +1272,10 @@ export default function AgendaBoard({
                     return (
                       <div
                         key={`${dayInfo.dayId}-${session.index}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${
+                          isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 
+                          selectedSession?.id === session.id ? 'ring-2 ring-tangoo-primary ring-opacity-50 z-[9999]' : 'z-10'
+                        }`}
                         style={{
                           top: `${64 + topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -1282,10 +1298,10 @@ export default function AgendaBoard({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Always allow clicking to show popover, even in edit mode
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                          setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
+                          // Toggle session selection for side panel
+                          if (onSessionSelect) {
+                            onSessionSelect(selectedSession?.id === session.id ? null : session);
+                          }
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly && !isDraftMode) {
