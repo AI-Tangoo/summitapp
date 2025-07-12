@@ -58,10 +58,13 @@ async function upsertUser(
   claims: any,
   inviteToken?: string,
 ) {
-  let role = "viewer"; // default role
-  let invitedBy = undefined;
+  // Check if user already exists
+  const existingUser = await storage.getUser(claims["sub"]);
+  
+  let role = existingUser?.role || "viewer"; // preserve existing role or default to viewer
+  let invitedBy = existingUser?.invitedBy;
 
-  // Check if there's an invite token to determine role
+  // Only change role if there's an invite token (new user or role change)
   if (inviteToken) {
     const invite = await storage.validateInviteLink(inviteToken);
     if (invite) {
