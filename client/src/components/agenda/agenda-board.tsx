@@ -1604,41 +1604,7 @@ export default function AgendaBoard({
                   </select>
                 </div>
               </>
-            ) : (
-              <>
-                {item.objective && (
-                  <div className="bg-gradient-to-r from-slate-50 to-blue-50/50 p-4 rounded-xl border border-slate-100">
-                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Learning Objectives</div>
-                    <div 
-                      className="text-sm text-slate-700 leading-relaxed"
-                      dangerouslySetInnerHTML={{
-                        __html: item.objective
-                          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                          .replace(/• /g, '• ')
-                          .replace(/\n/g, '<br>')
-                      }}
-                    />
-                  </div>
-                )}
-                
-                {item.description && (
-                  <div className="bg-gradient-to-r from-slate-50 to-purple-50/50 p-4 rounded-xl border border-slate-100">
-                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Description</div>
-                    <div 
-                      className="text-sm text-slate-700 leading-relaxed"
-                      dangerouslySetInnerHTML={{
-                        __html: item.description
-                          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                          .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                          .replace(/• /g, '• ')
-                          .replace(/\n/g, '<br>')
-                      }}
-                    />
-                  </div>
-                )}
-              </>
-            )}
+            ) : null}
           </div>
           
           {/* Resources Section - Show differently in edit vs view mode */}
