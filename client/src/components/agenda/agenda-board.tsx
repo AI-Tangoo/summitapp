@@ -44,7 +44,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 
 interface AgendaBoardProps {
-  viewMode: 'single' | 'full';
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
   isDraftMode?: boolean;
@@ -558,7 +557,6 @@ function SortableItem({
 }
 
 export default function AgendaBoard({ 
-  viewMode, 
   agendaItems = [], 
   isReadOnly = false, 
   isDraftMode = false,
@@ -567,7 +565,7 @@ export default function AgendaBoard({
   showProposalButtons = false
 }: AgendaBoardProps) {
   const { canEditContent } = useAuth();
-  const [activeDay, setActiveDay] = useState('day-1');
+
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
@@ -1045,114 +1043,7 @@ export default function AgendaBoard({
     );
   };
 
-  if (viewMode === 'single') {
-    // Sort days in chronological order
-    const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
-      const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
-      return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
-    });
 
-    return (
-      <div className="space-y-6">
-        {/* Enhanced Day Navigation for Single Day View */}
-        <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
-              <h3 className="text-lg font-bold text-slate-900">Detailed Day Planning</h3>
-            </div>
-
-          </div>
-          
-          <div className="flex space-x-3 overflow-x-auto pb-2">
-            {sortedDays.map(([dayId, dayData]) => (
-              <button
-                key={dayId}
-                onClick={() => setActiveDay(dayId)}
-                className={`flex-shrink-0 px-6 py-3 rounded-lg font-medium transition-all duration-200 border-2 ${
-                  activeDay === dayId
-                    ? 'bg-tangoo-primary text-white border-tangoo-primary shadow-lg'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
-                }`}
-              >
-                <div className="text-left">
-                  <div className="font-semibold">{dayData.title}</div>
-                  <div className="text-xs opacity-75">{dayData.startTime}</div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Expanded Single Day Content */}
-        {agendaByDay[activeDay] && (
-          <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-8">
-            <div className="flex items-center justify-between mb-8">
-              <div className="space-y-2">
-                <h2 className="text-3xl font-bold text-slate-900">{agendaByDay[activeDay].title}</h2>
-                <div className="flex items-center space-x-4 text-slate-600">
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Starting at {agendaByDay[activeDay].startTime}</span>
-                  </span>
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    <span>{agendaByDay[activeDay].items?.length || 0} sessions</span>
-                  </span>
-                </div>
-              </div>
-              
-              {/* Day Level Proposal Button */}
-              {showProposalButtons && proposals && onProposalChange && (
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="border-green-300 text-green-700 hover:bg-green-100 px-6 py-3"
-                    >
-                      <MessageSquare className="h-5 w-5 mr-2" />
-                      Propose Day Changes
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Propose Changes for {agendaByDay[activeDay].title}</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <p className="text-sm text-gray-600">
-                        Share your feedback about this entire day's schedule.
-                      </p>
-                      <Textarea
-                        value={proposals.days[activeDay] || ''}
-                        onChange={(e) => onProposalChange({
-                          ...proposals,
-                          days: { ...proposals.days, [activeDay]: e.target.value }
-                        })}
-                        placeholder="e.g., 'This day feels too packed' or 'Suggest adding more break time' or 'Move the workshop to the afternoon'"
-                        rows={4}
-                      />
-                      <div className="flex justify-end">
-                        <Button>Propose Suggestion</Button>
-                      </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              )}
-            </div>
-            
-            <div className="space-y-4">
-              {renderDay(activeDay, agendaByDay[activeDay])}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   // Sort days in chronological order for full view
   const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {

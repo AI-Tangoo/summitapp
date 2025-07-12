@@ -20,7 +20,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 
 export default function Agenda() {
-  const [viewMode, setViewMode] = useState<'single' | 'full'>('single');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [proposerMode, setProposerMode] = useState<'live' | 'draft'>('live');
   const { isProposer, canEditContent } = useAuth();
@@ -306,72 +305,10 @@ export default function Agenda() {
         </p>
       </section>
 
-      {/* Strategic View Controls */}
-      <div className="flex justify-between items-center mb-8">
-        <div className="flex items-center space-x-6 bg-white p-4 rounded-xl shadow-lg border border-slate-200">
-          <div className="flex items-center space-x-3">
-            <div className="w-2 h-2 bg-tangoo-primary rounded-full"></div>
-            <span className="text-sm font-semibold text-slate-700 uppercase tracking-wide">Strategic Dashboard</span>
-          </div>
-          
-          <div className="flex space-x-2 bg-slate-100 p-2 rounded-lg">
-            <button
-              onClick={() => setViewMode('full')}
-              className={`px-6 py-3 text-sm font-medium rounded-lg transition-all duration-200 flex items-center space-x-2 ${
-                viewMode === 'full'
-                  ? 'bg-white text-tangoo-primary shadow-md border border-tangoo-primary/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-              </svg>
-              <div className="text-left">
-                <div className="font-semibold">Full Summit View</div>
-                <div className="text-xs opacity-75">Strategic Overview</div>
-              </div>
-            </button>
-            
-            <button
-              onClick={() => setViewMode('single')}
-              className={`px-6 py-3 text-sm font-medium rounded-lg transition-all duration-200 flex items-center space-x-2 ${
-                viewMode === 'single'
-                  ? 'bg-white text-tangoo-primary shadow-md border border-tangoo-primary/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <div className="text-left">
-                <div className="font-semibold">Single Day View</div>
-                <div className="text-xs opacity-75">Detailed Planning</div>
-              </div>
-            </button>
-          </div>
-        </div>
+      {/* Action Controls */}
+      <div className="flex justify-end items-center mb-8">
         <div className="flex space-x-4">
-          {isDraftMode && (
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-600">View:</span>
-              <Button
-                variant={viewMode === 'single' ? 'default' : 'outline'}
-                onClick={() => setViewMode('single')}
-                size="sm"
-                className="h-8"
-              >
-                Single Day
-              </Button>
-              <Button
-                variant={viewMode === 'full' ? 'default' : 'outline'}
-                onClick={() => setViewMode('full')}
-                size="sm"
-                className="h-8"
-              >
-                Full Agenda
-              </Button>
-            </div>
-          )}
+
           {!isDraftMode && (
             <div className="flex space-x-2">
               {canEditContent && (
@@ -407,7 +344,6 @@ export default function Agenda() {
         </div>
       ) : isDraftMode ? (
         <AgendaBoard 
-          viewMode={viewMode} 
           agendaItems={draftItems as any} 
           isReadOnly={true}
           isDraftMode={true}
@@ -417,7 +353,6 @@ export default function Agenda() {
         />
       ) : (
         <AgendaBoard 
-          viewMode={viewMode} 
           agendaItems={currentItems} 
           isReadOnly={proposerMode === 'live'}
           proposals={proposals}
