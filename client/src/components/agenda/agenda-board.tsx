@@ -1180,14 +1180,7 @@ export default function AgendaBoard({
                 </h3>
               )}
               <div className="flex items-center space-x-2">
-                {/* Debug info - remove this later */}
-                {!isInEditMode && (
-                  <div className="text-xs text-gray-500 mr-2">
-                    Auth: {canEditContent ? 'Yes' : 'No'} | User: {user?.role || 'None'}
-                  </div>
-                )}
-                
-                {!isInEditMode && (
+                {!isInEditMode && canEditContent && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
