@@ -651,7 +651,10 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
 
   app.get("/api/suggestions", isAuthenticated, async (req: any, res) => {
     try {
-      const userRole = req.user?.claims?.role || 'viewer';
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRole = user?.role || 'viewer';
+      
       if (!canApproveProposals(userRole)) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -661,6 +664,33 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     } catch (error) {
       console.error("Error fetching suggestions:", error);
       res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  app.put("/api/suggestions/:id/status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRole = user?.role || 'viewer';
+      
+      if (!canApproveProposals(userRole)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const { id } = req.params;
+      const { status, reviewComment } = req.body;
+      const reviewedBy = req.user.claims.sub;
+      
+      const suggestion = await storage.updateSuggestionStatus(
+        parseInt(id), 
+        status, 
+        reviewedBy, 
+        reviewComment
+      );
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Error updating suggestion status:", error);
+      res.status(500).json({ message: "Failed to update suggestion status" });
     }
   });
 
