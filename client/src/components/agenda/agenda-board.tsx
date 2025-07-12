@@ -1119,11 +1119,15 @@ export default function AgendaBoard({
     
     return (
       <div 
-        className="fixed w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto"
+        className={`fixed bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto ${
+          isInEditMode ? 'w-[480px]' : 'w-96'
+        }`}
         style={{
           left: leftPosition,
           top: `${topPosition}px`,
-          maxHeight: `${Math.max(200, screenHeight - topPosition - 32)}px`
+          maxHeight: isInEditMode 
+            ? `${Math.max(600, screenHeight - topPosition - 32)}px` 
+            : `${Math.max(200, screenHeight - topPosition - 32)}px`
         }}
         onMouseEnter={() => {
           if (!isFixed) {
@@ -1145,7 +1149,7 @@ export default function AgendaBoard({
             top: `${Math.max(8, Math.min(popoverData.rect.top - topPosition + 12, 32))}px`
           }}
         />
-        <div className="p-6 space-y-5 overflow-y-auto max-h-full">
+        <div className={`space-y-5 overflow-y-auto popover-scroll ${isInEditMode ? 'p-4' : 'p-6'}`} style={{ maxHeight: 'calc(100% - 20px)' }}>
           {/* Elegant Header with Action Buttons */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
