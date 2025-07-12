@@ -19,6 +19,8 @@ export const agendaItems = pgTable("agenda_items", {
   clickupUrl: text("clickup_url"),
   notesUrl: text("notes_url"),
   slidesUrl: text("slides_url"),
+  // Tile color theme
+  color: text("color").default("blue"), // blue, emerald, amber, purple, indigo
   createdAt: timestamp("created_at").defaultNow(),
 });
 

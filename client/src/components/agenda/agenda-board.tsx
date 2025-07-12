@@ -133,23 +133,22 @@ function SortableItem({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const getItemClass = (title: string) => {
-    const lowerTitle = title.toLowerCase();
-    if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
-      return 'logistics-tile';
-    } else if (lowerTitle.includes('coffee break')) {
-      return 'break-tile';
-    } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner')) {
-      return 'meal-tile';
-    }
-    return '';
+  const getItemColorClass = (color: string = 'blue') => {
+    const colorClasses = {
+      blue: 'bg-blue-500',
+      emerald: 'bg-emerald-500', 
+      amber: 'bg-amber-500',
+      purple: 'bg-purple-500',
+      indigo: 'bg-indigo-500'
+    };
+    return colorClasses[color as keyof typeof colorClasses] || 'bg-blue-500';
   };
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`agenda-item-tile group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer ${getItemClass(item.title)}`}
+      className={`agenda-item-tile group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer`}
       onClick={() => onToggleExpanded(item.id.toString())}
     >
       {!isReadOnly && (
@@ -371,6 +370,8 @@ export default function AgendaBoard({
         clickupUrl: editFormData.clickupUrl || '',
         notesUrl: editFormData.notesUrl || '',
         slidesUrl: editFormData.slidesUrl || '',
+        // Add color field
+        color: editFormData.color || 'blue',
       };
 
       console.log('Saving agenda item:', dataToSave);
@@ -650,23 +651,26 @@ export default function AgendaBoard({
     }
   };
 
-  const getItemClass = (title: string) => {
-    const lowerTitle = title.toLowerCase();
-    // Bold, saturated colors with proper contrast for executive readability
-    if (lowerTitle.includes('arrival') || lowerTitle.includes('departure') || lowerTitle.includes('free time')) {
-      return 'bg-gradient-to-br from-slate-200 to-slate-300'; // Light background for dark text
-    } else if (lowerTitle.includes('coffee break') || lowerTitle.includes('break')) {
-      return 'bg-gradient-to-br from-amber-200 to-amber-300'; // Light background for dark text
-    } else if (lowerTitle.includes('lunch') || lowerTitle.includes('dinner') || lowerTitle.includes('meal')) {
-      return 'bg-gradient-to-br from-emerald-200 to-emerald-300'; // Light background for dark text
-    } else if (lowerTitle.includes('workshop') || lowerTitle.includes('session')) {
-      return 'bg-gradient-to-br from-blue-600 to-blue-700'; // Saturated background for white text
-    } else if (lowerTitle.includes('keynote') || lowerTitle.includes('presentation')) {
-      return 'bg-gradient-to-br from-purple-600 to-purple-700'; // Saturated background for white text
-    } else if (lowerTitle.includes('networking') || lowerTitle.includes('social')) {
-      return 'bg-gradient-to-br from-rose-500 to-rose-600'; // Saturated background for white text
-    }
-    return 'bg-gradient-to-br from-indigo-600 to-indigo-700'; // Default saturated background for white text
+  const getItemColorClass = (color: string = 'blue') => {
+    const colorMap = {
+      blue: 'bg-blue',
+      emerald: 'bg-emerald', 
+      amber: 'bg-amber',
+      purple: 'bg-purple',
+      indigo: 'bg-indigo'
+    };
+    return colorMap[color as keyof typeof colorMap] || 'bg-blue';
+  };
+
+  const getItemGradients = (color: string = 'blue') => {
+    const gradientMap = {
+      blue: { from: '#3B82F6', to: '#1E40AF' },
+      emerald: { from: '#10B981', to: '#047857' },
+      amber: { from: '#F59E0B', to: '#D97706' },
+      purple: { from: '#8B5CF6', to: '#7C3AED' },
+      indigo: { from: '#6366F1', to: '#4F46E5' }
+    };
+    return gradientMap[color as keyof typeof gradientMap] || gradientMap.blue;
   };
 
   const timeToMinutes = (time: string) => {
@@ -1024,22 +1028,17 @@ export default function AgendaBoard({
                     return (
                       <div
                         key={`${dayInfo.dayId}-${item.originalIndex}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 ${getItemClass(item.title)} border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${64 + topPosition + 4}px`, // 64px offset for header + 4px spacing
                           left: `${10 + leftPercentage * 0.01 * (100 - 20)}%`, // Dynamic left positioning with better margins
                           width: `${widthPercentage * 0.92}%`, // Dynamic width with adequate gap
                           height: `${Math.max(height - 4, 36)}px`, // Minimum height with spacing
                           zIndex: isInEditMode ? 9999 : 10,
-                      background: `linear-gradient(135deg, ${getItemClass(item.title).includes('bg-blue') ? '#3B82F6' : 
-                        getItemClass(item.title).includes('bg-emerald') ? '#10B981' :
-                        getItemClass(item.title).includes('bg-amber') ? '#F59E0B' :
-                        getItemClass(item.title).includes('bg-purple') ? '#8B5CF6' :
-                        '#6366F1'} 0%, ${getItemClass(item.title).includes('bg-blue') ? '#1E40AF' : 
-                        getItemClass(item.title).includes('bg-emerald') ? '#047857' :
-                        getItemClass(item.title).includes('bg-amber') ? '#D97706' :
-                        getItemClass(item.title).includes('bg-purple') ? '#7C3AED' :
-                        '#4F46E5'} 100%)`
+                          background: (() => {
+                            const gradients = getItemGradients(item.color || 'blue');
+                            return `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
+                          })()
                         }}
                         onMouseEnter={(e) => {
                           const rect = e.currentTarget.getBoundingClientRect();
@@ -1221,7 +1220,8 @@ export default function AgendaBoard({
                         description: item.description || '',
                         clickupUrl: item.clickupUrl || '',
                         notesUrl: item.notesUrl || '',
-                        slidesUrl: item.slidesUrl || ''
+                        slidesUrl: item.slidesUrl || '',
+                        color: item.color || 'blue'
                       });
                       
                       console.log('Edit mode set, form data:', item);
@@ -1602,6 +1602,37 @@ export default function AgendaBoard({
                     <option value="day-4">Day 4: Sep 12</option>
                     <option value="day-5">Day 5: Sep 13</option>
                   </select>
+                </div>
+                
+                {/* Color Selection */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tile Color</label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[
+                      { value: 'blue', label: 'Blue', bg: 'bg-blue-500', border: 'border-blue-500' },
+                      { value: 'emerald', label: 'Green', bg: 'bg-emerald-500', border: 'border-emerald-500' },
+                      { value: 'amber', label: 'Orange', bg: 'bg-amber-500', border: 'border-amber-500' },
+                      { value: 'purple', label: 'Purple', bg: 'bg-purple-500', border: 'border-purple-500' },
+                      { value: 'indigo', label: 'Indigo', bg: 'bg-indigo-500', border: 'border-indigo-500' }
+                    ].map((color) => (
+                      <button
+                        key={color.value}
+                        type="button"
+                        onClick={() => handleEditFormChange('color', color.value)}
+                        className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${color.bg} ${
+                          (editFormData.color || 'blue') === color.value 
+                            ? `${color.border} ring-2 ring-offset-2 ring-slate-400` 
+                            : 'border-slate-200'
+                        }`}
+                        title={color.label}
+                      >
+                        <span className="sr-only">{color.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-xs text-slate-500 mt-1 text-center">
+                    Selected: {['blue', 'emerald', 'amber', 'purple', 'indigo'].find(c => c === (editFormData.color || 'blue'))?.replace('emerald', 'green') || 'Blue'}
+                  </div>
                 </div>
               </>
             ) : null}
