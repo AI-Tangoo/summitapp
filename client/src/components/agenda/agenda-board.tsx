@@ -1144,21 +1144,7 @@ export default function AgendaBoard({
                         }}
                         draggable={!isReadOnly && !isDraftMode}
                       >
-                        {/* Delete button for edit mode */}
-                        {isInEditMode && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm(`Are you sure you want to delete "${session.title}"?`)) {
-                                handleDeleteItem(session.id);
-                              }
-                            }}
-                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold z-[10000] shadow-lg transition-colors"
-                            title="Delete session"
-                          >
-                            ×
-                          </button>
-                        )}
+
 
                         {/* Adaptive Content Based on Final Tile Size */}
                         <div 
@@ -1378,6 +1364,20 @@ export default function AgendaBoard({
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                       </svg>
                       <span>Cancel</span>
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (window.confirm(`Are you sure you want to delete "${item.title}"?`)) {
+                          handleDeleteItem(item.id);
+                        }
+                      }}
+                      className="flex items-center space-x-2 px-3 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1H7a1 1 0 00-1 1v3m14 0H2" />
+                      </svg>
+                      <span>Delete</span>
                     </button>
                   </div>
                 )}
