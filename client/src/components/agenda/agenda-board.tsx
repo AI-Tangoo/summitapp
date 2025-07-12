@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Edit3, Save, X, ExternalLink } from 'lucide-react';
+import { SESSION_COLORS, getSessionColorClasses, getSessionColorGradient, getSessionColor } from '@/lib/session-colors';
 import { 
   Dialog, 
   DialogContent, 
@@ -677,25 +678,19 @@ export default function AgendaBoard({
   };
 
   const getItemColorClass = (color: string = 'blue') => {
-    const colorMap = {
-      blue: 'bg-blue',
-      emerald: 'bg-emerald', 
-      amber: 'bg-amber',
-      purple: 'bg-purple',
-      indigo: 'bg-indigo'
-    };
-    return colorMap[color as keyof typeof colorMap] || 'bg-blue';
+    const sessionColor = getSessionColor(color);
+    return sessionColor ? sessionColor.bgClass : SESSION_COLORS[0].bgClass;
   };
 
   const getItemGradients = (color: string = 'blue') => {
-    const gradientMap = {
-      blue: { from: '#3B82F6', to: '#1E40AF' },
-      emerald: { from: '#10B981', to: '#047857' },
-      amber: { from: '#F59E0B', to: '#D97706' },
-      purple: { from: '#8B5CF6', to: '#7C3AED' },
-      indigo: { from: '#6366F1', to: '#4F46E5' }
+    const sessionColor = getSessionColor(color);
+    return sessionColor ? {
+      from: sessionColor.rgb.primary,
+      to: sessionColor.rgb.secondary
+    } : {
+      from: SESSION_COLORS[0].rgb.primary,
+      to: SESSION_COLORS[0].rgb.secondary
     };
-    return gradientMap[color as keyof typeof gradientMap] || gradientMap.blue;
   };
 
   const timeToMinutes = (time: string) => {
@@ -1744,30 +1739,24 @@ export default function AgendaBoard({
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tile Color</label>
                   <div className="grid grid-cols-5 gap-2">
-                    {[
-                      { value: 'blue', label: 'Blue', bg: 'bg-blue-500', border: 'border-blue-500' },
-                      { value: 'emerald', label: 'Green', bg: 'bg-emerald-500', border: 'border-emerald-500' },
-                      { value: 'amber', label: 'Orange', bg: 'bg-amber-500', border: 'border-amber-500' },
-                      { value: 'purple', label: 'Purple', bg: 'bg-purple-500', border: 'border-purple-500' },
-                      { value: 'indigo', label: 'Indigo', bg: 'bg-indigo-500', border: 'border-indigo-500' }
-                    ].map((color) => (
+                    {SESSION_COLORS.map((color) => (
                       <button
-                        key={color.value}
+                        key={color.id}
                         type="button"
-                        onClick={() => handleEditFormChange('color', color.value)}
-                        className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${color.bg} ${
-                          (editFormData.color || 'blue') === color.value 
-                            ? `${color.border} ring-2 ring-offset-2 ring-slate-400` 
+                        onClick={() => handleEditFormChange('color', color.id)}
+                        className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${color.bgClass} ${
+                          (editFormData.color || 'blue') === color.id 
+                            ? `${color.borderClass} ring-2 ring-offset-2 ring-slate-400` 
                             : 'border-slate-200'
                         }`}
-                        title={color.label}
+                        title={color.name}
                       >
                         <span className="sr-only">{color.label}</span>
                       </button>
                     ))}
                   </div>
                   <div className="text-xs text-slate-500 mt-1 text-center">
-                    Selected: {['blue', 'emerald', 'amber', 'purple', 'indigo'].find(c => c === (editFormData.color || 'blue'))?.replace('emerald', 'green') || 'Blue'}
+                    Selected: {SESSION_COLORS.find(c => c.id === (editFormData.color || 'blue'))?.name || 'Ocean Blue'}
                   </div>
                 </div>
               </>

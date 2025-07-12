@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { nanoid } from "nanoid";
+import { SESSION_COLORS, getSessionColorGradient } from "@/lib/session-colors";
 
 interface SessionModalProps {
   isOpen: boolean;
@@ -277,32 +278,26 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
           {/* Color Selection */}
           <div>
             <Label className="text-sm font-medium">Session Color</Label>
-            <div className="flex space-x-2 mt-2">
-              {['blue', 'green', 'purple', 'orange', 'red', 'indigo', 'teal', 'pink'].map((color) => (
+            <div className="grid grid-cols-5 gap-2 mt-2">
+              {SESSION_COLORS.map((color) => (
                 <button
-                  key={color}
+                  key={color.id}
                   type="button"
-                  onClick={() => setFormData({ ...formData, color })}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    formData.color === color ? 'border-gray-800 scale-110' : 'border-gray-300'
+                  onClick={() => setFormData({ ...formData, color: color.id })}
+                  className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${
+                    formData.color === color.id ? 'border-gray-800 ring-2 ring-offset-2 ring-gray-400 scale-105' : 'border-gray-300'
                   }`}
                   style={{
-                    background: (() => {
-                      const gradients = {
-                        blue: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
-                        green: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                        purple: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)',
-                        orange: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-                        red: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
-                        indigo: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
-                        teal: 'linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)',
-                        pink: 'linear-gradient(135deg, #EC4899 0%, #DB2777 100%)'
-                      };
-                      return gradients[color as keyof typeof gradients];
-                    })()
+                    background: color.gradient
                   }}
-                />
+                  title={color.name}
+                >
+                  <span className="sr-only">{color.label}</span>
+                </button>
               ))}
+            </div>
+            <div className="text-xs text-gray-500 mt-2 text-center">
+              Selected: {SESSION_COLORS.find(c => c.id === formData.color)?.name || 'Ocean Blue'}
             </div>
           </div>
           
