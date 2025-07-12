@@ -61,8 +61,16 @@ function OverallSuggestionDialog() {
   const { toast } = useToast();
   const { user, canMakeProposals } = useAuth();
 
+  // Debug logging
+  console.log('OverallSuggestionDialog Debug:', {
+    user: user,
+    userRole: user?.role,
+    canMakeProposals: canMakeProposals
+  });
+
   // Don't render if user can't make proposals
   if (!canMakeProposals) {
+    console.log('OverallSuggestionDialog: Not rendering because canMakeProposals is false');
     return null;
   }
 
@@ -339,6 +347,14 @@ export default function AgendaBoard({
 }: AgendaBoardProps) {
   const { canEditContent, canMakeProposals, user } = useAuth();
   const { toast } = useToast();
+
+  // Debug logging for permissions
+  console.log('AgendaBoard Debug:', {
+    user: user,
+    userRole: user?.role,
+    canMakeProposals: canMakeProposals,
+    canEditContent: canEditContent
+  });
 
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
