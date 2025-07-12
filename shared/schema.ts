@@ -81,7 +81,22 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Proposals for changes to agenda items
+// Suggestions for agenda improvements
+export const suggestions = pgTable("suggestions", {
+  id: serial("id").primaryKey(),
+  type: varchar("type", { length: 20 }).notNull(), // 'session' or 'overall'
+  sessionTitle: text("session_title").notNull(), // Title of the session or "Overall Agenda"
+  sessionId: integer("session_id").references(() => agendaItems.id), // null for overall suggestions
+  userEmail: varchar("user_email").notNull(), // Email of the person making the suggestion
+  suggestion: text("suggestion").notNull(), // The actual suggestion text
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, approved, rejected
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewComment: text("review_comment"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Legacy proposals table (kept for backward compatibility)
 export const proposals = pgTable("proposals", {
   id: serial("id").primaryKey(),
   agendaItemId: integer("agenda_item_id").references(() => agendaItems.id),
@@ -195,6 +210,11 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   createdAt: true,
 });
 
+export const insertSuggestionSchema = createInsertSchema(suggestions).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type InsertProposal = z.infer<typeof insertProposalSchema>;
@@ -205,6 +225,8 @@ export type InsertDraftAgendaItem = z.infer<typeof insertDraftAgendaItemSchema>;
 export type DraftAgendaItem = typeof draftAgendaItems.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
+export type InsertSuggestion = z.infer<typeof insertSuggestionSchema>;
+export type Suggestion = typeof suggestions.$inferSelect;
 
 export const insertInviteSchema = createInsertSchema(invites).omit({
   id: true,

@@ -8,6 +8,7 @@ import {
   notifications,
   invites,
   sessionColors,
+  suggestions,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -26,6 +27,8 @@ import {
   type InsertInvite,
   type SessionColor,
   type InsertSessionColor,
+  type Suggestion,
+  type InsertSuggestion,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc } from "drizzle-orm";
@@ -97,6 +100,12 @@ export interface IStorage {
   updateSessionColor(id: string, color: Partial<InsertSessionColor>): Promise<SessionColor>;
   deleteSessionColor(id: string): Promise<void>;
   getActiveSessionColors(): Promise<SessionColor[]>;
+  
+  // Suggestion management
+  createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion>;
+  getSuggestions(): Promise<Suggestion[]>;
+  getSuggestionsByType(type: string): Promise<Suggestion[]>;
+  updateSuggestionStatus(id: number, status: string, reviewedBy?: string, reviewComment?: string): Promise<Suggestion>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -520,6 +529,49 @@ export class DatabaseStorage implements IStorage {
       .from(sessionColors)
       .where(eq(sessionColors.isActive, true))
       .orderBy(asc(sessionColors.sortOrder), asc(sessionColors.name));
+  }
+
+  // Suggestion management methods
+  async createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion> {
+    const [newSuggestion] = await db
+      .insert(suggestions)
+      .values(suggestion)
+      .returning();
+    return newSuggestion;
+  }
+
+  async getSuggestions(): Promise<Suggestion[]> {
+    return await db
+      .select()
+      .from(suggestions)
+      .orderBy(desc(suggestions.createdAt));
+  }
+
+  async getSuggestionsByType(type: string): Promise<Suggestion[]> {
+    return await db
+      .select()
+      .from(suggestions)
+      .where(eq(suggestions.type, type))
+      .orderBy(desc(suggestions.createdAt));
+  }
+
+  async updateSuggestionStatus(
+    id: number, 
+    status: string, 
+    reviewedBy?: string, 
+    reviewComment?: string
+  ): Promise<Suggestion> {
+    const [updatedSuggestion] = await db
+      .update(suggestions)
+      .set({
+        status,
+        reviewedBy,
+        reviewComment,
+        reviewedAt: new Date(),
+      })
+      .where(eq(suggestions.id, id))
+      .returning();
+    return updatedSuggestion;
   }
 }
 

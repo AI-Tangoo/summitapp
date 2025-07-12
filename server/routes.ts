@@ -8,7 +8,8 @@ import {
   insertProposalSchema, 
   insertCommentSchema,
   insertNotificationSchema,
-  insertSessionColorSchema
+  insertSessionColorSchema,
+  insertSuggestionSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -606,6 +607,32 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     } catch (error) {
       console.error("Error creating comment:", error);
       res.status(400).json({ error: "Failed to create comment" });
+    }
+  });
+
+  // Suggestions API routes
+  app.post("/api/suggestions", async (req, res) => {
+    try {
+      const suggestion = await storage.createSuggestion(req.body);
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Error creating suggestion:", error);
+      res.status(500).json({ message: "Failed to create suggestion" });
+    }
+  });
+
+  app.get("/api/suggestions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userRole = req.user?.claims?.role || 'viewer';
+      if (!canApproveProposals(userRole)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const suggestions = await storage.getSuggestions();
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
     }
   });
 

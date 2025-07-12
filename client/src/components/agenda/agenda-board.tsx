@@ -7,7 +7,7 @@ import type { AgendaItem, SessionColor } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, Send } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -47,24 +47,159 @@ import { CSS } from '@dnd-kit/utilities';
 interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
-  isDraftMode?: boolean;
-  // Note-based proposal props
-  proposals?: {
-    overall: string;
-    days: { [dayId: string]: string };
-    sessions: { [sessionId: string]: string };
-  };
-  onProposalChange?: (proposals: {
-    overall: string;
-    days: { [dayId: string]: string };
-    sessions: { [sessionId: string]: string };
-  }) => void;
-  showProposalButtons?: boolean;
 }
 
 interface AgendaResource {
   label: string;
   url: string;
+}
+
+// Overall Suggestion Dialog Component
+function OverallSuggestionDialog() {
+  const [suggestion, setSuggestion] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  const submitSuggestionMutation = useMutation({
+    mutationFn: async (suggestionData: any) => {
+      return await apiRequest("/api/suggestions", {
+        method: "POST",
+        body: JSON.stringify(suggestionData),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Suggestion Submitted",
+        description: "Your overall agenda suggestion has been submitted successfully.",
+      });
+      setSuggestion('');
+      setIsOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to submit suggestion. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = () => {
+    if (!suggestion.trim()) return;
+    
+    submitSuggestionMutation.mutate({
+      type: 'overall',
+      suggestion: suggestion.trim(),
+      sessionTitle: 'Overall Agenda',
+      userEmail: user?.email
+    });
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl transition-all duration-200">
+          <MessageSquare className="w-4 h-4 mr-2" />
+          Suggest Overall Changes
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Overall Agenda Suggestion</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <Textarea
+            placeholder="Share your suggestions for the overall summit agenda structure, timing, or content..."
+            value={suggestion}
+            onChange={(e) => setSuggestion(e.target.value)}
+            className="min-h-[150px]"
+          />
+          <Button 
+            onClick={handleSubmit} 
+            className="w-full"
+            disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
+          >
+            {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Session Suggestion Component
+function SessionSuggestionForm({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
+  const [suggestion, setSuggestion] = useState('');
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  const submitSuggestionMutation = useMutation({
+    mutationFn: async (suggestionData: any) => {
+      return await apiRequest("/api/suggestions", {
+        method: "POST",
+        body: JSON.stringify(suggestionData),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Suggestion Submitted",
+        description: `Your suggestion for "${item.title}" has been submitted successfully.`,
+      });
+      setSuggestion('');
+      onClose();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to submit suggestion. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = () => {
+    if (!suggestion.trim()) return;
+    
+    submitSuggestionMutation.mutate({
+      type: 'session',
+      suggestion: suggestion.trim(),
+      sessionTitle: item.title,
+      sessionId: item.id,
+      userEmail: user?.email
+    });
+  };
+
+  return (
+    <div className="border-t border-slate-100 pt-4">
+      <h4 className="font-semibold text-slate-800 mb-3 flex items-center">
+        <MessageSquare className="w-4 h-4 mr-2 text-blue-500" />
+        Suggest Changes for This Session
+      </h4>
+      <div className="space-y-3">
+        <Textarea
+          placeholder={`Share your suggestions for "${item.title}"...`}
+          value={suggestion}
+          onChange={(e) => setSuggestion(e.target.value)}
+          className="min-h-[100px] text-sm"
+        />
+        <div className="flex space-x-2">
+          <Button 
+            onClick={handleSubmit} 
+            size="sm"
+            disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
+            className="flex-1"
+          >
+            <Send className="w-3 h-3 mr-1" />
+            {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // Sortable Item Component
@@ -84,18 +219,6 @@ interface SortableItemProps {
   setEditValue: (value: string) => void;
   onTimeUpdate: (item: AgendaItem, field: 'startTime' | 'endTime' | 'duration', value: string) => void;
   isReadOnly?: boolean;
-  // Proposal props
-  proposals?: {
-    overall: string;
-    days: { [dayId: string]: string };
-    sessions: { [sessionId: string]: string };
-  };
-  onProposalChange?: (proposals: {
-    overall: string;
-    days: { [dayId: string]: string };
-    sessions: { [sessionId: string]: string };
-  }) => void;
-  showProposalButtons?: boolean;
 }
 
 function SortableItem({
@@ -113,10 +236,7 @@ function SortableItem({
   onDelete,
   setEditValue,
   onTimeUpdate,
-  isReadOnly = false,
-  proposals,
-  onProposalChange,
-  showProposalButtons = false
+  isReadOnly = false
 }: SortableItemProps) {
   const {
     attributes,
@@ -205,11 +325,7 @@ function SortableItem({
 
 export default function AgendaBoard({ 
   agendaItems = [], 
-  isReadOnly = false, 
-  isDraftMode = false,
-  proposals,
-  onProposalChange,
-  showProposalButtons = false
+  isReadOnly = false
 }: AgendaBoardProps) {
   const { canEditContent, user } = useAuth();
   const { toast } = useToast();
@@ -226,6 +342,7 @@ export default function AgendaBoard({
   // Enhanced tile hover system state
   const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
+  const [showSuggestionForm, setShowSuggestionForm] = useState<boolean>(false);
   const [editingTile, setEditingTile] = useState<{itemId: number, dayId: string} | null>(null);
   const [tileFormData, setTileFormData] = useState<{
     startTime?: string;
@@ -475,36 +592,30 @@ export default function AgendaBoard({
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      const endpoint = isDraftMode ? `/api/draft-agenda/${id}` : `/api/agenda/${id}`;
-      await apiRequest('DELETE', endpoint);
+      await apiRequest('DELETE', `/api/agenda/${id}`);
     },
     onSuccess: () => {
-      const queryKey = isDraftMode ? ['/api/draft-agenda'] : ['/api/agenda'];
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
   // Update mutation
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
-      const endpoint = isDraftMode ? `/api/draft-agenda/${id}` : `/api/agenda/${id}`;
-      return await apiRequest('PUT', endpoint, data);
+      return await apiRequest('PUT', `/api/agenda/${id}`, data);
     },
     onSuccess: () => {
-      const queryKey = isDraftMode ? ['/api/draft-agenda'] : ['/api/agenda'];
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
   // Bulk position update mutation
   const updatePositionsMutation = useMutation({
     mutationFn: async (updates: { id: number; position: number }[]) => {
-      const endpoint = isDraftMode ? '/api/draft-agenda/reorder' : '/api/agenda/reorder';
-      return await apiRequest('POST', endpoint, { updates });
+      return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
     onSuccess: () => {
-      const queryKey = isDraftMode ? ['/api/draft-agenda'] : ['/api/agenda'];
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -742,9 +853,6 @@ export default function AgendaBoard({
                 setEditValue={setEditValue}
                 onTimeUpdate={handleTimeUpdate}
                 isReadOnly={isReadOnly}
-                proposals={proposals}
-                onProposalChange={onProposalChange}
-                showProposalButtons={showProposalButtons}
               />
             );
             
@@ -792,9 +900,6 @@ export default function AgendaBoard({
                   setEditValue={setEditValue}
                   onTimeUpdate={handleTimeUpdate}
                   isReadOnly={isReadOnly}
-                  proposals={proposals}
-                  onProposalChange={onProposalChange}
-                  showProposalButtons={showProposalButtons}
                 />
               );
               
@@ -877,37 +982,9 @@ export default function AgendaBoard({
               </div>
             </div>
             
-            {showProposalButtons && proposals && onProposalChange && (
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl transition-all duration-200">
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Propose Overall Change
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Overall Summit Proposal</DialogTitle>
-                    <DialogDescription>
-                      Share comprehensive feedback and suggestions for the complete summit agenda
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <Textarea
-                      placeholder="Describe your proposed changes for the overall summit agenda structure, timing, or content..."
-                      value={proposals.overall}
-                      onChange={(e) => onProposalChange({
-                        ...proposals,
-                        overall: e.target.value
-                      })}
-                      className="min-h-[150px]"
-                    />
-                    <Button onClick={() => {}} className="w-full">
-                      Submit Overall Proposal
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
+            {/* Overall Agenda Suggestion Button for Proposers */}
+            {user?.role === 'proposer' && (
+              <OverallSuggestionDialog />
             )}
           </div>
 
@@ -963,31 +1040,7 @@ export default function AgendaBoard({
                     </div>
                   </div>
                 </div>
-                {showProposalButtons && proposals && onProposalChange && (
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="text-blue-600 hover:bg-blue-50/80 backdrop-blur-sm">
-                        <MessageSquare className="w-3 h-3" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Propose Changes for {dayInfo.title}</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4">
-                        <Textarea
-                          placeholder={`Propose changes for ${dayInfo.title}...`}
-                          value={proposals.days[dayInfo.dayId] || ''}
-                          onChange={(e) => onProposalChange({
-                            ...proposals,
-                            days: { ...proposals.days, [dayInfo.dayId]: e.target.value }
-                          })}
-                        />
-                        <Button className="w-full">Submit Day Proposal</Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                )}
+
               </div>
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
@@ -1134,7 +1187,7 @@ export default function AgendaBoard({
                           setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
                         }}
                         onDragStart={(e) => {
-                          if (!isReadOnly && !isDraftMode) {
+                          if (!isReadOnly) {
                             setIsDragging(true);
                             setDraggedItem(session);
                             e.dataTransfer.effectAllowed = 'move';
@@ -1146,7 +1199,7 @@ export default function AgendaBoard({
                           setIsDragging(false);
                           setDraggedItem(null);
                         }}
-                        draggable={!isReadOnly && !isDraftMode}
+                        draggable={!isReadOnly}
                       >
 
 
@@ -1865,6 +1918,28 @@ export default function AgendaBoard({
               </div>
               <p className="text-xs text-blue-600 mt-1">Click on the session tile to edit its content, or use the controls in the main grid.</p>
             </div>
+          )}
+
+          {/* Session Suggestion Form for Proposers */}
+          {!isInEditMode && user?.role === 'proposer' && (
+            showSuggestionForm ? (
+              <SessionSuggestionForm 
+                item={item} 
+                onClose={() => setShowSuggestionForm(false)} 
+              />
+            ) : (
+              <div className="border-t border-slate-100 pt-4">
+                <Button 
+                  onClick={() => setShowSuggestionForm(true)}
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                >
+                  <MessageSquare className="w-3 h-3 mr-1" />
+                  Suggest Changes for This Session
+                </Button>
+              </div>
+            )
           )}
           </div>
         </div>
