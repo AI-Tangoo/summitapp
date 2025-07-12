@@ -145,11 +145,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/agenda", isAuthenticated, async (req, res) => {
     try {
-      console.log("Creating agenda item with data:", req.body);
+      console.log("=== CREATE AGENDA ITEM DEBUG ===");
+      console.log("Raw request body:", JSON.stringify(req.body, null, 2));
+      console.log("Request headers:", req.headers);
+      console.log("Content-Type:", req.get('Content-Type'));
+      
+      if (!req.body || Object.keys(req.body).length === 0) {
+        console.error("Empty request body received");
+        return res.status(400).json({ error: "Request body is empty" });
+      }
+      
       const validatedData = insertAgendaItemSchema.parse(req.body);
-      console.log("Validated data:", validatedData);
+      console.log("Validated data:", JSON.stringify(validatedData, null, 2));
+      
       const item = await storage.createAgendaItem(validatedData);
-      console.log("Created item:", item);
+      console.log("Created item:", JSON.stringify(item, null, 2));
       res.status(201).json(item);
     } catch (error) {
       console.error(`Error creating agenda item:`, error);
