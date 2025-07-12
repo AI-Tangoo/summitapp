@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -12,16 +13,24 @@ import { nanoid } from "nanoid";
 interface SessionModalProps {
   isOpen: boolean;
   onClose: () => void;
+  selectedDay?: string;
+  startTime?: string;
 }
 
-export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
+export default function SessionModal({ isOpen, onClose, selectedDay, startTime }: SessionModalProps) {
   const [formData, setFormData] = useState({
     title: '',
-    duration: '',
-    day: '',
+    duration: '30',
+    day: selectedDay || '',
+    startTime: startTime || '',
+    endTime: '',
     objective: '',
     description: '',
-    facilitator: ''
+    facilitator: '',
+    clickupUrl: '',
+    notesUrl: '',
+    slidesUrl: '',
+    color: 'blue'
   });
 
   const queryClient = useQueryClient();
@@ -54,21 +63,27 @@ export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
   const resetForm = () => {
     setFormData({
       title: '',
-      duration: '',
-      day: '',
+      duration: '30',
+      day: selectedDay || '',
+      startTime: startTime || '',
+      endTime: '',
       objective: '',
       description: '',
-      facilitator: ''
+      facilitator: '',
+      clickupUrl: '',
+      notesUrl: '',
+      slidesUrl: '',
+      color: 'blue'
     });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.title || !formData.duration || !formData.day) {
+    if (!formData.title || !formData.duration || !formData.day || !formData.startTime) {
       toast({
         title: "Validation Error",
-        description: "Please fill in all required fields.",
+        description: "Please fill in all required fields (Title, Duration, Day, Start Time).",
         variant: "destructive",
       });
       return;
@@ -83,12 +98,18 @@ export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
       itemId: nanoid(),
       title: formData.title,
       duration: parseInt(formData.duration),
+      startTime: formData.startTime,
+      endTime: formData.endTime || '',
       objective: formData.objective || '',
       description: formData.description || '',
       facilitator: formData.facilitator || '',
       dayId: formData.day,
       position: maxPosition + 1,
-      resources: []
+      resources: [],
+      clickupUrl: formData.clickupUrl || '',
+      notesUrl: formData.notesUrl || '',
+      slidesUrl: formData.slidesUrl || '',
+      color: formData.color || 'blue'
     };
 
     createAgendaItemMutation.mutate(newItem);
@@ -101,82 +122,208 @@ export default function SessionModal({ isOpen, onClose }: SessionModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add New Session</DialogTitle>
+          <DialogTitle className="flex items-center space-x-2 text-xl font-semibold">
+            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            <span>Add New Session</span>
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="title">Session Title</Label>
-            <Input
-              id="title"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              required
-            />
+          {/* Basic Information */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="title" className="text-sm font-medium">Session Title *</Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                placeholder="Enter session title"
+                required
+                className="mt-1"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="facilitator" className="text-sm font-medium">Facilitator</Label>
+              <Input
+                id="facilitator"
+                value={formData.facilitator}
+                onChange={(e) => setFormData({ ...formData, facilitator: e.target.value })}
+                placeholder="Session facilitator"
+                className="mt-1"
+              />
+            </div>
           </div>
-          
-          <div>
-            <Label htmlFor="duration">Duration (minutes)</Label>
-            <Input
-              id="duration"
-              type="number"
-              value={formData.duration}
-              onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-              required
-            />
+
+          {/* Timing */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="day" className="text-sm font-medium">Day *</Label>
+              <Select value={formData.day} onValueChange={(value) => setFormData({ ...formData, day: value })}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select a day" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="day-1">Day 1: Sep 9</SelectItem>
+                  <SelectItem value="day-2">Day 2: Sep 10</SelectItem>
+                  <SelectItem value="day-3">Day 3: Sep 11</SelectItem>
+                  <SelectItem value="day-4">Day 4: Sep 12</SelectItem>
+                  <SelectItem value="day-5">Day 5: Sep 13</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="startTime" className="text-sm font-medium">Start Time *</Label>
+              <Input
+                id="startTime"
+                type="time"
+                value={formData.startTime}
+                onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                required
+                className="mt-1"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="duration" className="text-sm font-medium">Duration (min) *</Label>
+              <Select value={formData.duration} onValueChange={(value) => setFormData({ ...formData, duration: value })}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Duration" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="15">15 minutes</SelectItem>
+                  <SelectItem value="30">30 minutes</SelectItem>
+                  <SelectItem value="45">45 minutes</SelectItem>
+                  <SelectItem value="60">1 hour</SelectItem>
+                  <SelectItem value="90">1.5 hours</SelectItem>
+                  <SelectItem value="120">2 hours</SelectItem>
+                  <SelectItem value="180">3 hours</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          
+
+          {/* Content */}
           <div>
-            <Label htmlFor="day">Day</Label>
-            <Select onValueChange={(value) => setFormData({ ...formData, day: value })}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a day" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="day-1">Day 1: Sep 9</SelectItem>
-                <SelectItem value="day-2">Day 2: Sep 10</SelectItem>
-                <SelectItem value="day-3">Day 3: Sep 11</SelectItem>
-                <SelectItem value="day-4">Day 4: Sep 12</SelectItem>
-                <SelectItem value="day-5">Day 5: Sep 13</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <div>
-            <Label htmlFor="objective">Objective</Label>
+            <Label htmlFor="objective" className="text-sm font-medium">Objective</Label>
             <Input
               id="objective"
               value={formData.objective}
               onChange={(e) => setFormData({ ...formData, objective: e.target.value })}
+              placeholder="What is the main goal of this session?"
+              className="mt-1"
             />
           </div>
           
           <div>
-            <Label htmlFor="description">Description</Label>
-            <Input
+            <Label htmlFor="description" className="text-sm font-medium">Description</Label>
+            <Textarea
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Detailed description of the session"
+              className="mt-1"
+              rows={3}
             />
           </div>
-          
+
+          {/* Resources */}
+          <div className="border-t pt-4">
+            <h4 className="text-sm font-medium mb-3 text-gray-700">Resources (Optional)</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="clickupUrl" className="text-sm font-medium">ClickUp URL</Label>
+                <Input
+                  id="clickupUrl"
+                  value={formData.clickupUrl}
+                  onChange={(e) => setFormData({ ...formData, clickupUrl: e.target.value })}
+                  placeholder="https://app.clickup.com/..."
+                  className="mt-1"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="notesUrl" className="text-sm font-medium">Notes URL</Label>
+                <Input
+                  id="notesUrl"
+                  value={formData.notesUrl}
+                  onChange={(e) => setFormData({ ...formData, notesUrl: e.target.value })}
+                  placeholder="https://..."
+                  className="mt-1"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="slidesUrl" className="text-sm font-medium">Slides URL</Label>
+                <Input
+                  id="slidesUrl"
+                  value={formData.slidesUrl}
+                  onChange={(e) => setFormData({ ...formData, slidesUrl: e.target.value })}
+                  placeholder="https://..."
+                  className="mt-1"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Color Selection */}
           <div>
-            <Label htmlFor="facilitator">Facilitator</Label>
-            <Input
-              id="facilitator"
-              value={formData.facilitator}
-              onChange={(e) => setFormData({ ...formData, facilitator: e.target.value })}
-            />
+            <Label className="text-sm font-medium">Session Color</Label>
+            <div className="flex space-x-2 mt-2">
+              {['blue', 'green', 'purple', 'orange', 'red', 'indigo', 'teal', 'pink'].map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, color })}
+                  className={`w-8 h-8 rounded-full border-2 transition-all ${
+                    formData.color === color ? 'border-gray-800 scale-110' : 'border-gray-300'
+                  }`}
+                  style={{
+                    background: (() => {
+                      const gradients = {
+                        blue: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
+                        green: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                        purple: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)',
+                        orange: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+                        red: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+                        indigo: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
+                        teal: 'linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)',
+                        pink: 'linear-gradient(135deg, #EC4899 0%, #DB2777 100%)'
+                      };
+                      return gradients[color as keyof typeof gradients];
+                    })()
+                  }}
+                />
+              ))}
+            </div>
           </div>
           
-          <div className="flex justify-end space-x-3 pt-4">
-            <Button type="button" variant="outline" onClick={handleCancel} disabled={createAgendaItemMutation.isPending}>
-              Cancel
-            </Button>
-            <Button type="submit" className="bg-tangoo-primary hover:bg-tangoo-primary/90" disabled={createAgendaItemMutation.isPending}>
-              {createAgendaItemMutation.isPending ? "Adding..." : "Add Session"}
-            </Button>
+          <div className="flex justify-end space-x-2 pt-6 border-t">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={createAgendaItemMutation.isPending}
+              className="flex items-center space-x-2 px-4 py-2 bg-gray-500 text-white rounded-lg text-sm font-medium hover:bg-gray-600 transition-colors disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>Cancel</span>
+            </button>
+            <button
+              type="submit"
+              disabled={createAgendaItemMutation.isPending}
+              className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>{createAgendaItemMutation.isPending ? 'Adding...' : 'Add Session'}</span>
+            </button>
           </div>
         </form>
       </DialogContent>
