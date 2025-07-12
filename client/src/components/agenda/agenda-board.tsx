@@ -927,25 +927,14 @@ export default function AgendaBoard({
             </div>
             {Array.from({ length: 18 }, (_, i) => {
               const hour = 6 + i;
-              let hourNumber;
-              if (hour === 24) {
-                hourNumber = "12";
-              } else if (hour > 24) {
-                hourNumber = `${hour - 24}`;
-              } else if (hour === 12) {
-                hourNumber = "12";
-              } else if (hour > 12) {
-                hourNumber = `${hour - 12}`;
-              } else {
-                hourNumber = `${hour}`;
-              }
+              const hourNumber = hour.toString();
               
               // Don't show the 6 AM label (first hour)
               const showTimeLabel = hour !== 6;
               
               return (
                 <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
-                  {/* Hour number only - centered on the hour line (skip 6 AM) */}
+                  {/* Hour number only - centered on the hour line (skip 6) */}
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                       <div className="text-lg font-semibold text-slate-700 leading-none">
