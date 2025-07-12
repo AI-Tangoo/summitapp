@@ -994,6 +994,12 @@ export default function AgendaBoard({
               </div>
             </div>
             
+            {/* Overall Agenda Suggestion Button for Contributors */}
+            {canMakeProposals && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
+                <OverallSuggestionDialog />
+              </div>
+            )}
 
           </div>
 
