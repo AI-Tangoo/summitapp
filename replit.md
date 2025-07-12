@@ -62,36 +62,44 @@ The application uses PostgreSQL database with comprehensive schema including use
 ## Recent Changes (July 2025)
 
 ### Major Architecture Evolution
-- **Proposer Role System**: Evolved from basic commenter role to full proposer capability with draft agenda functionality
-- **Draft Agenda Management**: Added complete draft agenda system allowing proposers to create, edit, and submit full agenda proposals
-- **Enhanced Proposal Workflow**: Supports both individual item changes and complete agenda proposals
+- **Proposer Role Removal**: Completely removed proposer role from system for streamlined permissions
+- **Contributor-Only Suggestions**: Restricted suggestion system to contributor role exclusively
+- **Enhanced Suggestion System**: Elegant suggestion workflow for both overall agenda and individual sessions
 - **Link-based Invitation System**: Implemented shareable invitation links with automatic role assignment
 - **AI Helper Integration**: Prepared infrastructure for AI-assisted agenda planning and suggestions
 
-### Strategic Dashboard Implementation (July 11, 2025)
+### Strategic Dashboard Implementation (July 11-12, 2025)
 - **Refined Dual-View System**: Implemented sophisticated "Full Summit View" and "Single Day View" for strategic planning
-- **Note-Based Proposal System**: Elegant three-level proposal system (Overall/Day/Session) with Draft Mode integration
-- **Read-Only Draft Mode**: Draft Mode completely disabled editing, focusing purely on proposal functionality
+- **Suggestion-Based System**: Elegant contributor suggestion system replacing complex proposal workflows
+- **Role-Based Permissions**: Clean permission model with five distinct roles (super_admin, admin, approver, contributor, viewer)
 - **Visual Design Enhancement**: Professional UI with consistent button styling and strategic block visualization
 - **Duration-Based Blocks**: Proportional session blocks in Full Summit View for strategic overview comparison
 
+### Enhanced PDF Export System (July 12, 2025)
+- **Professional Cover Page**: Beautiful cover page with summit overview, event details, and generation timestamp
+- **Comprehensive Content**: All session details included with chronological ordering from Day 1
+- **Complete Field Display**: Shows all non-empty fields (objective, description, facilitator, resource links)
+- **Modern Design**: Professional styling with Inter font, gradients, and proper print optimization
+- **Branded Styling**: Tangoo colors and branding throughout the PDF layout
+
 ### Database Schema Updates
-- Added `draftAgendaItems` table for proposer draft management
-- Extended `proposals` table to support full agenda proposals and AI suggestions
-- Updated user roles to include 'proposer' replacing 'commenter'
+- Added `suggestions` table for contributor feedback system
+- Updated user roles to exclude 'proposer' (now: super_admin, admin, approver, contributor, viewer)
 - Enhanced invitation system with token-based links
+- Maintained backward compatibility with existing proposal system
 
 ### API Enhancements
-- Complete draft agenda API endpoints (`/api/draft-agenda/*`)
-- Copy live agenda to draft functionality
-- Submit draft as proposal endpoint
-- Enhanced role-based authentication middleware
+- Contributor-only suggestion API endpoints (`/api/suggestions`)
+- Enhanced role-based authentication middleware with granular permissions
+- Complete user management with direct creation and deletion capabilities
+- Improved error handling and user feedback
 
 ### Frontend Improvements
-- Strategic dashboard with dual-view controls and professional styling
-- Enhanced agenda page with draft mode toggle and proposal integration
+- Enhanced PDF generation with professional layout and comprehensive details
+- Contributor-only suggestion forms with proper permission checking
 - Improved role-based UI permissions and consistent button design
 - Better error handling and user feedback
+- Clean removal of all proposer role references
 
 ## External Dependencies
 
