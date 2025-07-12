@@ -1322,42 +1322,7 @@ export default function AgendaBoard({
                   />
                 </div>
 
-                {/* Resource URLs Section */}
-                <div className="border-t border-slate-200 pt-4">
-                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Resource URLs</h4>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">ClickUP URL</label>
-                      <input
-                        type="url"
-                        value={editFormData.clickupUrl || ''}
-                        onChange={(e) => handleEditFormChange('clickupUrl', e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="https://app.clickup.com/..."
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Notes URL</label>
-                      <input
-                        type="url"
-                        value={editFormData.notesUrl || ''}
-                        onChange={(e) => handleEditFormChange('notesUrl', e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="https://docs.google.com/..."
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Slides URL</label>
-                      <input
-                        type="url"
-                        value={editFormData.slidesUrl || ''}
-                        onChange={(e) => handleEditFormChange('slidesUrl', e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="https://slides.google.com/..."
-                      />
-                    </div>
-                  </div>
-                </div>
+
               </div>
             ) : (
               // Display Mode - Comprehensive Information Display
