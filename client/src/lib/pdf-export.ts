@@ -115,17 +115,17 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .main-title {
-              font-size: 3.5rem;
+              font-size: 2.8rem;
               font-weight: 700;
-              margin-bottom: 1rem;
+              margin-bottom: 0.8rem;
               text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-              letter-spacing: -1px;
+              letter-spacing: -0.5px;
             }
             
             .subtitle {
-              font-size: 2rem;
+              font-size: 1.5rem;
               font-weight: 300;
-              margin-bottom: 2rem;
+              margin-bottom: 1.5rem;
               opacity: 0.95;
               font-style: italic;
             }
@@ -140,21 +140,21 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .event-date {
-              font-size: 1.5rem;
+              font-size: 1.2rem;
               font-weight: 600;
-              margin-bottom: 1rem;
+              margin-bottom: 0.8rem;
             }
             
             .event-location {
-              font-size: 1.2rem;
+              font-size: 1rem;
               font-weight: 400;
-              margin-bottom: 1.5rem;
+              margin-bottom: 1.2rem;
             }
             
             .event-description {
-              font-size: 1rem;
-              line-height: 1.8;
-              max-width: 600px;
+              font-size: 0.9rem;
+              line-height: 1.6;
+              max-width: 550px;
               margin: 0 auto;
               opacity: 0.9;
             }
@@ -186,14 +186,14 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .page-title {
-              font-size: 2rem;
+              font-size: 1.6rem;
               font-weight: 600;
               color: #003366;
-              margin-bottom: 0.5rem;
+              margin-bottom: 0.4rem;
             }
             
             .page-subtitle {
-              font-size: 1.1rem;
+              font-size: 0.95rem;
               color: #666;
               font-weight: 400;
             }
@@ -224,15 +224,15 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .day-title {
-              font-size: 1.5rem;
+              font-size: 1.2rem;
               font-weight: 600;
-              margin-bottom: 0.5rem;
+              margin-bottom: 0.4rem;
               position: relative;
               z-index: 1;
             }
             
             .day-time {
-              font-size: 1rem;
+              font-size: 0.85rem;
               opacity: 0.9;
               font-weight: 400;
               position: relative;
@@ -242,13 +242,19 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             .session-item {
               background: white;
               border: 1px solid #e5e7eb;
-              border-radius: 12px;
-              padding: 25px;
-              margin-bottom: 20px;
-              box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+              border-radius: 8px;
+              padding: 18px;
+              margin-bottom: 16px;
+              box-shadow: 0 1px 3px rgba(0,0,0,0.1);
               page-break-inside: avoid;
               position: relative;
               overflow: hidden;
+              transition: all 0.2s ease;
+            }
+            
+            .session-item:hover {
+              box-shadow: 0 4px 12px rgba(255,106,0,0.15);
+              border-color: #FF6A00;
             }
             
             .session-item::before {
@@ -262,22 +268,23 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .session-title {
-              font-size: 1.3rem;
+              font-size: 1rem;
               font-weight: 600;
               color: #1a1a1a;
-              margin-bottom: 10px;
-              margin-left: 15px;
+              margin-bottom: 8px;
+              margin-left: 12px;
+              line-height: 1.4;
             }
             
             .session-time {
               color: #FF6A00;
               font-weight: 600;
-              font-size: 1rem;
-              margin-bottom: 15px;
-              margin-left: 15px;
+              font-size: 0.85rem;
+              margin-bottom: 12px;
+              margin-left: 12px;
               display: flex;
               align-items: center;
-              gap: 8px;
+              gap: 6px;
             }
             
             .session-time::before {
@@ -286,51 +293,60 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .session-details {
-              margin-left: 15px;
+              margin-left: 12px;
               display: grid;
-              gap: 12px;
+              gap: 8px;
             }
             
             .session-field {
               display: flex;
-              gap: 10px;
+              gap: 8px;
               align-items: flex-start;
             }
             
             .field-label {
               font-weight: 600;
               color: #374151;
-              min-width: 100px;
-              font-size: 0.95rem;
+              min-width: 80px;
+              font-size: 0.8rem;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
             }
             
             .field-value {
               color: #4b5563;
-              line-height: 1.6;
+              line-height: 1.5;
               flex: 1;
-              font-size: 0.95rem;
+              font-size: 0.85rem;
             }
             
             .resource-links {
-              margin-top: 15px;
-              padding-top: 15px;
+              margin-top: 12px;
+              padding-top: 12px;
               border-top: 1px solid #f3f4f6;
               display: flex;
-              gap: 12px;
+              gap: 8px;
               flex-wrap: wrap;
             }
             
             .resource-link {
-              background: #f8fafc;
+              background: linear-gradient(135deg, #f8fafc, #f1f5f9);
               border: 1px solid #e2e8f0;
-              padding: 6px 12px;
-              border-radius: 6px;
-              font-size: 0.85rem;
+              padding: 4px 10px;
+              border-radius: 4px;
+              font-size: 0.75rem;
               color: #475569;
               text-decoration: none;
               display: flex;
               align-items: center;
-              gap: 5px;
+              gap: 4px;
+              transition: all 0.2s ease;
+            }
+            
+            .resource-link:hover {
+              background: linear-gradient(135deg, #FF6A00, #FF8533);
+              color: white;
+              border-color: #FF6A00;
             }
             
             .resource-link::before {
@@ -355,11 +371,22 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
               }
               
               .main-title {
-                font-size: 3rem;
+                font-size: 2.4rem;
               }
               
               .subtitle {
-                font-size: 1.8rem;
+                font-size: 1.3rem;
+              }
+              
+              .session-item:hover {
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                border-color: #e5e7eb;
+              }
+              
+              .resource-link:hover {
+                background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+                color: #475569;
+                border-color: #e2e8f0;
               }
             }
           </style>
@@ -491,12 +518,36 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
     printWindow.document.write(htmlContent);
     printWindow.document.close();
     
-    // Wait for content to load then trigger print
+    // Create a blob and trigger download with better filename
+    const fileName = `Tangoo_Sync_Summit_2025_Agenda_${new Date().toISOString().slice(0, 10)}.pdf`;
+    
+    // Wait for content to load, then show in browser (no auto-download)
     printWindow.onload = () => {
       setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 1000);
+        // Focus the window to ensure it's visible
+        printWindow.focus();
+        
+        // Add a print button for user convenience
+        const printButtonHtml = `
+          <div style="position: fixed; top: 20px; right: 20px; z-index: 1000;">
+            <button onclick="window.print()" style="
+              background: linear-gradient(135deg, #FF6A00, #FF8533);
+              color: white;
+              border: none;
+              padding: 12px 24px;
+              border-radius: 8px;
+              font-weight: 600;
+              cursor: pointer;
+              box-shadow: 0 4px 12px rgba(255,106,0,0.3);
+              transition: all 0.2s ease;
+            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+              🖨️ Print / Save as PDF
+            </button>
+          </div>
+        `;
+        
+        printWindow.document.body.insertAdjacentHTML('afterbegin', printButtonHtml);
+      }, 500);
     };
     
     console.log('Enhanced PDF generation completed successfully!');
