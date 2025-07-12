@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -142,6 +144,33 @@
     border: 2px dashed var(--tangoo-secondary);
     border-radius: 0.5rem;
     margin: 0.5rem 0;
+  }
+
+  /* Modern Typography for Calendar Tiles */
+  .agenda-calendar-title {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    font-weight: 600; /* Semi-bold for better presence */
+    letter-spacing: -0.01em; /* Subtle negative tracking for cohesion */
+    font-feature-settings: 'ss01' on, 'ss02' on; /* Inter stylistic sets for better readability */
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Size-specific improvements */
+  .agenda-calendar-title.text-xs {
+    font-size: 0.8125rem; /* Slightly larger than default text-xs (13px instead of 12px) */
+    line-height: 1.2;
+  }
+
+  .agenda-calendar-title.text-\[10px\] {
+    font-size: 11px; /* Bumped from 10px to 11px */
+    line-height: 1.2;
+  }
+
+  .agenda-calendar-title.text-\[9px\] {
+    font-size: 10px; /* Bumped from 9px to 10px */
+    line-height: 1.2;
   }
   
   .details-content {

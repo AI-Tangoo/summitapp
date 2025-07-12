@@ -1158,7 +1158,7 @@ export default function AgendaBoard({
                           {/* 15-minute sessions show no title to prevent overlap */}
                           {!is15MinSession && (
                             <div 
-                              className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${
+                              className={`agenda-calendar-title text-center text-white leading-tight break-words ${
                                 finalHeight < 50 ? 'text-[9px]' : 
                                 finalHeight < 80 ? 'text-[10px]' : 
                                 'text-xs'
