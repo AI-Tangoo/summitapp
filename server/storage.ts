@@ -46,6 +46,7 @@ export interface IStorage {
   createInviteLink(role: string, createdBy: string): Promise<string>;
   validateInviteLink(token: string): Promise<{ role: string; createdBy: string } | null>;
   markInviteAsUsed(token: string, userId: string): Promise<void>;
+  createUserDirectly(email: string, role: string, createdBy: string): Promise<User>;
   
   // Agenda management
   getAgendaItems(): Promise<AgendaItem[]>;
@@ -163,6 +164,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUser(id: string): Promise<void> {
+    // Delete all related records first to avoid foreign key constraint violations
+    
+    // Delete user's notifications
+    await db.delete(notifications).where(eq(notifications.userId, id));
+    
+    // Delete user's comments
+    await db.delete(comments).where(eq(comments.userId, id));
+    
+    // Update proposals to set proposedBy and reviewedBy to null instead of deleting
+    await db.update(proposals)
+      .set({ proposedBy: null })
+      .where(eq(proposals.proposedBy, id));
+    
+    await db.update(proposals)
+      .set({ reviewedBy: null })
+      .where(eq(proposals.reviewedBy, id));
+    
+    // Update invites to set createdBy and usedBy to null instead of deleting
+    await db.update(invites)
+      .set({ createdBy: null })
+      .where(eq(invites.createdBy, id));
+      
+    await db.update(invites)
+      .set({ usedBy: null })
+      .where(eq(invites.usedBy, id));
+    
+    // Update users who were invited by this user
+    await db.update(users)
+      .set({ invitedBy: null })
+      .where(eq(users.invitedBy, id));
+    
+    // Finally delete the user
     await db.delete(users).where(eq(users.id, id));
   }
 
@@ -201,6 +234,23 @@ export class DatabaseStorage implements IStorage {
     });
     
     return token;
+  }
+
+  async createUserDirectly(email: string, role: string, createdBy: string): Promise<User> {
+    // Generate a unique ID for the user (they'll use this until they sign in with Replit)
+    const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    const [user] = await db
+      .insert(users)
+      .values({
+        id: userId,
+        email,
+        role,
+        status: 'pending', // They need to sign in to activate
+        invitedBy: createdBy,
+      })
+      .returning();
+    return user;
   }
 
   async validateInviteLink(token: string): Promise<{ role: string; createdBy: string } | null> {

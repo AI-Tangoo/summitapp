@@ -73,7 +73,10 @@ export default function Admin() {
   const { user, isAuthenticated, canManageUsers, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<'users' | 'proposals'>('users');
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
   const [inviteRole, setInviteRole] = useState('viewer');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserRole, setNewUserRole] = useState('viewer');
   const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
 
   // Add safety checks for user data
@@ -293,8 +296,58 @@ export default function Admin() {
     },
   });
 
+  // Create user directly mutation
+  const createUserMutation = useMutation({
+    mutationFn: async ({ email, role }: { email: string; role: string }) => {
+      return await apiRequest('/api/users/create-direct', {
+        method: 'POST',
+        body: JSON.stringify({ email, role }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      setCreateUserDialogOpen(false);
+      setNewUserEmail('');
+      setNewUserRole('viewer');
+      toast({
+        title: "Success",
+        description: "User created successfully. They will be activated when they sign in.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create user",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleCreateInviteLink = () => {
     createInviteLinkMutation.mutate({ role: inviteRole });
+  };
+
+  const handleCreateUser = () => {
+    if (!newUserEmail.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter an email address",
+        variant: "destructive",
+      });
+      return;
+    }
+    createUserMutation.mutate({ email: newUserEmail.trim(), role: newUserRole });
   };
 
   const handleCopyInviteLink = async () => {
@@ -385,14 +438,76 @@ export default function Admin() {
                       Manage user roles and permissions
                     </CardDescription>
                   </div>
-                  <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="flex items-center gap-2">
-                        <UserPlus className="h-4 w-4" />
-                        Invite User
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
+                  <div className="flex gap-2">
+                    <Dialog open={createUserDialogOpen} onOpenChange={setCreateUserDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" className="flex items-center gap-2">
+                          <UserPlus className="h-4 w-4" />
+                          Create User
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Create User Directly</DialogTitle>
+                          <DialogDescription>
+                            Create a new user account with a specific role. They will be activated when they sign in.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="email">Email Address</Label>
+                            <Input
+                              id="email"
+                              type="email"
+                              placeholder="user@example.com"
+                              value={newUserEmail}
+                              onChange={(e) => setNewUserEmail(e.target.value)}
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="role">Role</Label>
+                            <Select value={newUserRole} onValueChange={setNewUserRole}>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {roleOptions.map((role) => (
+                                  <SelectItem key={role.value} value={role.value}>
+                                    <div>
+                                      <div className="font-medium">{role.label}</div>
+                                      <div className="text-xs text-gray-500">{role.description}</div>
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button
+                            variant="outline"
+                            onClick={() => setCreateUserDialogOpen(false)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            onClick={handleCreateUser}
+                            disabled={createUserMutation.isPending || !newUserEmail.trim()}
+                          >
+                            {createUserMutation.isPending ? "Creating..." : "Create User"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                    
+                    <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button className="flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          Invite Link
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
                       <DialogHeader>
                         <DialogTitle>Create Invitation Link</DialogTitle>
                         <DialogDescription>
@@ -467,6 +582,7 @@ export default function Admin() {
                       </DialogFooter>
                     </DialogContent>
                   </Dialog>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>

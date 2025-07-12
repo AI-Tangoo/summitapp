@@ -107,6 +107,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/users/create-direct', isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { email, role } = req.body;
+      
+      if (!email || !role) {
+        return res.status(400).json({ error: "Email and role are required" });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ error: "User with this email already exists" });
+      }
+
+      // Super admins can create anyone, admins cannot create super admins
+      if (req.currentUser.role !== 'super_admin' && role === 'super_admin') {
+        return res.status(403).json({ error: "Cannot create super admin user" });
+      }
+
+      const user = await storage.createUserDirectly(email, role, req.currentUser.id);
+      
+      res.status(201).json(user);
+    } catch (error) {
+      console.error("Error creating user directly:", error);
+      res.status(500).json({ error: "Failed to create user" });
+    }
+  });
+
   app.get('/api/users/validate-invite/:token', async (req, res) => {
     try {
       const { token } = req.params;
