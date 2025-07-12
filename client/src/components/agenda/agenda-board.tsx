@@ -1120,13 +1120,16 @@ export default function AgendaBoard({
     return (
       <div 
         className={`fixed bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto ${
-          isInEditMode ? 'w-[480px]' : 'w-96'
+          isInEditMode ? 'w-[500px]' : 'w-96'
         }`}
         style={{
           left: leftPosition,
           top: `${topPosition}px`,
+          height: isInEditMode 
+            ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
+            : 'auto',
           maxHeight: isInEditMode 
-            ? `${Math.max(600, screenHeight - topPosition - 32)}px` 
+            ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
             : `${Math.max(200, screenHeight - topPosition - 32)}px`
         }}
         onMouseEnter={() => {
@@ -1149,7 +1152,14 @@ export default function AgendaBoard({
             top: `${Math.max(8, Math.min(popoverData.rect.top - topPosition + 12, 32))}px`
           }}
         />
-        <div className={`space-y-5 overflow-y-auto popover-scroll ${isInEditMode ? 'p-4' : 'p-6'}`} style={{ maxHeight: 'calc(100% - 20px)' }}>
+        <div 
+          className={`overflow-y-auto popover-scroll ${isInEditMode ? 'p-3' : 'p-6'}`} 
+          style={{ 
+            height: isInEditMode ? 'calc(100% - 10px)' : 'auto',
+            maxHeight: isInEditMode ? 'calc(100% - 10px)' : 'calc(100% - 20px)'
+          }}
+        >
+          <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
           {/* Elegant Header with Action Buttons */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
@@ -1706,6 +1716,7 @@ export default function AgendaBoard({
               <p className="text-xs text-blue-600 mt-1">Click on the session tile to edit its content, or use the controls in the main grid.</p>
             </div>
           )}
+          </div>
         </div>
       </div>
     );
