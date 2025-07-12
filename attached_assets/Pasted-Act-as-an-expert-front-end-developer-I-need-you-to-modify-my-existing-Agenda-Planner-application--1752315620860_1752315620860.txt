@@ -1,0 +1,43 @@
+Act as an expert front-end developer. I need you to modify my existing "Agenda Planner" application.
+
+Your primary tasks are to refactor the main view by removing specific components and then re-implementing a more intuitive single-day viewing experience.
+
+Here are the detailed requirements:
+
+1. Component Deletion:
+
+* Target for Removal 1: Locate and completely delete the UI component identified as the "Strategic Dashboard Tile" from the main agenda planner view. This tile is no longer needed in the primary layout.
+
+* Target for Removal 2: Find and remove the currently implemented "Single Day View." We will be replacing this with a new, more accessible version.
+
+2. New Feature Implementation: Enhanced Single Day View
+
+* Button Placement: In the same container or toolbar where the existing toggles for "Complete View 5 Day," "Core Summit View 3 Day," " views are located, add a new button labeled Single Day View." This button should be styled consistently with the existing view-switching buttons.
+
+* Single Day View UI:
+
+* Upon clicking the new "Single Day View" button, the main content area should render a single-day agenda view.
+
+* This view should adopt a user interface that is logically consistent with the existing multi-day views, but optimized for a single day's schedule (e.g., a vertical timeline with hourly slots).
+
+* Day Selection Functionality:
+
+* Within this new "Single Day View," implement a clear and intuitive mechanism for the user to select the specific date they wish to view.
+
+Constraint Checklist & Acceptance Criteria:
+
+
+
+The "Strategic Dashboard Tile" must be completely removed from the DOM when viewing the agenda planner.
+
+The old single-day view functionality must be entirely deleted.
+
+A new "1 Day" button must be present alongside the "5 Day," "3 Day," and "Week" view toggles.
+
+Clicking the "1 Day" button must switch the main display to a single-day layout.
+
+The single-day layout must include a feature allowing the user to easily change the displayed day.
+
+All existing functionalities of the other views ("5 Day," "3 Day," "Week") must remain unchanged and fully functional.
+
+Please proceed with modifying the code to meet these specifications.
