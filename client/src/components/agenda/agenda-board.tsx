@@ -1922,8 +1922,8 @@ export default function AgendaBoard({
             </div>
           )}
 
-          {/* Session Suggestion Form for Proposers ONLY */}
-          {!isInEditMode && user && user.role === 'proposer' && (
+          {/* Session Suggestion Form */}
+          {!isInEditMode && user && (
             showSuggestionForm ? (
               <SessionSuggestionForm 
                 item={item} 
