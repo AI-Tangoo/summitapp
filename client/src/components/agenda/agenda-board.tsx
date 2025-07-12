@@ -1676,62 +1676,102 @@ export default function AgendaBoard({
             )}
           </div>
           
-          {/* CTA Buttons Section - Always at the end, regardless of edit mode */}
-          <div className="border-t border-slate-100 pt-4 mt-4">
-            <div className="flex items-center space-x-2 mb-3">
-              <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
-                <ExternalLink className="w-3 h-3 text-emerald-600" />
+          {/* Resources Section - Show differently in edit vs view mode */}
+          {isInEditMode ? (
+            /* Edit Mode: Show URL input fields only */
+            <div className="border-t border-slate-100 pt-4 mt-4">
+              <div className="flex items-center space-x-2 mb-3">
+                <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
+                  <ExternalLink className="w-3 h-3 text-emerald-600" />
+                </div>
+                <div className="font-medium text-xs text-slate-500 uppercase">Resources</div>
               </div>
-              <div className="font-medium text-xs text-slate-500 uppercase">Resources</div>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {/* ClickUP Button - Show if URL exists */}
-              {item.clickupUrl && (
-                <a
-                  href={item.clickupUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg text-xs font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:shadow-lg"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>ClickUP</span>
-                </a>
-              )}
-              
-              {/* Notes Button - Show if URL exists */}
-              {item.notesUrl && (
-                <a
-                  href={item.notesUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg text-xs font-medium hover:from-green-600 hover:to-green-700 transition-all duration-200 hover:shadow-lg"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>Notes</span>
-                </a>
-              )}
-              
-              {/* Slides Button - Show if URL exists */}
-              {item.slidesUrl && (
-                <a
-                  href={item.slidesUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg text-xs font-medium hover:from-purple-600 hover:to-purple-700 transition-all duration-200 hover:shadow-lg"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>Slides</span>
-                </a>
-              )}
-            </div>
-            
-            {/* Show message if no resources */}
-            {!item.clickupUrl && !item.notesUrl && !item.slidesUrl && (
-              <div className="text-slate-400 text-xs italic text-center py-2">
-                No resources available for this session
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">ClickUP URL</label>
+                  <input
+                    type="url"
+                    value={editFormData.clickupUrl || ''}
+                    onChange={(e) => handleEditFormChange('clickupUrl', e.target.value)}
+                    placeholder="https://app.clickup.com/..."
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Notes URL</label>
+                  <input
+                    type="url"
+                    value={editFormData.notesUrl || ''}
+                    onChange={(e) => handleEditFormChange('notesUrl', e.target.value)}
+                    placeholder="https://docs.google.com/..."
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Slides URL</label>
+                  <input
+                    type="url"
+                    value={editFormData.slidesUrl || ''}
+                    onChange={(e) => handleEditFormChange('slidesUrl', e.target.value)}
+                    placeholder="https://slides.google.com/..."
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            /* View Mode: Show CTA buttons only if URLs exist */
+            (item.clickupUrl || item.notesUrl || item.slidesUrl) && (
+              <div className="border-t border-slate-100 pt-4 mt-4">
+                <div className="flex items-center space-x-2 mb-3">
+                  <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
+                    <ExternalLink className="w-3 h-3 text-emerald-600" />
+                  </div>
+                  <div className="font-medium text-xs text-slate-500 uppercase">Resources</div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {/* ClickUP Button - Show if URL exists */}
+                  {item.clickupUrl && (
+                    <a
+                      href={item.clickupUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg text-xs font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:shadow-lg"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>ClickUP</span>
+                    </a>
+                  )}
+                  
+                  {/* Notes Button - Show if URL exists */}
+                  {item.notesUrl && (
+                    <a
+                      href={item.notesUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg text-xs font-medium hover:from-green-600 hover:to-green-700 transition-all duration-200 hover:shadow-lg"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Notes</span>
+                    </a>
+                  )}
+                  
+                  {/* Slides Button - Show if URL exists */}
+                  {item.slidesUrl && (
+                    <a
+                      href={item.slidesUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg text-xs font-medium hover:from-purple-600 hover:to-purple-700 transition-all duration-200 hover:shadow-lg"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Slides</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            )
+          )}
 
           {/* Edit Mode Indicator */}
           {isInEditMode && (
