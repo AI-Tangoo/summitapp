@@ -4,92 +4,11 @@ import SessionModal from "@/components/agenda/session-modal";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+
 import { Button } from "@/components/ui/button";
-import { FileText, MessageSquare } from "lucide-react";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
-} from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
+import { FileText } from "lucide-react";
 
-// Overall Suggestion Dialog Component  
-function OverallSuggestionDialog() {
-  const [suggestion, setSuggestion] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const { toast } = useToast();
-  const { user } = useAuth();
-
-  const submitSuggestionMutation = useMutation({
-    mutationFn: async (suggestionData: any) => {
-      return await apiRequest("/api/suggestions", {
-        method: "POST",
-        body: JSON.stringify(suggestionData),
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Suggestion Submitted",
-        description: "Your overall agenda suggestion has been submitted successfully.",
-      });
-      setSuggestion('');
-      setIsOpen(false);
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to submit suggestion. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSubmit = () => {
-    if (!suggestion.trim()) return;
-    
-    submitSuggestionMutation.mutate({
-      type: 'overall',
-      suggestion: suggestion.trim(),
-      sessionTitle: 'Overall Agenda',
-      userEmail: user?.email
-    });
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl transition-all duration-200">
-          <MessageSquare className="w-4 h-4 mr-2" />
-          Suggest Overall Changes
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Overall Agenda Suggestion</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <Textarea
-            placeholder="Share your suggestions for the overall summit agenda structure, timing, or content..."
-            value={suggestion}
-            onChange={(e) => setSuggestion(e.target.value)}
-            className="min-h-[150px]"
-          />
-          <Button 
-            onClick={handleSubmit} 
-            className="w-full"
-            disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
-          >
-            {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
+// Overall suggestion component moved to agenda-board.tsx with proper permission handling
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -119,7 +38,7 @@ export default function Agenda() {
       {/* Action Controls */}
       <div className="flex justify-between items-center mb-8">
         <div className="flex space-x-2">
-          <OverallSuggestionDialog />
+          {/* Overall suggestion moved to agenda board component */}
         </div>
         <div className="flex space-x-2">
           {canEditContent && (

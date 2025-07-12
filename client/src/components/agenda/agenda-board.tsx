@@ -61,16 +61,8 @@ function OverallSuggestionDialog() {
   const { toast } = useToast();
   const { user, canMakeProposals } = useAuth();
 
-  // Debug logging
-  console.log('OverallSuggestionDialog Debug:', {
-    user: user,
-    userRole: user?.role,
-    canMakeProposals: canMakeProposals
-  });
-
   // Don't render if user can't make proposals
   if (!canMakeProposals) {
-    console.log('OverallSuggestionDialog: Not rendering because canMakeProposals is false');
     return null;
   }
 
@@ -348,13 +340,7 @@ export default function AgendaBoard({
   const { canEditContent, canMakeProposals, user } = useAuth();
   const { toast } = useToast();
 
-  // Debug logging for permissions
-  console.log('AgendaBoard Debug:', {
-    user: user,
-    userRole: user?.role,
-    canMakeProposals: canMakeProposals,
-    canEditContent: canEditContent
-  });
+
 
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
@@ -1008,19 +994,7 @@ export default function AgendaBoard({
               </div>
             </div>
             
-            {/* Overall Agenda Suggestion Button for Proposers ONLY */}
-            {canMakeProposals && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
-                <OverallSuggestionDialog />
-              </div>
-            )}
-            
-            {/* Debug info for testing */}
-            {process.env.NODE_ENV === 'development' && (
-              <div className="text-xs text-gray-500 mt-2">
-                Debug: canMakeProposals={String(canMakeProposals)}, role={user?.role}
-              </div>
-            )}
+
           </div>
 
         </div>
