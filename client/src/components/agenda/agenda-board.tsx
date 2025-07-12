@@ -295,6 +295,31 @@ export default function AgendaBoard({
     setTileFormData({});
   };
 
+  // Delete item function
+  const handleDeleteItem = async (itemId: number) => {
+    try {
+      await apiRequest(`/api/agenda/${itemId}`, {
+        method: 'DELETE'
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      setEditMode(null);
+      setFixedPopover(null);
+      setHoveredItem(null);
+      
+      toast({
+        title: "Success",
+        description: "Session deleted successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete session",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Close popover when clicking outside
   const handleOutsideClick = (e: MouseEvent) => {
     // Don't close popover if we're in edit mode
@@ -1126,6 +1151,22 @@ export default function AgendaBoard({
                         }}
                         draggable={!isReadOnly && !isDraftMode}
                       >
+                        {/* Delete button for edit mode */}
+                        {isInEditMode && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`Are you sure you want to delete "${session.title}"?`)) {
+                                handleDeleteItem(session.id);
+                              }
+                            }}
+                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold z-[10000] shadow-lg transition-colors"
+                            title="Delete session"
+                          >
+                            ×
+                          </button>
+                        )}
+
                         {/* Adaptive Content Based on Final Tile Size */}
                         <div 
                           className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${is15MinSession ? 'p-0' : finalHeight < 50 ? 'p-1' : finalHeight < 80 ? 'p-2' : 'p-3'}`}
