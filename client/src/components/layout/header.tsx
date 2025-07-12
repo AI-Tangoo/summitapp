@@ -30,7 +30,7 @@ export default function Header() {
       case 'super_admin': return 'bg-red-600';
       case 'admin': return 'bg-blue-600';
       case 'approver': return 'bg-green-600';
-      case 'proposer': return 'bg-yellow-600';
+
       case 'commenter': return 'bg-yellow-600';
       case 'viewer': return 'bg-gray-600';
       default: return 'bg-gray-600';
@@ -42,7 +42,7 @@ export default function Header() {
       case 'super_admin': return 'Super Admin';
       case 'admin': return 'Admin';
       case 'approver': return 'Approver';
-      case 'proposer': return 'Proposer';
+
       case 'commenter': return 'Commenter';
       case 'viewer': return 'Viewer';
       default: return role;

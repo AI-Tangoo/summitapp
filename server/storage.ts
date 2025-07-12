@@ -180,7 +180,7 @@ export class DatabaseStorage implements IStorage {
       .set({ reviewedBy: null })
       .where(eq(suggestions.reviewedBy, id));
     
-    // Delete proposals where the user is the proposer (can't set to null due to NOT NULL constraint)
+    // Delete proposals where the user is the creator (can't set to null due to NOT NULL constraint)
     await db.delete(proposals).where(eq(proposals.proposedBy, id));
     
     // Update proposals to set reviewedBy to null (this field can be null)

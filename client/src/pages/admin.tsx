@@ -42,7 +42,7 @@ interface Proposal {
 
 const roleOptions = [
   { value: 'viewer', label: 'Viewer', description: 'Can only view content' },
-  { value: 'proposer', label: 'Proposer', description: 'Can create draft agendas and proposals' },
+
   { value: 'contributor', label: 'Contributor', description: 'Can make suggestions on agenda items' },
   { value: 'approver', label: 'Approver', description: 'Can approve proposals' },
   { value: 'admin', label: 'Admin', description: 'Can manage content and users' },
@@ -54,7 +54,7 @@ const getRoleBadgeVariant = (role: string) => {
     case 'super_admin': return 'destructive';
     case 'admin': return 'destructive';
     case 'approver': return 'default';
-    case 'proposer': return 'secondary';
+
     case 'contributor': return 'secondary';
     case 'commenter': return 'secondary';
     case 'viewer': return 'outline';

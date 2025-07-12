@@ -74,7 +74,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  role: varchar("role", { length: 20 }).notNull().default("viewer"), // super_admin, admin, approver, proposer, viewer
+  role: varchar("role", { length: 20 }).notNull().default("viewer"), // super_admin, admin, approver, contributor, viewer
   invitedBy: varchar("invited_by").references(() => users.id),
   status: varchar("status", { length: 20 }).notNull().default("active"), // active, inactive, pending
   createdAt: timestamp("created_at").defaultNow(),
@@ -111,7 +111,7 @@ export const proposals = pgTable("proposals", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Draft agenda items table for proposer's draft mode
+// Draft agenda items table for contributor's draft mode
 export const draftAgendaItems = pgTable("draft_agenda_items", {
   id: serial("id").primaryKey(),
   draftId: varchar("draft_id").notNull(), // User's draft identifier (user_id)

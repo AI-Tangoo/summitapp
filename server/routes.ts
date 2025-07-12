@@ -260,8 +260,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Draft agenda API routes (for proposers)
-  app.get("/api/draft-agenda", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  // Draft agenda API routes (for contributors)
+  app.get("/api/draft-agenda", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const userId = req.currentUser.id;
       const draftItems = await storage.getDraftAgendaItems(userId);
@@ -272,7 +272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/draft-agenda", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post("/api/draft-agenda", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const userId = req.currentUser.id;
       const itemData = { ...req.body, draftId: userId };
@@ -284,7 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/draft-agenda/:id", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  app.put("/api/draft-agenda/:id", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
       const item = await storage.updateDraftAgendaItem(parseInt(id), req.body);
@@ -295,7 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/draft-agenda/:id", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  app.delete("/api/draft-agenda/:id", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
       await storage.deleteDraftAgendaItem(parseInt(id));
@@ -306,7 +306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/draft-agenda/copy-live", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post("/api/draft-agenda/copy-live", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const userId = req.currentUser.id;
       await storage.copyLiveAgendaToDraft(userId);
@@ -317,7 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/draft-agenda/submit", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post("/api/draft-agenda/submit", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const userId = req.currentUser.id;
       const { description } = req.body;
@@ -329,7 +329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/draft-agenda/clear", isAuthenticated, requireRole(['proposer', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post("/api/draft-agenda/clear", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const userId = req.currentUser.id;
       await storage.clearDraftAgenda(userId);
@@ -495,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/proposals', isAuthenticated, requireRole(['proposer', 'commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
+  app.post('/api/proposals', isAuthenticated, requireRole(['contributor', 'commenter', 'approver', 'admin', 'super_admin']), async (req: any, res) => {
     try {
       const { type, notes, ...proposalData } = req.body;
       
@@ -572,7 +572,7 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
         await storage.updateAgendaItem(proposal.agendaItemId, proposal.proposedChanges as any);
       }
       
-      // Notify the proposer
+      // Notify the creator
       await storage.createNotification({
         userId: proposal.proposedBy,
         type: 'proposal_approved',
@@ -594,7 +594,7 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
       const { reviewComment } = req.body;
       const proposal = await storage.rejectProposal(parseInt(id), req.user.claims.sub, reviewComment);
       
-      // Notify the proposer
+      // Notify the creator
       await storage.createNotification({
         userId: proposal.proposedBy,
         type: 'proposal_rejected',
@@ -646,7 +646,7 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
       const userRole = user?.role || 'viewer';
       
       if (!canMakeProposals(userRole)) {
-        return res.status(403).json({ message: "Access denied: Only proposers can submit suggestions" });
+        return res.status(403).json({ message: "Access denied: Only contributors can submit suggestions" });
       }
       
       const suggestionData = {
