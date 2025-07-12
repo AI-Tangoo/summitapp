@@ -917,9 +917,12 @@ export default function AgendaBoard({
       
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-        <div className={`grid ${filteredDays.length === 5 ? 'grid-cols-6' : 'grid-cols-4'} shadow-inner relative`} style={{ minHeight: `${17 * 80 + 64}px` }}>
+        <div className="grid shadow-inner relative" style={{ 
+          minHeight: `${17 * 80 + 64}px`,
+          gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+        }}>
           {/* Compact Time Column */}
-          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50 w-16 min-w-16 max-w-16">
+          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
