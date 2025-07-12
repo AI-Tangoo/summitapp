@@ -961,8 +961,8 @@ export default function AgendaBoard({
                 )}
               </div>
               
-              {/* Refined Time Grid - Extended to 16 hours (8 AM to 12 AM) */}
-              {Array.from({ length: 16 }, (_, i) => (
+              {/* Refined Time Grid - Extended to 17 hours (7 AM to 11 PM) */}
+              {Array.from({ length: 17 }, (_, i) => (
                 <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
@@ -985,21 +985,9 @@ export default function AgendaBoard({
                   }
                   const sessionEndTime = sessionStartTime + item.duration;
                   
-                  // Find or create time slot
-                  let slot = timeSlots.find(s => 
-                    (sessionStartTime >= s.startTime && sessionStartTime < s.endTime) ||
-                    (sessionEndTime > s.startTime && sessionEndTime <= s.endTime) ||
-                    (sessionStartTime <= s.startTime && sessionEndTime >= s.endTime)
-                  );
-                  
-                  if (!slot) {
-                    slot = { startTime: sessionStartTime, endTime: sessionEndTime, items: [] };
-                    timeSlots.push(slot);
-                  } else {
-                    // Expand slot to encompass all overlapping items
-                    slot.startTime = Math.min(slot.startTime, sessionStartTime);
-                    slot.endTime = Math.max(slot.endTime, sessionEndTime);
-                  }
+                  // Create individual time slot for each item to prevent overlapping
+                  const slot = { startTime: sessionStartTime, endTime: sessionEndTime, items: [] };
+                  timeSlots.push(slot);
                   
                   slot.items.push({
                     ...item,
@@ -1017,10 +1005,9 @@ export default function AgendaBoard({
                     const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
                     const height = Math.max(item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48, (item.duration / 60) * 80); // Special handling for 15-minute items
                     
-                    // Calculate horizontal positioning for overlapping items
-                    const totalItemsInSlot = slot.items.length;
-                    const widthPercentage = totalItemsInSlot > 1 ? 100 / totalItemsInSlot : 100;
-                    const leftPercentage = totalItemsInSlot > 1 ? (slotIndex * widthPercentage) : 0;
+                    // Simple horizontal positioning - full width for each item
+                    const widthPercentage = 100;
+                    const leftPercentage = 0;
                     
                     const startTimeStr = minutesToTime(sessionStartTime);
                     const isInEditMode = editMode?.itemId === item.id && editMode?.dayId === dayInfo.dayId;
@@ -1031,8 +1018,8 @@ export default function AgendaBoard({
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${64 + topPosition + 4}px`, // 64px offset for header + 4px spacing
-                          left: `${10 + leftPercentage * 0.01 * (100 - 20)}%`, // Dynamic left positioning with better margins
-                          width: `${widthPercentage * 0.92}%`, // Dynamic width with adequate gap
+                          left: `4px`, // Fixed left margin
+                          width: `calc(100% - 8px)`, // Full width with small margins
                           height: `${Math.max(height - 4, item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48)}px`, // Special handling for 15-minute items
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
