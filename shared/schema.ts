@@ -15,6 +15,10 @@ export const agendaItems = pgTable("agenda_items", {
   dayId: text("day_id").notNull(),
   position: integer("position").notNull(),
   resources: json("resources").default([]),
+  // CTA Resource URLs
+  clickupUrl: text("clickup_url"),
+  notesUrl: text("notes_url"),
+  slidesUrl: text("slides_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

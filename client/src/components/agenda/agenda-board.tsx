@@ -1278,21 +1278,95 @@ export default function AgendaBoard({
                     placeholder="Facilitator name"
                   />
                 </div>
+
+                {/* Resource URLs Section */}
+                <div className="border-t border-slate-200 pt-4">
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Resource URLs</h4>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">ClickUP URL</label>
+                      <input
+                        type="url"
+                        value={editFormData.clickupUrl || ''}
+                        onChange={(e) => handleEditFormChange('clickupUrl', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="https://app.clickup.com/..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">Notes URL</label>
+                      <input
+                        type="url"
+                        value={editFormData.notesUrl || ''}
+                        onChange={(e) => handleEditFormChange('notesUrl', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="https://docs.google.com/..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">Slides URL</label>
+                      <input
+                        type="url"
+                        value={editFormData.slidesUrl || ''}
+                        onChange={(e) => handleEditFormChange('slidesUrl', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="https://slides.google.com/..."
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : (
-              // Display Mode
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="space-y-3">
+              // Display Mode - Comprehensive Information Display
+              <div className="space-y-4 text-sm">
+                {/* Timing Information */}
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Start Time - Always show */}
+                  {item.startTime && (
+                    <div className="flex items-center space-x-2 text-slate-600">
+                      <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
+                        <div className="font-semibold">{item.startTime}</div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* End Time - Only show if exists */}
+                  {item.endTime && (
+                    <div className="flex items-center space-x-2 text-slate-600">
+                      <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
+                        <div className="font-semibold">{item.endTime}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Duration and Facilitator */}
+                <div className="grid grid-cols-2 gap-4">
                   <div className="flex items-center space-x-2 text-slate-600">
                     <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
                       <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
-                    <span className="font-medium">{item.duration} minutes</span>
+                    <div>
+                      <div className="font-medium text-xs text-slate-500 uppercase">Duration</div>
+                      <div className="font-semibold">{item.duration} minutes</div>
+                    </div>
                   </div>
-                </div>
-                <div className="space-y-3">
+                  
+                  {/* Facilitator - Only show if exists */}
                   {item.facilitator && (
                     <div className="flex items-center space-x-2 text-slate-600">
                       <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
@@ -1300,7 +1374,105 @@ export default function AgendaBoard({
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                       </div>
-                      <span className="font-medium truncate">{item.facilitator}</span>
+                      <div>
+                        <div className="font-medium text-xs text-slate-500 uppercase">Facilitator</div>
+                        <div className="font-semibold truncate">{item.facilitator}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Learning Objectives - Only show if exists */}
+                {item.objective && (
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
+                    </div>
+                    <div className="pl-7 text-slate-700 text-sm leading-relaxed">
+                      {item.objective.split('\n').map((line, idx) => (
+                        <div key={idx} className="mb-1">{line}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Description - Only show if exists */}
+                {item.description && (
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-5 h-5 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                      </div>
+                      <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
+                    </div>
+                    <div className="pl-7 text-slate-700 text-sm leading-relaxed">
+                      {item.description.split('\n').map((line, idx) => (
+                        <div key={idx} className="mb-1">{line}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* CTA Buttons Section */}
+                <div className="border-t border-slate-100 pt-4">
+                  <div className="flex items-center space-x-2 mb-3">
+                    <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
+                      <ExternalLink className="w-3 h-3 text-emerald-600" />
+                    </div>
+                    <div className="font-medium text-xs text-slate-500 uppercase">Resources</div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {/* ClickUP Button - Show if URL exists */}
+                    {item.clickupUrl && (
+                      <a
+                        href={item.clickupUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg text-xs font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:shadow-lg"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>ClickUP</span>
+                      </a>
+                    )}
+                    
+                    {/* Notes Button - Show if URL exists */}
+                    {item.notesUrl && (
+                      <a
+                        href={item.notesUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg text-xs font-medium hover:from-green-600 hover:to-green-700 transition-all duration-200 hover:shadow-lg"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Notes</span>
+                      </a>
+                    )}
+                    
+                    {/* Slides Button - Show if URL exists */}
+                    {item.slidesUrl && (
+                      <a
+                        href={item.slidesUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg text-xs font-medium hover:from-purple-600 hover:to-purple-700 transition-all duration-200 hover:shadow-lg"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Slides</span>
+                      </a>
+                    )}
+                  </div>
+                  
+                  {/* Show message if no resources */}
+                  {!item.clickupUrl && !item.notesUrl && !item.slidesUrl && (
+                    <div className="text-slate-400 text-xs italic text-center py-2">
+                      No resources available for this session
                     </div>
                   )}
                 </div>
