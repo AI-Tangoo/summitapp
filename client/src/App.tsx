@@ -10,6 +10,7 @@ import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
 import Proposals from "@/pages/proposals";
 import Admin from "@/pages/admin";
+import ColorManagement from "@/pages/color-management";
 import NotFound from "@/pages/not-found";
 import Join from "@/pages/join";
 import Landing from "@/pages/landing";
@@ -29,6 +30,7 @@ function Router() {
           <Route path="/speakers" component={Speakers} />
           <Route path="/proposals" component={Proposals} />
           <Route path="/admin" component={Admin} />
+          <Route path="/admin/colors" component={ColorManagement} />
         </>
       )}
       <Route component={NotFound} />

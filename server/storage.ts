@@ -7,6 +7,7 @@ import {
   comments,
   notifications,
   invites,
+  sessionColors,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -23,9 +24,11 @@ import {
   type InsertNotification,
   type Invite,
   type InsertInvite,
+  type SessionColor,
+  type InsertSessionColor,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, gt } from "drizzle-orm";
+import { eq, and, or, desc, gt, asc } from "drizzle-orm";
 
 export interface IStorage {
   // User management for Replit Auth
@@ -86,6 +89,14 @@ export interface IStorage {
   createNotification(notification: InsertNotification): Promise<Notification>;
   markNotificationAsRead(id: number): Promise<void>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
+  
+  // Session Color management
+  getSessionColors(): Promise<SessionColor[]>;
+  getSessionColor(id: string): Promise<SessionColor | undefined>;
+  createSessionColor(color: InsertSessionColor): Promise<SessionColor>;
+  updateSessionColor(id: string, color: Partial<InsertSessionColor>): Promise<SessionColor>;
+  deleteSessionColor(id: string): Promise<void>;
+  getActiveSessionColors(): Promise<SessionColor[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -473,6 +484,42 @@ export class DatabaseStorage implements IStorage {
       .update(notifications)
       .set({ isRead: true })
       .where(eq(notifications.userId, userId));
+  }
+
+  // Session Color management methods
+  async getSessionColors(): Promise<SessionColor[]> {
+    return await db.select().from(sessionColors).orderBy(asc(sessionColors.sortOrder), asc(sessionColors.name));
+  }
+
+  async getSessionColor(id: string): Promise<SessionColor | undefined> {
+    const [color] = await db.select().from(sessionColors).where(eq(sessionColors.id, id));
+    return color;
+  }
+
+  async createSessionColor(color: InsertSessionColor): Promise<SessionColor> {
+    const [newColor] = await db.insert(sessionColors).values(color).returning();
+    return newColor;
+  }
+
+  async updateSessionColor(id: string, color: Partial<InsertSessionColor>): Promise<SessionColor> {
+    const [updatedColor] = await db
+      .update(sessionColors)
+      .set({ ...color, updatedAt: new Date() })
+      .where(eq(sessionColors.id, id))
+      .returning();
+    return updatedColor;
+  }
+
+  async deleteSessionColor(id: string): Promise<void> {
+    await db.delete(sessionColors).where(eq(sessionColors.id, id));
+  }
+
+  async getActiveSessionColors(): Promise<SessionColor[]> {
+    return await db
+      .select()
+      .from(sessionColors)
+      .where(eq(sessionColors.isActive, true))
+      .orderBy(asc(sessionColors.sortOrder), asc(sessionColors.name));
   }
 }
 

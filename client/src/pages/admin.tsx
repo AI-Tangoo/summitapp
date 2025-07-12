@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
-import { Shield, Users, Clock, CheckCircle, XCircle, Trash2, UserPlus, Mail } from "lucide-react";
+import { Shield, Users, Clock, CheckCircle, XCircle, Trash2, UserPlus, Mail, Palette } from "lucide-react";
+import { Link } from "wouter";
 
 interface User {
   id: string;
@@ -358,6 +359,15 @@ export default function Admin() {
             <Clock className="h-4 w-4" />
             Pending Proposals ({proposals.length})
           </Button>
+          <Link href="/admin/colors">
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 hover:bg-purple-50 hover:border-purple-300"
+            >
+              <Palette className="h-4 w-4" />
+              Session Colors
+            </Button>
+          </Link>
         </div>
 
         {/* Users Tab */}

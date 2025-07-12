@@ -148,6 +148,23 @@ export const invites = pgTable("invites", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Session Colors table for persistent color management
+export const sessionColors = pgTable("session_colors", {
+  id: varchar("id", { length: 50 }).primaryKey(), // e.g., 'blue', 'emerald'
+  name: varchar("name", { length: 100 }).notNull(), // e.g., 'Ocean Blue'
+  label: varchar("label", { length: 50 }).notNull(), // e.g., 'Blue'
+  bgClass: varchar("bg_class", { length: 100 }).notNull(), // e.g., 'bg-blue-500'
+  borderClass: varchar("border_class", { length: 100 }).notNull(), // e.g., 'border-blue-500'
+  textClass: varchar("text_class", { length: 100 }).notNull().default("text-white"),
+  gradient: text("gradient").notNull(), // CSS gradient string
+  primaryColor: varchar("primary_color", { length: 7 }).notNull(), // hex color
+  secondaryColor: varchar("secondary_color", { length: 7 }).notNull(), // hex color
+  sortOrder: integer("sort_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Schema definitions for new tables
 export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
@@ -194,5 +211,12 @@ export const insertInviteSchema = createInsertSchema(invites).omit({
   createdAt: true,
 });
 
+export const insertSessionColorSchema = createInsertSchema(sessionColors).omit({
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertInvite = z.infer<typeof insertInviteSchema>;
 export type Invite = typeof invites.$inferSelect;
+export type InsertSessionColor = z.infer<typeof insertSessionColorSchema>;
+export type SessionColor = typeof sessionColors.$inferSelect;

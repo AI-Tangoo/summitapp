@@ -7,7 +7,8 @@ import {
   insertSpeakerSchema, 
   insertProposalSchema, 
   insertCommentSchema,
-  insertNotificationSchema 
+  insertNotificationSchema,
+  insertSessionColorSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -366,6 +367,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.log(`Error deleting speaker: ${error}`);
       res.status(500).json({ error: "Failed to delete speaker" });
+    }
+  });
+
+  // Session Color API routes (Admin/Super Admin only)
+  app.get("/api/session-colors", isAuthenticated, async (req, res) => {
+    try {
+      const colors = await storage.getSessionColors();
+      res.json(colors);
+    } catch (error) {
+      console.log(`Error getting session colors: ${error}`);
+      res.status(500).json({ error: "Failed to get session colors" });
+    }
+  });
+
+  app.get("/api/session-colors/active", isAuthenticated, async (req, res) => {
+    try {
+      const colors = await storage.getActiveSessionColors();
+      res.json(colors);
+    } catch (error) {
+      console.log(`Error getting active session colors: ${error}`);
+      res.status(500).json({ error: "Failed to get active session colors" });
+    }
+  });
+
+  app.get("/api/session-colors/:id", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const color = await storage.getSessionColor(id);
+      if (!color) {
+        return res.status(404).json({ error: "Session color not found" });
+      }
+      res.json(color);
+    } catch (error) {
+      console.log(`Error getting session color: ${error}`);
+      res.status(500).json({ error: "Failed to get session color" });
+    }
+  });
+
+  app.post("/api/session-colors", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      const validatedData = insertSessionColorSchema.parse(req.body);
+      const color = await storage.createSessionColor(validatedData);
+      res.status(201).json(color);
+    } catch (error) {
+      console.log(`Error creating session color: ${error}`);
+      res.status(400).json({ error: "Failed to create session color" });
+    }
+  });
+
+  app.put("/api/session-colors/:id", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertSessionColorSchema.partial().parse(req.body);
+      const color = await storage.updateSessionColor(id, validatedData);
+      res.json(color);
+    } catch (error) {
+      console.log(`Error updating session color: ${error}`);
+      res.status(400).json({ error: "Failed to update session color" });
+    }
+  });
+
+  app.delete("/api/session-colors/:id", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      // Check if there are other colors available
+      const allColors = await storage.getSessionColors();
+      if (allColors.length <= 1) {
+        return res.status(400).json({ error: "Cannot delete the last session color" });
+      }
+      
+      await storage.deleteSessionColor(id);
+      res.status(204).send();
+    } catch (error) {
+      console.log(`Error deleting session color: ${error}`);
+      res.status(500).json({ error: "Failed to delete session color" });
     }
   });
 
