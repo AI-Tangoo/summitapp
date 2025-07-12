@@ -917,7 +917,7 @@ export default function AgendaBoard({
       {/* Premium Executive Calendar Grid */}
       <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
-          minHeight: `${17 * 80 + 64}px`,
+          minHeight: `${18 * 80 + 64}px`,
           gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
           {/* Compact Time Column */}
@@ -925,36 +925,34 @@ export default function AgendaBoard({
             <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
-            {Array.from({ length: 17 }, (_, i) => {
-              const hour = 7 + i;
-              let hourNumber, period;
+            {Array.from({ length: 18 }, (_, i) => {
+              const hour = 6 + i;
+              let hourNumber;
               if (hour === 24) {
                 hourNumber = "12";
-                period = "AM";
               } else if (hour > 24) {
                 hourNumber = `${hour - 24}`;
-                period = "AM";
               } else if (hour === 12) {
                 hourNumber = "12";
-                period = "PM";
               } else if (hour > 12) {
                 hourNumber = `${hour - 12}`;
-                period = "PM";
               } else {
                 hourNumber = `${hour}`;
-                period = "AM";
               }
+              
+              // Don't show the 6 AM label (first hour)
+              const showTimeLabel = hour !== 6;
+              
               return (
                 <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
-                  {/* Stacked Time Format - Positioned so hour line passes through middle */}
-                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center leading-none">
-                    <div className="text-lg font-semibold text-slate-700 leading-none">
-                      {hourNumber}
+                  {/* Hour number only - centered on the hour line (skip 6 AM) */}
+                  {showTimeLabel && (
+                    <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                      <div className="text-lg font-semibold text-slate-700 leading-none">
+                        {hourNumber}
+                      </div>
                     </div>
-                    <div className="text-xs font-light text-slate-500 leading-none mt-0.5">
-                      {period}
-                    </div>
-                  </div>
+                  )}
                   {/* Horizontal line at the hour boundary */}
                   <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
                 </div>
