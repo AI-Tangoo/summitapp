@@ -1015,7 +1015,7 @@ export default function AgendaBoard({
                     const dayStartMinutes = 7 * 60; // 7:00 AM
                     const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes); // Ensure non-negative
                     const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
-                    const height = Math.max(48, (item.duration / 60) * 80); // Minimum 48px height for short items like coffee breaks
+                    const height = Math.max(item.duration <= 30 ? 60 : 48, (item.duration / 60) * 80); // Minimum 60px for very short items, 48px for others
                     
                     // Calculate horizontal positioning for overlapping items
                     const totalItemsInSlot = slot.items.length;
@@ -1033,7 +1033,7 @@ export default function AgendaBoard({
                           top: `${64 + topPosition + 4}px`, // 64px offset for header + 4px spacing
                           left: `${10 + leftPercentage * 0.01 * (100 - 20)}%`, // Dynamic left positioning with better margins
                           width: `${widthPercentage * 0.92}%`, // Dynamic width with adequate gap
-                          height: `${Math.max(height - 4, 48)}px`, // Minimum height with spacing, increased for short items
+                          height: `${Math.max(height - 4, item.duration <= 30 ? 60 : 48)}px`, // Minimum height with spacing, extra for very short items
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
                             const gradients = getItemGradients(item.color || 'blue');
@@ -1072,8 +1072,8 @@ export default function AgendaBoard({
                         draggable={!isReadOnly && !isDraftMode}
                   >
                     {/* Simplified Calendar Tile Content - Title Only */}
-                    <div className="agenda-calendar-tile p-3 h-full w-full flex items-center justify-center overflow-hidden">
-                      <div className="agenda-calendar-title text-center font-semibold text-white leading-tight text-xs">
+                    <div className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${item.duration <= 30 ? 'p-1' : 'p-3'}`}>
+                      <div className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${item.duration <= 30 ? 'text-[10px]' : 'text-xs'}`}>
                         {item.title}
                       </div>
                     </div>
