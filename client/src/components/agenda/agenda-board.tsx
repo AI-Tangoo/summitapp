@@ -990,8 +990,8 @@ export default function AgendaBoard({
                 )}
               </div>
               
-              {/* Refined Time Grid - Extended to 17 hours (7 AM to 11 PM) */}
-              {Array.from({ length: 17 }, (_, i) => (
+              {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
+              {Array.from({ length: 18 }, (_, i) => (
                 <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
@@ -999,7 +999,7 @@ export default function AgendaBoard({
               {(() => {
                 const pixelsPerHour = 80; // 80px per hour
                 const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
-                const viewStartMinutes = 7 * 60; // 7:00 AM in minutes
+                const viewStartMinutes = 6 * 60; // 6:00 AM in minutes
                 const minTileHeight = 40; // Minimum height for readability
 
                 // Step 1: Calculate precise timing for each session
