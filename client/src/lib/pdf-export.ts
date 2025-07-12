@@ -8,6 +8,8 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
     }
 
     console.log('Starting PDF generation with', agendaItems.length, 'items');
+    console.log('PDF Input - First item data:', agendaItems[0]);
+    console.log('PDF Input - All start times:', agendaItems.map(item => ({ id: item.id, title: item.title, startTime: item.startTime })));
 
     const dayTitles = {
       'day-1': 'Day 1: Monday, September 9, 2025',
@@ -17,14 +19,6 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       'day-5': 'Day 5: Friday, September 13, 2025'
     };
     
-    const dayStartTimes = {
-      'day-1': '16:30',
-      'day-2': '08:00',
-      'day-3': '09:30', 
-      'day-4': '09:00',
-      'day-5': '09:30'
-    };
-
     // Group agenda items by day and sort chronologically
     const agendaByDay: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
@@ -32,16 +26,21 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       if (!agendaByDay[item.dayId]) {
         agendaByDay[item.dayId] = {
           title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
-          startTime: dayStartTimes[item.dayId as keyof typeof dayStartTimes] || '09:00',
+          startTime: '09:00', // Default, will be updated below
           items: []
         };
       }
       agendaByDay[item.dayId].items.push(item);
     });
     
-    // Sort items by position within each day
+    // Sort items by position within each day and set actual start time
     Object.values(agendaByDay).forEach(day => {
       day.items.sort((a, b) => a.position - b.position);
+      // Use the start time of the first session as the day start time
+      if (day.items.length > 0 && day.items[0].startTime) {
+        day.startTime = day.items[0].startTime;
+        console.log(`Day ${day.title} start time set to:`, day.startTime);
+      }
     });
 
     // Get current date for PDF generation timestamp
@@ -439,8 +438,10 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
         let currentTime = timeToMinutes(dayData.startTime);
         
         dayData.items.forEach((item) => {
-          const startTime = minutesToTime(currentTime);
-          const endTime = minutesToTime(currentTime + item.duration);
+          // Use actual session start time if available, otherwise calculate from position
+          const startTime = item.startTime || minutesToTime(currentTime);
+          const endTime = item.endTime || minutesToTime(currentTime + item.duration);
+          console.log(`Session "${item.title}" times:`, { startTime, endTime, itemStartTime: item.startTime });
           
           htmlContent += `
             <div class="session-item">
