@@ -639,9 +639,23 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
   });
 
   // Suggestions API routes
-  app.post("/api/suggestions", async (req, res) => {
+  app.post("/api/suggestions", isAuthenticated, async (req: any, res) => {
     try {
-      const suggestion = await storage.createSuggestion(req.body);
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRole = user?.role || 'viewer';
+      
+      if (!canMakeProposals(userRole)) {
+        return res.status(403).json({ message: "Access denied: Only proposers can submit suggestions" });
+      }
+      
+      const suggestionData = {
+        ...req.body,
+        userId: userId,
+        userEmail: user?.email || '',
+      };
+      
+      const suggestion = await storage.createSuggestion(suggestionData);
       res.json(suggestion);
     } catch (error) {
       console.error("Error creating suggestion:", error);

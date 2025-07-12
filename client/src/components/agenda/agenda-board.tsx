@@ -59,7 +59,12 @@ function OverallSuggestionDialog() {
   const [suggestion, setSuggestion] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, canMakeProposals } = useAuth();
+
+  // Don't render if user can't make proposals
+  if (!canMakeProposals) {
+    return null;
+  }
 
   const submitSuggestionMutation = useMutation({
     mutationFn: async (suggestionData: any) => {
@@ -132,7 +137,12 @@ function OverallSuggestionDialog() {
 function SessionSuggestionForm({ item, onClose }: { item: AgendaItem; onClose: () => void }) {
   const [suggestion, setSuggestion] = useState('');
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, canMakeProposals } = useAuth();
+
+  // Don't render if user can't make proposals
+  if (!canMakeProposals) {
+    return null;
+  }
 
   const submitSuggestionMutation = useMutation({
     mutationFn: async (suggestionData: any) => {
@@ -327,7 +337,7 @@ export default function AgendaBoard({
   agendaItems = [], 
   isReadOnly = false
 }: AgendaBoardProps) {
-  const { canEditContent, user } = useAuth();
+  const { canEditContent, canMakeProposals, user } = useAuth();
   const { toast } = useToast();
 
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -983,7 +993,7 @@ export default function AgendaBoard({
             </div>
             
             {/* Overall Agenda Suggestion Button for Proposers ONLY */}
-            {user && user.role === 'proposer' && (
+            {canMakeProposals && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
                 <OverallSuggestionDialog />
               </div>
@@ -1923,7 +1933,7 @@ export default function AgendaBoard({
           )}
 
           {/* Session Suggestion Form */}
-          {!isInEditMode && user && (
+          {!isInEditMode && canMakeProposals && (
             showSuggestionForm ? (
               <SessionSuggestionForm 
                 item={item} 
