@@ -44,7 +44,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 
 interface AgendaBoardProps {
-  viewMode: 'week' | 'single' | 'full';
+  viewMode: 'single' | 'full';
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
   isDraftMode?: boolean;
@@ -1045,84 +1045,6 @@ export default function AgendaBoard({
     );
   };
 
-  if (viewMode === 'week') {
-    // Sort days in chronological order
-    const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
-      const dayOrder = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
-      return dayOrder.indexOf(dayIdA) - dayOrder.indexOf(dayIdB);
-    });
-
-    return (
-      <div className="space-y-6">
-        {sortedDays.map(([dayId, dayData]) => (
-          <div key={dayId} className="bg-white rounded-xl shadow-lg border border-slate-200 p-8">
-            <div className="flex items-center justify-between mb-6">
-              <div className="space-y-2">
-                <h2 className="text-2xl font-bold text-slate-900">{dayData.title}</h2>
-                <div className="flex items-center space-x-4 text-slate-600">
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Starting at {dayData.startTime}</span>
-                  </span>
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    <span>{dayData.items?.length || 0} sessions</span>
-                  </span>
-                </div>
-              </div>
-              
-              {/* Day Level Proposal Button */}
-              {showProposalButtons && proposals && onProposalChange && (
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="border-green-300 text-green-700 hover:bg-green-100 px-6 py-3"
-                    >
-                      <MessageSquare className="h-5 w-5 mr-2" />
-                      Propose Day Changes
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Propose Changes for {dayData.title}</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <p className="text-sm text-gray-600">
-                        Share your feedback about this entire day's schedule.
-                      </p>
-                      <Textarea
-                        value={proposals.days[dayId] || ''}
-                        onChange={(e) => onProposalChange({
-                          ...proposals,
-                          days: { ...proposals.days, [dayId]: e.target.value }
-                        })}
-                        placeholder="e.g., 'This day feels too packed' or 'Suggest adding more break time' or 'Move the workshop to the afternoon'"
-                        rows={4}
-                      />
-                      <div className="flex justify-end">
-                        <Button>Propose Suggestion</Button>
-                      </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              )}
-            </div>
-            
-            <div className="space-y-4">
-              {renderDay(dayId, dayData)}
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   if (viewMode === 'single') {
     // Sort days in chronological order
     const sortedDays = Object.entries(agendaByDay).sort(([dayIdA], [dayIdB]) => {
@@ -1137,8 +1059,9 @@ export default function AgendaBoard({
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-3">
               <div className="w-3 h-3 bg-tangoo-primary rounded-full"></div>
-              <h3 className="text-lg font-bold text-slate-900">Single Day View</h3>
+              <h3 className="text-lg font-bold text-slate-900">Detailed Day Planning</h3>
             </div>
+
           </div>
           
           <div className="flex space-x-3 overflow-x-auto pb-2">
@@ -1267,7 +1190,67 @@ export default function AgendaBoard({
                 <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
               </div>
             </div>
+            
+            {/* Premium View Selector */}
+            <div className="flex items-center space-x-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                <button
+                  onClick={() => setSummitView('full')}
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                    summitView === 'full' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                  }`}
+                >
+                  Complete View • 5 Days
+                </button>
+                <button
+                  onClick={() => setSummitView('core')}
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                    summitView === 'core' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                  }`}
+                >
+                  Core Summit (3 Days)
+                </button>
+              </div>
+            </div>
+            
+            {showProposalButtons && proposals && onProposalChange && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl transition-all duration-200">
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    Propose Overall Change
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Overall Summit Proposal</DialogTitle>
+                    <DialogDescription>
+                      Share comprehensive feedback and suggestions for the complete summit agenda
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <Textarea
+                      placeholder="Describe your proposed changes for the overall summit agenda structure, timing, or content..."
+                      value={proposals.overall}
+                      onChange={(e) => onProposalChange({
+                        ...proposals,
+                        overall: e.target.value
+                      })}
+                      className="min-h-[150px]"
+                    />
+                    <Button onClick={() => {}} className="w-full">
+                      Submit Overall Proposal
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </div>
+
         </div>
       </div>
       
