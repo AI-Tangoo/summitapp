@@ -1,0 +1,48 @@
+Refactor the calendar's front-end rendering logic to accurately position and size session tiles based on their precise start time and duration. The new system must prevent any visual overlap between concurrent sessions by dynamically adjusting their width and horizontal position. This fix should be robust enough to handle any duration, including 15 and 30-minute sessions.
+
+Core Problem to Solve:
+Currently, session tiles are rendered on top of each other if their time slots are close or overlap. This is especially noticeable for sessions of 15 or 30 minutes. The goal is to stack them side-by-side within the same time block.
+
+Functional Requirements:
+1. Establish a Granular Time-to-Pixel Mapping:
+The foundation of the grid must be based on minutes, not hours. All vertical calculations should be derived from a consistent "pixels per hour" or "pixels per minute" variable.
+
+Example: If one hour in the view is 120px tall, then one minute is 2px.
+
+2. Dynamic Vertical Sizing (height):
+The height of each session tile must be a direct function of its duration in minutes.
+
+Formula: tile_height = duration_in_minutes * pixels_per_minute
+
+Example: A 30-minute session would have a height of 30 * 2px = 60px. A 15-minute session would be 15 * 2px = 30px.
+
+3. Precise Vertical Positioning (top):
+The top position of each tile must be calculated from its start time's minutes from the beginning of the day or the view.
+
+Formula: tile_top_offset = minutes_from_start_of_view * pixels_per_minute
+
+Example: If the view starts at 8:00 AM, a session at 9:15 AM (75 minutes after 8:00 AM) would have a top offset of 75 * 2px = 150px.
+
+4. Implement Collision Detection and Horizontal Stacking:
+This is the most critical step. Before rendering the tiles for a given day, they must be processed to identify and resolve overlaps.
+
+a. Identify Overlap Groups: Iterate through all sessions for the day. Group together any sessions that have overlapping time intervals. A session at 9:00-10:00 overlaps with one at 9:30-10:30.
+
+b. Calculate Dynamic Width: For each group of overlapping sessions, the width of the individual tiles must be divided equally.
+
+tile_width = 100% / number_of_concurrent_sessions_at_any_point_in_the_group
+
+c. Calculate Horizontal Offset (left): Assign a horizontal position to each tile within its overlap group to arrange them in a cascade.
+
+The first tile in the group gets left: 0%.
+
+The second tile gets left: tile_width.
+
+The third tile gets left: 2 * tile_width, and so on.
+
+5. Ensure Minimum Tile Height for Readability:
+For very short durations (e.g., 15 minutes), the calculated height might be too small to read the tile's content.
+
+Rule: Enforce a CSS min-height on all session tiles (e.g., min-height: 40px).
+
+Content Handling: For tiles where the content overflows, use text-overflow: ellipsis and show the full details in a tooltip on hover.

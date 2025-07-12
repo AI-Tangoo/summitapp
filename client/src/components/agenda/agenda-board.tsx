@@ -966,10 +966,15 @@ export default function AgendaBoard({
                 <div key={i} className="h-20 border-b border-slate-100/40"></div>
               ))}
               
-              {/* Premium Session Blocks - Sequential Positioning */}
+              {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
               {(() => {
-                return dayInfo.items?.map((item: any, index: number) => {
-                  // Calculate sequential start time for each item
+                const pixelsPerHour = 80; // 80px per hour
+                const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
+                const viewStartMinutes = 7 * 60; // 7:00 AM in minutes
+                const minTileHeight = 40; // Minimum height for readability
+
+                // Step 1: Calculate precise timing for each session
+                const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
                   let sessionStartTime;
                   if (item.startTime && item.startTime !== '') {
                     sessionStartTime = timeToMinutes(item.startTime);
@@ -980,53 +985,114 @@ export default function AgendaBoard({
                       sessionStartTime += dayInfo.items[i].duration;
                     }
                   }
-                  const dayStartMinutes = 7 * 60; // 7:00 AM
-                  const minutesFromStart = Math.max(0, sessionStartTime - dayStartMinutes);
-                  const topPosition = (minutesFromStart / 60) * 80; // 80px per hour
-                  const height = Math.max(item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48, (item.duration / 60) * 80);
                   
-                  // Add spacing between consecutive items to prevent overlap
-                  const itemSpacing = 8; // 8px gap between items
-                  const adjustedTopPosition = topPosition + (index * itemSpacing);
+                  return {
+                    ...item,
+                    index,
+                    startTime: sessionStartTime,
+                    endTime: sessionStartTime + item.duration,
+                    duration: item.duration
+                  };
+                }) || [];
+
+                // Step 2: Detect overlaps and create collision groups
+                const overlapGroups: any[] = [];
+                
+                sessionTimes.forEach((session) => {
+                  // Find existing group this session overlaps with
+                  let targetGroup = overlapGroups.find(group => 
+                    group.some((existingSession: any) => 
+                      !(session.endTime <= existingSession.startTime || session.startTime >= existingSession.endTime)
+                    )
+                  );
                   
-                  const startTimeStr = minutesToTime(sessionStartTime);
-                  const isInEditMode = editMode?.itemId === item.id && editMode?.dayId === dayInfo.dayId;
+                  if (targetGroup) {
+                    targetGroup.push(session);
+                  } else {
+                    // Create new group
+                    overlapGroups.push([session]);
+                  }
+                });
+
+                // Step 3: Calculate positioning for each group
+                return overlapGroups.flatMap((group) => {
+                  // Sort sessions in group by start time
+                  group.sort((a: any, b: any) => a.startTime - b.startTime);
                   
-                  return (
-                    <div
-                      key={`${dayInfo.dayId}-${index}`}
+                  // Calculate max concurrent sessions at any point in this group
+                  const maxConcurrent = group.reduce((max: number, session: any) => {
+                    const concurrent = group.filter((other: any) => 
+                      other.startTime < session.endTime && other.endTime > session.startTime
+                    ).length;
+                    return Math.max(max, concurrent);
+                  }, 1);
+
+                  // Assign horizontal positions
+                  const columnAssignments: number[] = [];
+                  group.forEach((session: any, index: number) => {
+                    // Find the first available column
+                    let column = 0;
+                    for (let col = 0; col < maxConcurrent; col++) {
+                      const conflictExists = group.slice(0, index).some((prev: any, prevIndex: number) => {
+                        return columnAssignments[prevIndex] === col && 
+                               !(session.startTime >= prev.endTime || session.endTime <= prev.startTime);
+                      });
+                      if (!conflictExists) {
+                        column = col;
+                        break;
+                      }
+                    }
+                    columnAssignments[index] = column;
+                  });
+
+                  // Render each session in the group
+                  return group.map((session: any, groupIndex: number) => {
+                    // Calculate precise positioning
+                    const minutesFromViewStart = Math.max(0, session.startTime - viewStartMinutes);
+                    const topPosition = minutesFromViewStart * pixelsPerMinute;
+                    const height = Math.max(minTileHeight, session.duration * pixelsPerMinute);
+                    
+                    // Calculate horizontal positioning
+                    const tileWidth = 100 / maxConcurrent;
+                    const leftPosition = columnAssignments[groupIndex] * tileWidth;
+                    
+                    const isInEditMode = editMode?.itemId === session.id && editMode?.dayId === dayInfo.dayId;
+                    
+                    return (
+                      <div
+                        key={`${dayInfo.dayId}-${session.index}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
-                          top: `${64 + adjustedTopPosition + 4}px`, // 64px offset for header + spacing
-                          left: `4px`, // Fixed left margin
-                          width: `calc(100% - 8px)`, // Full width with small margins
-                          height: `${Math.max(height - 4, item.duration === 15 ? 70 : item.duration <= 30 ? 60 : 48)}px`, // Special handling for 15-minute items
+                          top: `${64 + topPosition + 4}px`,
+                          left: `${leftPosition}%`,
+                          width: `${tileWidth - 1}%`, // Slight gap between concurrent sessions
+                          height: `${height}px`,
+                          minHeight: `${minTileHeight}px`,
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
-                            const gradients = getItemGradients(item.color || 'blue');
+                            const gradients = getItemGradients(session.color || 'blue');
                             return `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
                           })()
                         }}
                         onMouseEnter={(e) => {
                           const rect = e.currentTarget.getBoundingClientRect();
-                          setHoveredItem({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                          setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
                         }}
                         onMouseLeave={() => {
                           setHoveredItem(null);
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Only set fixed popover if we're not already in edit mode for this item
-                          if (!editMode || editMode.itemId !== item.id.toString()) {
+                          if (!editMode || editMode.itemId !== session.id.toString()) {
                             const rect = e.currentTarget.getBoundingClientRect();
-                            setFixedPopover({ itemId: item.id, dayId: dayInfo.dayId, rect });
-                            setHoveredItem({ itemId: item.id, dayId: dayInfo.dayId, rect });
+                            setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
+                            setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
                           }
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly && !isDraftMode) {
                             setIsDragging(true);
-                            setDraggedItem(item);
+                            setDraggedItem(session);
                             e.dataTransfer.effectAllowed = 'move';
                           } else {
                             e.preventDefault();
@@ -1037,16 +1103,31 @@ export default function AgendaBoard({
                           setDraggedItem(null);
                         }}
                         draggable={!isReadOnly && !isDraftMode}
-                  >
-                    {/* Simplified Calendar Tile Content - Title Only */}
-                    <div className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${item.duration === 15 ? 'p-1' : item.duration <= 30 ? 'p-2' : 'p-3'}`}>
-                      <div className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${item.duration === 15 ? 'text-[9px]' : item.duration <= 30 ? 'text-[10px]' : 'text-xs'}`}>
-                        {item.title}
+                      >
+                        {/* Adaptive Content Based on Tile Size */}
+                        <div className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${height < 50 ? 'p-1' : height < 80 ? 'p-2' : 'p-3'}`}>
+                          <div 
+                            className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${
+                              height < 50 ? 'text-[9px]' : 
+                              height < 80 ? 'text-[10px]' : 
+                              'text-xs'
+                            }`}
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              display: '-webkit-box',
+                              WebkitLineClamp: Math.max(1, Math.floor(height / 16)),
+                              WebkitBoxOrient: 'vertical'
+                            }}
+                            title={session.title} // Tooltip for overflow
+                          >
+                            {session.title}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                  );
-                }) || [];
+                    );
+                  });
+                });
               })()}
         </div>
       ))}
