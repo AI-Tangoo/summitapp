@@ -145,12 +145,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/agenda", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
     try {
+      console.log("Creating agenda item with data:", req.body);
       const validatedData = insertAgendaItemSchema.parse(req.body);
+      console.log("Validated data:", validatedData);
       const item = await storage.createAgendaItem(validatedData);
+      console.log("Created item:", item);
       res.status(201).json(item);
     } catch (error) {
-      console.log(`Error creating agenda item: ${error}`);
-      res.status(400).json({ error: "Failed to create agenda item" });
+      console.error(`Error creating agenda item:`, error);
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+        console.error("Error stack:", error.stack);
+      }
+      res.status(400).json({ error: "Failed to create agenda item", details: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 

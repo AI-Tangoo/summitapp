@@ -9,8 +9,8 @@ export const agendaItems = pgTable("agenda_items", {
   duration: integer("duration").notNull(),
   startTime: text("start_time"), // Format: "HH:MM" or "YYYY-MM-DD HH:MM"
   endTime: text("end_time"), // Format: "HH:MM" or "YYYY-MM-DD HH:MM"
-  objective: text("objective").notNull(),
-  description: text("description").notNull(),
+  objective: text("objective").default(""),
+  description: text("description").default(""),
   facilitator: text("facilitator").default(""),
   dayId: text("day_id").notNull(),
   position: integer("position").notNull(),
