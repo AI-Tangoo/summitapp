@@ -1127,10 +1127,10 @@ export default function AgendaBoard({
           top: `${topPosition}px`,
           height: isInEditMode 
             ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
-            : 'auto',
+            : `${Math.min(400, screenHeight - topPosition - 32)}px`,
           maxHeight: isInEditMode 
             ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
-            : `${Math.max(200, screenHeight - topPosition - 32)}px`
+            : `${Math.min(400, screenHeight - topPosition - 32)}px`
         }}
         onMouseEnter={() => {
           if (!isFixed) {
@@ -1155,7 +1155,7 @@ export default function AgendaBoard({
         <div 
           className={`overflow-y-auto popover-scroll ${isInEditMode ? 'p-3' : 'p-6'}`} 
           style={{ 
-            height: isInEditMode ? 'calc(100% - 10px)' : 'auto',
+            height: isInEditMode ? 'calc(100% - 10px)' : 'calc(100% - 20px)',
             maxHeight: isInEditMode ? 'calc(100% - 10px)' : 'calc(100% - 20px)'
           }}
         >
@@ -1193,9 +1193,27 @@ export default function AgendaBoard({
                 {!isInEditMode && canEditContent && (
                   <button
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
+                      console.log('Edit button clicked for item:', item.id);
+                      
+                      // Force update edit mode state
                       setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
-                      setEditFormData({...item});
+                      
+                      // Set form data with all required fields
+                      setEditFormData({
+                        ...item,
+                        startTime: item.startTime || '',
+                        endTime: item.endTime || '',
+                        facilitator: item.facilitator || '',
+                        objective: item.objective || '',
+                        description: item.description || '',
+                        clickupUrl: item.clickupUrl || '',
+                        notesUrl: item.notesUrl || '',
+                        slidesUrl: item.slidesUrl || ''
+                      });
+                      
+                      console.log('Edit mode set, form data:', item);
                     }}
                     className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
                   >
