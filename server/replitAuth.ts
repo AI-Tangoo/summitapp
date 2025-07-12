@@ -220,9 +220,9 @@ export function canApproveProposals(role: string): boolean {
 }
 
 export function canMakeProposals(role: string): boolean {
-  return ['super_admin', 'admin', 'approver', 'proposer'].includes(role);
+  return ['super_admin', 'admin', 'approver', 'proposer', 'contributor'].includes(role);
 }
 
 export function canViewContent(role: string): boolean {
-  return ['super_admin', 'admin', 'approver', 'proposer', 'viewer'].includes(role);
+  return ['super_admin', 'admin', 'approver', 'proposer', 'contributor', 'viewer'].includes(role);
 }
