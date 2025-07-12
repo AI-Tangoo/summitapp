@@ -226,7 +226,6 @@ export default function AgendaBoard({
   const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const [editFormData, setEditFormData] = useState<Partial<AgendaItem>>({});
-  const [autoSaveTimeout, setAutoSaveTimeout] = useState<NodeJS.Timeout | null>(null);
   const queryClient = useQueryClient();
 
   // Utility functions for time calculations
@@ -246,7 +245,7 @@ export default function AgendaBoard({
     return endTotalMinutes - startTotalMinutes;
   };
 
-  // Handle edit form changes with automatic calculations and real-time updates
+  // Handle edit form changes with automatic calculations
   const handleEditFormChange = (field: string, value: string | number) => {
     setEditFormData(prev => {
       const updated = { ...prev, [field]: value };
@@ -260,65 +259,11 @@ export default function AgendaBoard({
         updated.duration = calculateDuration(updated.startTime, value as string);
       }
       
-      // Auto-save when time-related fields change with debouncing
-      if (['startTime', 'endTime', 'duration'].includes(field) && editMode) {
-        // Clear existing timeout
-        if (autoSaveTimeout) {
-          clearTimeout(autoSaveTimeout);
-        }
-        
-        // Set new timeout for debounced auto-save
-        const newTimeout = setTimeout(() => {
-          autoSaveTimeChanges(updated);
-        }, 800); // Debounce for 800ms
-        
-        setAutoSaveTimeout(newTimeout);
-      }
-      
       return updated;
     });
   };
 
-  // Auto-save function for time-related changes
-  const autoSaveTimeChanges = async (updatedData: Partial<AgendaItem>) => {
-    if (!editMode) return;
-    
-    try {
-      const dataToSave = {
-        title: updatedData.title || '',
-        duration: Number(updatedData.duration) || 0,
-        startTime: updatedData.startTime || '',
-        endTime: updatedData.endTime || '',
-        objective: updatedData.objective || '',
-        description: updatedData.description || '',
-        facilitator: updatedData.facilitator || '',
-        location: updatedData.location || '',
-        dayId: updatedData.dayId || '',
-      };
 
-      await apiRequest(`/api/agenda/${editMode.itemId}`, {
-        method: 'PUT',
-        body: JSON.stringify(dataToSave)
-      });
-      
-      // Refresh the agenda data to reposition tiles immediately
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      
-      toast({
-        title: "Auto-saved",
-        description: "Time changes saved and tile repositioned",
-        duration: 2000,
-      });
-    } catch (error) {
-      console.error('Failed to auto-save time changes:', error);
-      toast({
-        title: "Auto-save failed",
-        description: "Could not save time changes",
-        variant: "destructive",
-        duration: 3000,
-      });
-    }
-  };
 
   // Save edit form data
   const saveEditForm = async () => {
@@ -345,20 +290,14 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Refresh the agenda data
+      // Refresh the agenda data to trigger tile repositioning
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setEditMode(null);
       setEditFormData({});
       
-      // Clear any pending auto-save timeout
-      if (autoSaveTimeout) {
-        clearTimeout(autoSaveTimeout);
-        setAutoSaveTimeout(null);
-      }
-      
       toast({
         title: "Success",
-        description: "Agenda item updated successfully",
+        description: "Session updated and repositioned in calendar",
       });
     } catch (error) {
       console.error('Failed to save agenda item:', error);
@@ -928,10 +867,16 @@ export default function AgendaBoard({
                 const timeSlots: { startTime: number; endTime: number; items: any[] }[] = [];
                 
                 dayInfo.items?.forEach((item: any, index: number) => {
-                  // Calculate precise timing for each session
-                  let sessionStartTime = timeToMinutes(dayInfo.startTime);
-                  for (let i = 0; i < index; i++) {
-                    sessionStartTime += dayInfo.items[i].duration;
+                  // Use actual startTime from the item if available, otherwise calculate sequentially
+                  let sessionStartTime;
+                  if (item.startTime && item.startTime !== '') {
+                    sessionStartTime = timeToMinutes(item.startTime);
+                  } else {
+                    // Fallback to sequential calculation
+                    sessionStartTime = timeToMinutes(dayInfo.startTime);
+                    for (let i = 0; i < index; i++) {
+                      sessionStartTime += dayInfo.items[i].duration;
+                    }
                   }
                   const sessionEndTime = sessionStartTime + item.duration;
                   
@@ -1171,11 +1116,6 @@ export default function AgendaBoard({
                         e.stopPropagation();
                         setEditMode(null);
                         setEditFormData({});
-                        // Clear any pending auto-save timeout
-                        if (autoSaveTimeout) {
-                          clearTimeout(autoSaveTimeout);
-                          setAutoSaveTimeout(null);
-                        }
                       }}
                       className="flex items-center space-x-2 px-3 py-2 bg-gray-500 text-white rounded-lg text-sm font-medium hover:bg-gray-600 transition-colors"
                     >
@@ -1192,11 +1132,6 @@ export default function AgendaBoard({
                     setHoveredItem(null);
                     setFixedPopover(null);
                     setEditMode(null);
-                    // Clear any pending auto-save timeout
-                    if (autoSaveTimeout) {
-                      clearTimeout(autoSaveTimeout);
-                      setAutoSaveTimeout(null);
-                    }
                   }}
                   className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                 >
