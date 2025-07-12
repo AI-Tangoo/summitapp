@@ -116,10 +116,24 @@ export default function Agenda() {
         </p>
       </section>
 
+      {/* Debug Info */}
+      <div className="bg-yellow-100 border border-yellow-300 p-4 mb-4 rounded">
+        <p className="text-sm">
+          Debug: User Role = {user?.role || 'undefined'} | 
+          Is Proposer = {isProposer ? 'YES' : 'NO'} | 
+          Should Show Suggestions = {(user?.role === 'proposer') ? 'YES' : 'NO'}
+        </p>
+      </div>
+
       {/* Action Controls */}
       <div className="flex justify-between items-center mb-8">
         <div className="flex space-x-2">
           {isProposer && <OverallSuggestionDialog />}
+          {user?.role === 'proposer' && (
+            <div className="bg-green-100 border border-green-300 p-2 rounded">
+              <span className="text-green-800 text-sm">Proposer role detected - suggestions should show!</span>
+            </div>
+          )}
         </div>
         <div className="flex space-x-2">
           {canEditContent && (
