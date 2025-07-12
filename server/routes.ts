@@ -143,7 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/agenda", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+  app.post("/api/agenda", isAuthenticated, async (req, res) => {
     try {
       console.log("Creating agenda item with data:", req.body);
       const validatedData = insertAgendaItemSchema.parse(req.body);
