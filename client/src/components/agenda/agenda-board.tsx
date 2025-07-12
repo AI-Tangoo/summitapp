@@ -1050,13 +1050,30 @@ export default function AgendaBoard({
                     // Calculate precise positioning
                     const minutesFromViewStart = Math.max(0, session.startTime - viewStartMinutes);
                     const topPosition = minutesFromViewStart * pixelsPerMinute;
-                    const height = Math.max(minTileHeight, session.duration * pixelsPerMinute);
+                    const calculatedHeight = session.duration * pixelsPerMinute;
+                    const finalHeight = Math.max(minTileHeight, calculatedHeight);
                     
-                    // Calculate horizontal positioning
-                    const tileWidth = 100 / maxConcurrent;
-                    const leftPosition = columnAssignments[groupIndex] * tileWidth;
+                    // Calculate horizontal positioning with CSS calc for precision
+                    const tileWidthPercent = maxConcurrent > 1 ? `calc(100% / ${maxConcurrent} - 2px)` : 'calc(100% - 4px)';
+                    const leftPositionPercent = maxConcurrent > 1 ? `calc((100% / ${maxConcurrent}) * ${columnAssignments[groupIndex]} + 2px)` : '2px';
                     
                     const isInEditMode = editMode?.itemId === session.id && editMode?.dayId === dayInfo.dayId;
+                    
+                    // Debug logging for sessions under 30 minutes
+                    if (session.duration <= 30) {
+                      console.log(`🐛 DEBUG Session "${session.title}" (${session.duration}min):`, {
+                        calculatedHeight: calculatedHeight,
+                        finalRenderedHeight: finalHeight,
+                        topOffset: topPosition,
+                        minutesFromViewStart: minutesFromViewStart,
+                        width: tileWidthPercent,
+                        leftPosition: leftPositionPercent,
+                        columnIndex: columnAssignments[groupIndex],
+                        maxConcurrent: maxConcurrent,
+                        startTime: session.startTime,
+                        endTime: session.endTime
+                      });
+                    }
                     
                     return (
                       <div
@@ -1064,10 +1081,11 @@ export default function AgendaBoard({
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${64 + topPosition + 4}px`,
-                          left: `${leftPosition}%`,
-                          width: `${tileWidth - 1}%`, // Slight gap between concurrent sessions
-                          height: `${height}px`,
+                          left: leftPositionPercent,
+                          width: tileWidthPercent,
+                          height: `${finalHeight}px`,
                           minHeight: `${minTileHeight}px`,
+                          boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
                             const gradients = getItemGradients(session.color || 'blue');
@@ -1104,20 +1122,24 @@ export default function AgendaBoard({
                         }}
                         draggable={!isReadOnly && !isDraftMode}
                       >
-                        {/* Adaptive Content Based on Tile Size */}
-                        <div className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${height < 50 ? 'p-1' : height < 80 ? 'p-2' : 'p-3'}`}>
+                        {/* Adaptive Content Based on Final Tile Size */}
+                        <div 
+                          className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${finalHeight < 50 ? 'p-1' : finalHeight < 80 ? 'p-2' : 'p-3'}`}
+                          style={{ boxSizing: 'border-box' }}
+                        >
                           <div 
                             className={`agenda-calendar-title text-center font-medium text-white leading-tight break-words ${
-                              height < 50 ? 'text-[9px]' : 
-                              height < 80 ? 'text-[10px]' : 
+                              finalHeight < 50 ? 'text-[9px]' : 
+                              finalHeight < 80 ? 'text-[10px]' : 
                               'text-xs'
                             }`}
                             style={{
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
                               display: '-webkit-box',
-                              WebkitLineClamp: Math.max(1, Math.floor(height / 16)),
-                              WebkitBoxOrient: 'vertical'
+                              WebkitLineClamp: Math.max(1, Math.floor(finalHeight / 16)),
+                              WebkitBoxOrient: 'vertical',
+                              boxSizing: 'border-box'
                             }}
                             title={session.title} // Tooltip for overflow
                           >
