@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import compression from "compression";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { monitorDatabaseConnections, setupGracefulShutdown } from "./middleware/database-optimization";
@@ -6,6 +7,7 @@ import { warmDatabaseConnections } from "./middleware/aggressive-optimization";
 import { initializeAutoscaleOptimizations } from "./middleware/autoscale-optimization";
 
 const app = express();
+app.use(compression()); // Use proper compression middleware
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: false, limit: '10mb' }));
 

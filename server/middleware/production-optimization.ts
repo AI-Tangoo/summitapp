@@ -27,13 +27,7 @@ export function responseSizeOptimization() {
         return value === null || value === undefined ? undefined : value;
       }));
       
-      // Add compression hints
-      if (req.headers['accept-encoding']?.includes('br')) {
-        res.setHeader('Content-Encoding', 'br');
-      } else if (req.headers['accept-encoding']?.includes('gzip')) {
-        res.setHeader('Content-Encoding', 'gzip');
-      }
-      
+      // Don't set compression headers here - let compression middleware handle it
       return originalJson.call(this, optimized);
     };
     
@@ -41,15 +35,20 @@ export function responseSizeOptimization() {
   };
 }
 
-// Request rate limiting for cost control
+// Request rate limiting for cost control - disabled in development
 const requestCounts = new Map<string, { count: number; resetTime: number }>();
 
 export function smartRateLimit() {
   return (req: Request, res: Response, next: NextFunction) => {
+    // Skip rate limiting in development
+    if (process.env.NODE_ENV === 'development') {
+      return next();
+    }
+    
     const clientIP = req.ip || 'unknown';
     const now = Date.now();
     const windowMs = 60 * 1000; // 1 minute window
-    const maxRequests = 100; // Max 100 requests per minute per IP
+    const maxRequests = 200; // Increased limit: Max 200 requests per minute per IP
     
     const clientData = requestCounts.get(clientIP) || { count: 0, resetTime: now + windowMs };
     

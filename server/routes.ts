@@ -34,14 +34,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
   
-  // Apply comprehensive cost optimization middleware
-  app.use(smartRateLimit());
-  app.use(cpuOptimization());
+  // Apply comprehensive cost optimization middleware (order matters)
   app.use(staticAssetOptimization());
+  app.use(cpuOptimization());
   app.use(responseSizeOptimization());
   app.use(compressionMiddleware());
   app.use(responseCacheMiddleware());
   app.use(queryOptimizationMiddleware());
+  // Rate limiting only in production
+  if (process.env.NODE_ENV === 'production') {
+    app.use(smartRateLimit());
+  }
   
   // Health check endpoint for autoscale monitoring
   app.get('/health', healthCheckEndpoint());

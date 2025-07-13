@@ -46,28 +46,11 @@ class RequestBatcher {
 
 export const requestBatcher = new RequestBatcher();
 
-// Compression middleware to reduce bandwidth costs
+// Simplified compression middleware - let Express handle compression
 export function compressionMiddleware() {
   return (req: Request, res: Response, next: NextFunction) => {
-    const originalJson = res.json;
-    
-    res.json = function(data: any) {
-      // Only compress responses larger than 1KB
-      const jsonString = JSON.stringify(data);
-      if (jsonString.length > 1024 && req.headers['accept-encoding']?.includes('gzip')) {
-        try {
-          const compressed = gzipSync(jsonString);
-          res.setHeader('Content-Encoding', 'gzip');
-          res.setHeader('Content-Type', 'application/json');
-          return res.send(compressed);
-        } catch (error) {
-          // Fallback to uncompressed
-          return originalJson.call(this, data);
-        }
-      }
-      return originalJson.call(this, data);
-    };
-    
+    // Set appropriate headers for compression without interfering with JSON responses
+    res.setHeader('Vary', 'Accept-Encoding');
     next();
   };
 }
