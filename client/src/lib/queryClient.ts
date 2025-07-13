@@ -62,6 +62,7 @@ export const queryClient = new QueryClient({
       refetchInterval: false,
       refetchOnWindowFocus: false,
       staleTime: 0, // Always consider data stale to force fresh fetches
+      cacheTime: 0, // Don't cache queries at all
       retry: false,
     },
     mutations: {

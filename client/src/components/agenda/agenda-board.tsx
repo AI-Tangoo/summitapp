@@ -539,8 +539,9 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Refresh the agenda data to trigger tile repositioning
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      // Force complete cache refresh to trigger tile repositioning
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setEditMode(null);
       setEditFormData({});
       
@@ -610,9 +611,9 @@ export default function AgendaBoard({
     mutationFn: async (id: number) => {
       await apiRequest('DELETE', `/api/agenda/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -621,9 +622,9 @@ export default function AgendaBoard({
     mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
       return await apiRequest('PUT', `/api/agenda/${id}`, data);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -632,9 +633,9 @@ export default function AgendaBoard({
     mutationFn: async (updates: { id: number; position: number }[]) => {
       return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
