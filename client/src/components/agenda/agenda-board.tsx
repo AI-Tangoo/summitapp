@@ -2000,12 +2000,9 @@ export default function AgendaBoard({
       </div>
     );
   })()}
-          </div>
-        ))}
-      </div>
+        </div>
       </div>
     </div>
-  </div>
   );
 }
 
