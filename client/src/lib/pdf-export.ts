@@ -19,7 +19,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       'day-5': 'Day 5: Friday, September 13, 2025'
     };
     
-    // Group agenda items by day and sort chronologically
+    // Group agenda items by day and sort by actual start time (not database position)
     const agendaByDay: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
     agendaItems.forEach(item => {
@@ -33,9 +33,20 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
       agendaByDay[item.dayId].items.push(item);
     });
     
-    // Sort items by position within each day and set actual start time
+    // Sort items by actual start time within each day (not position) for correct chronological order
     Object.values(agendaByDay).forEach(day => {
-      day.items.sort((a, b) => a.position - b.position);
+      day.items.sort((a, b) => {
+        // Convert time to minutes for proper sorting
+        const timeToMinutes = (time: string) => {
+          const [hours, minutes] = time.split(':').map(Number);
+          return hours * 60 + minutes;
+        };
+        
+        const aTime = timeToMinutes(a.startTime || '00:00');
+        const bTime = timeToMinutes(b.startTime || '00:00');
+        return aTime - bTime;
+      });
+      
       // Use the start time of the first session as the day start time
       if (day.items.length > 0 && day.items[0].startTime) {
         day.startTime = day.items[0].startTime;
