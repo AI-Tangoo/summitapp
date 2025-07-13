@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
 import { downloadPDF } from "@/lib/pdf-export";
@@ -12,12 +12,27 @@ import { FileText } from "lucide-react";
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
   const { canEditContent, user, isProposer } = useAuth();
 
   // Live agenda items
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
     queryKey: ['/api/agenda'],
   });
+
+  // Scroll detection for header animation
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY;
+      const introSectionHeight = 150; // Height threshold for hiding intro
+      
+      // Hide header when scrolled past intro section with some buffer
+      setIsHeaderHidden(scrollPosition > introSectionHeight);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleDownloadPDF = async () => {
     try {
@@ -53,8 +68,12 @@ export default function Agenda() {
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
-      {/* Introduction Section */}
-      <section className="bg-white p-6 rounded-lg shadow mb-8 text-center">
+      {/* Introduction Section with Smooth Sliding Animation */}
+      <section className={`bg-white p-6 rounded-lg shadow mb-8 text-center transition-all duration-500 ease-in-out transform ${
+        isHeaderHidden 
+          ? '-translate-y-full opacity-0 pointer-events-none' 
+          : 'translate-y-0 opacity-100 pointer-events-auto'
+      }`}>
         <h2 className="text-3xl font-bold text-tangoo-primary">ETNA RISING</h2>
         <p className="mt-4 max-w-4xl mx-auto text-slate-600">
           This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire.
@@ -63,19 +82,23 @@ export default function Agenda() {
 
 
 
-      {/* Agenda Content */}
-      {agendaLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
-        </div>
-      ) : (
-        <AgendaBoard 
-          agendaItems={agendaItems} 
-          isReadOnly={false}
-          onAddSession={() => setIsModalOpen(true)}
-          onDownloadPDF={handleDownloadPDF}
-        />
-      )}
+      {/* Agenda Content with Margin Compensation */}
+      <div className={`transition-all duration-500 ease-in-out ${
+        isHeaderHidden ? '-mt-32' : 'mt-0'
+      }`}>
+        {agendaLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
+          </div>
+        ) : (
+          <AgendaBoard 
+            agendaItems={agendaItems} 
+            isReadOnly={false}
+            onAddSession={() => setIsModalOpen(true)}
+            onDownloadPDF={handleDownloadPDF}
+          />
+        )}
+      </div>
 
       {/* Session Modal */}
       <SessionModal 
