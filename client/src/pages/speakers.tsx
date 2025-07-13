@@ -715,23 +715,6 @@ export default function Speakers() {
                           />
                           <span>{speaker.name}</span>
                         </button>
-                        {isAuthenticated && canManageSpeakers() && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              // Note: toggleVisibilityMutation is not used in this theme section
-                              // This is just for display, actual hide/show is in profile section
-                            }}
-                            className="p-1 hover:bg-white/20 rounded opacity-50 cursor-not-allowed"
-                            title="Use profile view to manage speaker visibility"
-                          >
-                            {speaker.hidden ? (
-                              <EyeOff className="h-3 w-3" />
-                            ) : (
-                              <Eye className="h-3 w-3" />
-                            )}
-                          </button>
-                        )}
                       </li>
                     ))}
                   </ul>
