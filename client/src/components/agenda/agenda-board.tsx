@@ -540,8 +540,16 @@ export default function AgendaBoard({
       });
       
       // Force complete cache refresh to trigger tile repositioning
+      console.log('🔄 Forcing complete cache refresh after edit save');
       queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      queryClient.clear(); // Clear all cache
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // Force window location reload to ensure fresh data
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
+      
       setEditMode(null);
       setEditFormData({});
       
@@ -1128,6 +1136,7 @@ export default function AgendaBoard({
                     }
                   }
                   
+                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, duration=${item.duration}, color=${item.color}`);
                   return {
                     ...item,
                     index,

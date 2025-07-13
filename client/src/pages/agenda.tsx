@@ -14,9 +14,13 @@ export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { canEditContent, user, isProposer } = useAuth();
 
-  // Live agenda items
+  // Live agenda items with forced refresh
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
     queryKey: ['/api/agenda'],
+    staleTime: 0,
+    cacheTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   const handleDownloadPDF = async () => {
