@@ -1338,17 +1338,19 @@ export default function AgendaBoard({
                                     {session.title}
                                   </div>
                                   
-                                  {/* Time on second line - Always show for sessions > 45 minutes */}
-                                  <div 
-                                    className="text-white/90 font-medium text-[11px] leading-tight text-left bg-black/20 px-2 py-1 rounded-md"
-                                    style={{
-                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                      boxSizing: 'border-box',
-                                      backdropFilter: 'blur(4px)'
-                                    }}
-                                  >
-                                    {startTimeStr && endTime ? `${startTimeStr} - ${endTime}` : `${duration} min`}
-                                  </div>
+                                  {/* Time on second line - Show start and end times for sessions > 45 minutes */}
+                                  {startTimeStr && endTime && (
+                                    <div 
+                                      className="text-white/90 font-medium text-[11px] leading-tight text-left bg-black/20 px-2 py-1 rounded-md"
+                                      style={{
+                                        fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                        boxSizing: 'border-box',
+                                        backdropFilter: 'blur(4px)'
+                                      }}
+                                    >
+                                      {startTimeStr} - {endTime}
+                                    </div>
+                                  )}
                                 </div>
                               );
                             }
