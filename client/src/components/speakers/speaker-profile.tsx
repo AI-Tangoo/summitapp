@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
 import { Link } from "wouter";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Edit } from "lucide-react";
 import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
+import { useAuth } from "@/hooks/useAuth";
 
 interface SpeakerProfileProps {
   selectedSpeaker: string;
@@ -13,6 +14,12 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
     queryKey: ['/api/speakers'],
   });
+  
+  const { user } = useAuth();
+  
+  const canEdit = () => {
+    return ['super_admin', 'admin', 'approver'].includes(user?.role || '');
+  };
 
   if (isLoading) {
     return <div className="text-center py-8">Loading speakers...</div>;
@@ -67,10 +74,12 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
                 {speaker.status}
               </span>
               <p className="text-gray-500 mt-2">{speaker.country}</p>
-              <Link href={`/speakers/${speaker.speakerId}`} className="inline-flex items-center gap-1 mt-3 text-blue-600 hover:text-blue-800 text-sm">
-                <ExternalLink className="h-4 w-4" />
-                View Full Profile
-              </Link>
+              {canEdit() && (
+                <Link href={`/speakers/${speaker.speakerId}`} className="inline-flex items-center gap-1 mt-3 text-blue-600 hover:text-blue-800 text-sm">
+                  <Edit className="h-4 w-4" />
+                  Edit
+                </Link>
+              )}
             </div>
           </div>
           

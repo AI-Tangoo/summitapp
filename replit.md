@@ -104,9 +104,11 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **In-Context Management**: Seamless management layer with visibility toggles and "Propose New Speaker" button for authorized users
 - **Individual Speaker Pages**: Detailed speaker profiles at `/speakers/:speakerId` with comprehensive information display
 - **In-Place Editing**: Admin-level in-place editing functionality directly on speaker detail pages with profile picture upload
-- **Facebook-Style Commenting**: Rich commenting system with likes, replies, user avatars, and threaded conversations
+- **Facebook-Style Commenting**: Rich commenting system with likes, replies, user avatars, and threaded conversations integrated within profile tiles
 - **Navigation Integration**: Cross-links between overview pages and detailed speaker profiles for seamless user experience
 - **Role-Based Visibility**: Comments and management features only visible to Contributors+ with proper authentication checks
+- **Profile-Level Comments**: Compact commenting system integrated directly within speaker profile tiles below CTA buttons
+- **Role-Based Edit Access**: "Edit" button replaces "View Full Profile" and is visible only to Approver+ roles for direct speaker management
 
 ### Database Schema Updates
 - Added `suggestions` table for contributor feedback system
