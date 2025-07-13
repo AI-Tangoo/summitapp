@@ -3,9 +3,14 @@ import { Speaker } from "@shared/schema";
 import { Link } from "wouter";
 import { ExternalLink } from "lucide-react";
 
-export default function SpeakerComparison() {
+interface SpeakerComparisonProps {
+  includeHidden?: boolean;
+}
+
+export default function SpeakerComparison({ includeHidden = false }: SpeakerComparisonProps) {
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers'],
+    queryKey: ['/api/speakers', { includeHidden }],
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
   });
 
   if (isLoading) {

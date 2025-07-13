@@ -410,10 +410,11 @@ export class DatabaseStorage implements IStorage {
   // Speaker management methods
   async getSpeakers(includeHidden: boolean = false): Promise<Speaker[]> {
     const { db } = await import("./db");
-    const { asc, eq } = await import("drizzle-orm");
-    const query = db.select().from(speakers);
+    const { asc, eq, ne, or, isNull } = await import("drizzle-orm");
+    let query = db.select().from(speakers);
     if (!includeHidden) {
-      query.where(eq(speakers.hidden, false));
+      // Show speakers where visible is true OR null (default visible)
+      query = query.where(or(eq(speakers.visible, true), isNull(speakers.visible)));
     }
     return await query.orderBy(asc(speakers.name));
   }
@@ -452,12 +453,12 @@ export class DatabaseStorage implements IStorage {
     await db.delete(speakers).where(eq(speakers.id, id));
   }
 
-  async updateSpeakerVisibility(id: number, hidden: boolean): Promise<void> {
+  async updateSpeakerVisibility(id: number, visible: boolean): Promise<void> {
     const { db } = await import("./db");
     const { eq } = await import("drizzle-orm");
     await db
       .update(speakers)
-      .set({ hidden })
+      .set({ visible })
       .where(eq(speakers.id, id));
   }
 

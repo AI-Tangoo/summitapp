@@ -426,12 +426,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/speakers/:id/hide", isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
     try {
       const { id } = req.params;
-      const { hidden } = req.body;
-      await storage.updateSpeakerVisibility(parseInt(id), hidden);
-      res.json({ success: true });
+      const speaker = await storage.getSpeaker(parseInt(id));
+      if (!speaker) {
+        return res.status(404).json({ error: "Speaker not found" });
+      }
+      
+      // Toggle visibility: if currently visible (true or null), make invisible (false)
+      // if currently invisible (false), make visible (true)
+      const currentlyVisible = speaker.visible !== false;
+      const newVisibleState = !currentlyVisible;
+      await storage.updateSpeakerVisibility(parseInt(id), newVisibleState);
+      res.json({ success: true, visible: newVisibleState });
     } catch (error) {
-      console.log(`Error updating speaker visibility: ${error}`);
-      res.status(500).json({ error: "Failed to update speaker visibility" });
+      console.log(`Error toggling speaker visibility: ${error}`);
+      res.status(500).json({ error: "Failed to toggle speaker visibility" });
     }
   });
 

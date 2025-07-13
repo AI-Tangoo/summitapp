@@ -95,8 +95,11 @@ export default function Speakers() {
       }
     };
 
+    // Filter speakers based on visibility before categorizing
+    const visibleSpeakers = includeHidden ? speakers : speakers.filter(s => s.visible !== false);
+    
     // Categorize speakers based on their backend theme field first, then domains as fallback
-    speakers.forEach(speaker => {
+    visibleSpeakers.forEach(speaker => {
       const assignedThemes = new Set<string>();
 
       // Priority 1: Use backend theme field if set
@@ -151,7 +154,7 @@ export default function Speakers() {
               id="show-hidden"
             />
             <label htmlFor="show-hidden" className="text-sm font-medium cursor-pointer">
-              {showHidden ? 'All Speakers' : 'Visible Only'}
+              {showHidden ? 'Include Hidden' : 'Visible Only'}
             </label>
             {showHidden && (
               <Badge variant="secondary" className="ml-2">
@@ -179,7 +182,7 @@ export default function Speakers() {
             includeHidden={includeHidden}
           />
         ) : (
-          <SpeakerComparison />
+          <SpeakerComparison includeHidden={includeHidden} />
         )}
 
         {/* Themes Section */}
