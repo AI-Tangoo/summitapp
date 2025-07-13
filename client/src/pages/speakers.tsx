@@ -42,19 +42,26 @@ export default function Speakers() {
       }
     };
 
-    // Categorize speakers based on their domains
+    // Categorize speakers based on their backend theme field first, then domains as fallback
     speakers.forEach(speaker => {
-      const speakerDomain = speaker.domain.toLowerCase();
       const assignedThemes = new Set<string>();
 
-      Object.entries(themeMapping).forEach(([themeName, themeData]) => {
-        themeData.keywords.forEach(keyword => {
-          if (speakerDomain.includes(keyword.toLowerCase()) && !assignedThemes.has(themeName)) {
-            themeData.speakers.push(speaker);
-            assignedThemes.add(themeName);
-          }
+      // Priority 1: Use backend theme field if set
+      if (speaker.theme && themeMapping[speaker.theme]) {
+        themeMapping[speaker.theme].speakers.push(speaker);
+        assignedThemes.add(speaker.theme);
+      } else {
+        // Priority 2: Auto-categorize based on domain keywords as fallback
+        const speakerDomain = speaker.domain.toLowerCase();
+        Object.entries(themeMapping).forEach(([themeName, themeData]) => {
+          themeData.keywords.forEach(keyword => {
+            if (speakerDomain.includes(keyword.toLowerCase()) && !assignedThemes.has(themeName)) {
+              themeData.speakers.push(speaker);
+              assignedThemes.add(themeName);
+            }
+          });
         });
-      });
+      }
     });
 
     return Object.entries(themeMapping).map(([name, data]) => ({

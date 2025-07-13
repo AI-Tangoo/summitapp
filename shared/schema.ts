@@ -29,7 +29,7 @@ export const speakers = pgTable("speakers", {
   speakerId: text("speaker_id").notNull().unique(),
   name: text("name").notNull(),
   role: text("role").notNull(),
-  status: text("status").notNull(),
+  status: text("status").notNull().default("Proposed"), // Proposed, In Review, To be contacted, Available, Shortlisted, Finalized
   country: text("country").notNull(),
   domain: text("domain").notNull(),
   signatureConcepts: text("signature_concepts").notNull(),
@@ -40,6 +40,21 @@ export const speakers = pgTable("speakers", {
   linkedin: text("linkedin"),
   video: text("video"),
   imageUrl: text("image_url"),
+  theme: text("theme"), // For backend theme management
+  proposedBy: varchar("proposed_by").references(() => users.id), // Who proposed this speaker
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Speaker comments table
+export const speakerComments = pgTable("speaker_comments", {
+  id: serial("id").primaryKey(),
+  speakerId: integer("speaker_id").references(() => speakers.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  userEmail: varchar("user_email").notNull(), // Denormalized for easy display
+  comment: text("comment").notNull(), // Rich text content
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const insertAgendaItemSchema = createInsertSchema(agendaItems).omit({
@@ -49,12 +64,22 @@ export const insertAgendaItemSchema = createInsertSchema(agendaItems).omit({
 
 export const insertSpeakerSchema = createInsertSchema(speakers).omit({
   id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSpeakerCommentSchema = createInsertSchema(speakerComments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export type InsertAgendaItem = z.infer<typeof insertAgendaItemSchema>;
 export type AgendaItem = typeof agendaItems.$inferSelect;
 export type InsertSpeaker = z.infer<typeof insertSpeakerSchema>;
 export type Speaker = typeof speakers.$inferSelect;
+export type InsertSpeakerComment = z.infer<typeof insertSpeakerCommentSchema>;
+export type SpeakerComment = typeof speakerComments.$inferSelect;
 
 // Session storage table for Replit Auth
 export const sessions = pgTable(

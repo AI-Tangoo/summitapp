@@ -3,6 +3,7 @@ import {
   agendaItems,
   draftAgendaItems,
   speakers,
+  speakerComments,
   proposals,
   comments,
   notifications,
@@ -17,6 +18,8 @@ import {
   type InsertDraftAgendaItem,
   type Speaker,
   type InsertSpeaker,
+  type SpeakerComment,
+  type InsertSpeakerComment,
   type Proposal,
   type InsertProposal,
   type Comment,
@@ -71,6 +74,12 @@ export interface IStorage {
   createSpeaker(speaker: InsertSpeaker): Promise<Speaker>;
   updateSpeaker(id: number, speaker: Partial<InsertSpeaker>): Promise<Speaker>;
   deleteSpeaker(id: number): Promise<void>;
+  
+  // Speaker comment management
+  getSpeakerComments(speakerId: number): Promise<SpeakerComment[]>;
+  createSpeakerComment(comment: InsertSpeakerComment): Promise<SpeakerComment>;
+  updateSpeakerComment(id: number, comment: Partial<InsertSpeakerComment>): Promise<SpeakerComment>;
+  deleteSpeakerComment(id: number): Promise<void>;
   
   // Proposal management
   getProposals(): Promise<Proposal[]>;
@@ -432,7 +441,40 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSpeaker(id: number): Promise<void> {
+    // First delete all comments for this speaker
+    await db.delete(speakerComments).where(eq(speakerComments.speakerId, id));
+    // Then delete the speaker
     await db.delete(speakers).where(eq(speakers.id, id));
+  }
+
+  // Speaker comment management
+  async getSpeakerComments(speakerId: number): Promise<SpeakerComment[]> {
+    return await db
+      .select()
+      .from(speakerComments)
+      .where(eq(speakerComments.speakerId, speakerId))
+      .orderBy(desc(speakerComments.createdAt));
+  }
+
+  async createSpeakerComment(comment: InsertSpeakerComment): Promise<SpeakerComment> {
+    const [newComment] = await db
+      .insert(speakerComments)
+      .values(comment)
+      .returning();
+    return newComment;
+  }
+
+  async updateSpeakerComment(id: number, comment: Partial<InsertSpeakerComment>): Promise<SpeakerComment> {
+    const [updatedComment] = await db
+      .update(speakerComments)
+      .set({ ...comment, updatedAt: new Date() })
+      .where(eq(speakerComments.id, id))
+      .returning();
+    return updatedComment;
+  }
+
+  async deleteSpeakerComment(id: number): Promise<void> {
+    await db.delete(speakerComments).where(eq(speakerComments.id, id));
   }
 
   // Proposal management

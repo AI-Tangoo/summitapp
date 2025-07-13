@@ -16,6 +16,7 @@ export default function Header() {
     { path: "/", label: "Home", requireAuth: true },
     { path: "/agenda", label: "Agenda Planner", requireAuth: true },
     { path: "/speakers", label: "Speakers", requireAuth: true },
+    { path: "/speaker-management", label: "Speaker Management", requireAuth: true, requireRole: 'contributor' },
     { path: "/proposals", label: "Proposals", requireAuth: true, requireRole: 'approver' },
     { path: "/admin", label: "Admin", requireAuth: true, requireRole: 'admin' },
   ];
@@ -24,6 +25,7 @@ export default function Header() {
     if (item.requireAuth && !isAuthenticated) return false;
     if (item.requireRole === 'admin' && !canManageUsers) return false;
     if (item.requireRole === 'approver' && !canApproveProposals) return false;
+    if (item.requireRole === 'contributor' && !['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '')) return false;
     return true;
   });
 

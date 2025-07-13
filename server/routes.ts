@@ -374,9 +374,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/speakers", async (req, res) => {
+  app.post("/api/speakers", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req: any, res) => {
     try {
-      const validatedData = insertSpeakerSchema.parse(req.body);
+      const validatedData = insertSpeakerSchema.parse({
+        ...req.body,
+        proposedBy: req.user.claims.sub
+      });
       const speaker = await storage.createSpeaker(validatedData);
       res.status(201).json(speaker);
     } catch (error) {
@@ -385,7 +388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/speakers/:id", async (req, res) => {
+  app.put("/api/speakers/:id", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
     try {
       const { id } = req.params;
       const validatedData = insertSpeakerSchema.partial().parse(req.body);
@@ -397,7 +400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/speakers/:id", async (req, res) => {
+  app.delete("/api/speakers/:id", isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteSpeaker(parseInt(id));
@@ -405,6 +408,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.log(`Error deleting speaker: ${error}`);
       res.status(500).json({ error: "Failed to delete speaker" });
+    }
+  });
+
+  // Speaker comments routes
+  app.get("/api/speakers/:id/comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req, res) => {
+    try {
+      const speakerId = parseInt(req.params.id);
+      const comments = await storage.getSpeakerComments(speakerId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching speaker comments:", error);
+      res.status(500).json({ message: "Failed to fetch comments" });
+    }
+  });
+
+  app.post("/api/speakers/:id/comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req: any, res) => {
+    try {
+      const speakerId = parseInt(req.params.id);
+      const { insertSpeakerCommentSchema } = await import("@shared/schema");
+      
+      const commentData = {
+        speakerId,
+        userId: req.user.claims.sub,
+        userEmail: req.user.claims.email,
+        comment: req.body.comment
+      };
+      
+      const validatedData = insertSpeakerCommentSchema.parse(commentData);
+      const comment = await storage.createSpeakerComment(validatedData);
+      
+      // Create notification for speaker comment (appears in proposals section)
+      await storage.createNotification({
+        userId: req.user.claims.sub,
+        type: "speaker_comment",
+        title: "Speaker Comment Added",
+        message: `New comment added to speaker discussion`,
+        relatedId: speakerId.toString(),
+        isRead: false
+      });
+      
+      res.status(201).json(comment);
+    } catch (error) {
+      console.error("Error creating speaker comment:", error);
+      res.status(500).json({ message: "Failed to create comment" });
+    }
+  });
+
+  app.put("/api/speakers/:speakerId/comments/:commentId", isAuthenticated, async (req: any, res) => {
+    try {
+      const commentId = parseInt(req.params.commentId);
+      const { insertSpeakerCommentSchema } = await import("@shared/schema");
+      
+      const validatedData = insertSpeakerCommentSchema.partial().parse(req.body);
+      const comment = await storage.updateSpeakerComment(commentId, validatedData);
+      res.json(comment);
+    } catch (error) {
+      console.error("Error updating speaker comment:", error);
+      res.status(500).json({ message: "Failed to update comment" });
+    }
+  });
+
+  app.delete("/api/speakers/:speakerId/comments/:commentId", isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const commentId = parseInt(req.params.commentId);
+      await storage.deleteSpeakerComment(commentId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting speaker comment:", error);
+      res.status(500).json({ message: "Failed to delete comment" });
     }
   });
 
