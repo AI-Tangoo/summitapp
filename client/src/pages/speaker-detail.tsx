@@ -481,6 +481,20 @@ export default function SpeakerDetail() {
           </CardContent>
         </Card>
 
+        {/* Comments Section */}
+        {isAuthenticated && (
+          <Card className="mt-8">
+            <CardHeader>
+              <CardTitle>Discussion</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <FacebookStyleComments 
+                speakerId={speaker.id} 
+                speakerName={speaker.name} 
+              />
+            </CardContent>
+          </Card>
+        )}
 
       </div>
     </div>
