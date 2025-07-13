@@ -702,6 +702,8 @@ export default function Speakers() {
                             e.stopPropagation();
                             setSelectedSpeaker(speaker.speakerId);
                             setViewMode('profile');
+                            // Scroll to top of page when switching to speaker profile
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
                           className="flex items-center gap-2 hover:underline"
                         >
