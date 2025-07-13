@@ -158,9 +158,19 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/access-denied",
+    passport.authenticate(`replitauth:${req.hostname}`, (err: any, user: any, info: any) => {
+      if (err || !user) {
+        // Authentication failed - redirect to access denied page
+        return res.redirect("/access-denied");
+      }
+      
+      // Authentication successful
+      req.logIn(user, (loginErr) => {
+        if (loginErr) {
+          return res.redirect("/access-denied");
+        }
+        return res.redirect("/");
+      });
     })(req, res, next);
   });
 
