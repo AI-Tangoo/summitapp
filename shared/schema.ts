@@ -40,6 +40,7 @@ export const speakers = pgTable("speakers", {
   linkedin: text("linkedin"),
   video: text("video"),
   imageUrl: text("image_url"),
+  price: text("price"),
   theme: text("theme"), // For backend theme management
   proposedBy: varchar("proposed_by").references(() => users.id), // Who proposed this speaker
   createdAt: timestamp("created_at").defaultNow(),

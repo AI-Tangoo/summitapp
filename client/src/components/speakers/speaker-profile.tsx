@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
-import { useState } from "react";
-import { Edit, Save, X } from "lucide-react";
+import { useState, useRef } from "react";
+import { Edit, Save, X, Upload, Link as LinkIcon } from "lucide-react";
 import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -28,6 +29,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Speaker>>({});
+  const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const canEdit = () => {
     return ['super_admin', 'admin', 'approver'].includes(user?.role || '');
@@ -59,7 +62,20 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
 
   const handleEdit = (speaker: Speaker) => {
     setEditForm(speaker);
+    setImageUploadMode('url');
     setIsEditModalOpen(true);
+  };
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        setEditForm({ ...editForm, imageUrl: result });
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSave = () => {
@@ -135,31 +151,48 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
           
           <div className="md:col-span-2">
             <div className="space-y-6">
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Primary Domain</h4>
-                <p className="text-gray-600">{speaker.domain}</p>
-              </div>
+              {speaker.domain && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Primary Domain</h4>
+                  <p className="text-gray-600">{speaker.domain}</p>
+                </div>
+              )}
               
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Signature Concepts</h4>
-                <p className="text-gray-600">{speaker.signatureConcepts}</p>
-              </div>
+              {speaker.signatureConcepts && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Signature Concepts</h4>
+                  <p className="text-gray-600">{speaker.signatureConcepts}</p>
+                </div>
+              )}
               
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Style & Tone</h4>
-                <p className="text-gray-600 mb-2"><strong>Style:</strong> {speaker.style}</p>
-                <p className="text-gray-600"><strong>Tone:</strong> {speaker.tone}</p>
-              </div>
+              {(speaker.style || speaker.tone) && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Style & Tone</h4>
+                  {speaker.style && <p className="text-gray-600 mb-2"><strong>Style:</strong> {speaker.style}</p>}
+                  {speaker.tone && <p className="text-gray-600"><strong>Tone:</strong> {speaker.tone}</p>}
+                </div>
+              )}
               
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Ideal Event Types</h4>
-                <p className="text-gray-600">{speaker.eventTypes}</p>
-              </div>
+              {speaker.eventTypes && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Ideal Event Types</h4>
+                  <p className="text-gray-600">{speaker.eventTypes}</p>
+                </div>
+              )}
               
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">Languages</h4>
-                <p className="text-gray-600">{speaker.languages}</p>
-              </div>
+              {speaker.languages && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Languages</h4>
+                  <p className="text-gray-600">{speaker.languages}</p>
+                </div>
+              )}
+
+              {speaker.price && (
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Speaker Fee</h4>
+                  <p className="text-gray-600">{speaker.price}</p>
+                </div>
+              )}
               
               <div className="flex space-x-4">
                 {speaker.linkedin && (
@@ -334,13 +367,67 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
             </div>
 
             <div>
-              <Label htmlFor="imageUrl">Profile Image URL</Label>
+              <Label htmlFor="price">Speaker Fee</Label>
               <Input
-                id="imageUrl"
-                type="url"
-                value={editForm.imageUrl || ''}
-                onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
+                id="price"
+                value={editForm.price || ''}
+                onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
+                placeholder="e.g., $5,000, €3,000, or negotiable"
               />
+            </div>
+
+            <div>
+              <Label>Profile Image</Label>
+              <Tabs value={imageUploadMode} onValueChange={(value) => setImageUploadMode(value as 'url' | 'upload')}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="url" className="flex items-center gap-2">
+                    <LinkIcon className="h-4 w-4" />
+                    URL
+                  </TabsTrigger>
+                  <TabsTrigger value="upload" className="flex items-center gap-2">
+                    <Upload className="h-4 w-4" />
+                    Upload
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="url" className="mt-3">
+                  <Input
+                    type="url"
+                    value={editForm.imageUrl || ''}
+                    onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
+                    placeholder="Enter image URL"
+                  />
+                </TabsContent>
+                <TabsContent value="upload" className="mt-3">
+                  <div className="space-y-3">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Choose Image File
+                    </Button>
+                    {editForm.imageUrl && editForm.imageUrl.startsWith('data:') && (
+                      <div className="mt-2">
+                        <img 
+                          src={editForm.imageUrl} 
+                          alt="Preview" 
+                          className="w-20 h-20 rounded-lg object-cover border"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Image uploaded successfully</p>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+              </Tabs>
             </div>
           </div>
 

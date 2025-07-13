@@ -109,6 +109,10 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Role-Based Visibility**: Comments and management features only visible to Contributors+ with proper authentication checks
 - **Profile-Level Comments**: Compact commenting system integrated directly within speaker profile tiles below CTA buttons
 - **Role-Based Edit Access**: "Edit" button replaces "View Full Profile" and is visible only to Approver+ roles for direct speaker management
+- **Inline Edit Modal**: Comprehensive popup editor with all speaker fields accessible without page navigation
+- **Conditional Field Display**: Empty fields automatically hidden in profile view for cleaner presentation
+- **Dual Image Input**: Profile image support for both URL input and direct file upload with preview
+- **Speaker Fee Field**: New price/fee field for budget planning and speaker cost management
 
 ### Database Schema Updates
 - Added `suggestions` table for contributor feedback system
