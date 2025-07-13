@@ -176,8 +176,8 @@ export default function Notifications() {
   }
 
   const navigateToComment = (speakerId: number, commentId: number) => {
-    // Navigate to the speaker detail page with comment anchor
-    window.location.href = `/speakers/${speakerId}#comment-${commentId}`;
+    // Navigate directly to the speaker profile page
+    window.location.href = `/speakers/${speakerId}`;
   };
 
   // Filter suggestions by status
