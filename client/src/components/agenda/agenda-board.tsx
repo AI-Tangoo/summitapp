@@ -471,6 +471,7 @@ export default function AgendaBoard({
 
   // Utility functions for time calculations
   const calculateEndTime = (startTime: string, duration: number): string => {
+    if (!startTime || typeof startTime !== 'string') return '';
     const [hours, minutes] = startTime.split(':').map(Number);
     const totalMinutes = hours * 60 + minutes + duration;
     const endHours = Math.floor(totalMinutes / 60);
@@ -479,6 +480,7 @@ export default function AgendaBoard({
   };
 
   const calculateDuration = (startTime: string, endTime: string): number => {
+    if (!startTime || !endTime || typeof startTime !== 'string' || typeof endTime !== 'string') return 0;
     const [startHours, startMinutes] = startTime.split(':').map(Number);
     const [endHours, endMinutes] = endTime.split(':').map(Number);
     const startTotalMinutes = startHours * 60 + startMinutes;
@@ -1249,40 +1251,108 @@ export default function AgendaBoard({
                       >
 
 
-                        {/* Adaptive Content Based on Final Tile Size */}
+                        {/* Tiered Content Display Based on Duration */}
                         <div 
-                          className={`agenda-calendar-tile h-full w-full flex items-center justify-center overflow-hidden ${is15MinSession ? 'p-0' : finalHeight < 50 ? 'p-1' : finalHeight < 80 ? 'p-2' : 'p-3'}`}
+                          className="agenda-calendar-tile h-full w-full overflow-hidden"
                           style={{ boxSizing: 'border-box' }}
                         >
-                          {/* 15-minute sessions show no title to prevent overlap */}
-                          {!is15MinSession && (
-                            <div 
-                              className={`agenda-calendar-title text-center text-white leading-tight break-words ${
-                                finalHeight < 50 ? 'text-[9px]' : 
-                                finalHeight < 80 ? 'text-[10px]' : 
-                                'text-xs'
-                              }`}
-                              style={{
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                display: '-webkit-box',
-                                WebkitLineClamp: Math.max(1, Math.floor(finalHeight / 16)),
-                                WebkitBoxOrient: 'vertical',
-                                boxSizing: 'border-box'
-                              }}
-                              title={session.title} // Tooltip for overflow
-                            >
-                              {session.title}
-                            </div>
-                          )}
-                          {/* 15-minute sessions show only a minimal visual indicator */}
-                          {is15MinSession && (
-                            <div 
-                              className="w-full h-full opacity-80"
-                              title={`${session.title} (15 min)`} // Full tooltip for 15-min sessions
-                              style={{ boxSizing: 'border-box' }}
-                            />
-                          )}
+                          {(() => {
+                            const duration = session.duration;
+                            
+                            // For EXACTLY 15 minutes: No text, just colored tile
+                            if (duration === 15) {
+                              const startTimeStr = session.startTime || '';
+                              const endTimeStr = startTimeStr ? calculateEndTime(startTimeStr, duration) : '';
+                              return (
+                                <div 
+                                  className="w-full h-full"
+                                  title={`${session.title}${startTimeStr && endTimeStr ? ` (${startTimeStr} - ${endTimeStr})` : ''}`}
+                                  style={{ boxSizing: 'border-box' }}
+                                />
+                              );
+                            }
+                            
+                            // For 16-45 minutes: Title only, top-left aligned
+                            if (duration >= 16 && duration <= 45) {
+                              return (
+                                <div 
+                                  className="w-full h-full flex flex-col justify-start items-start"
+                                  style={{ 
+                                    paddingTop: '4px', 
+                                    paddingLeft: '6px',
+                                    paddingRight: '4px',
+                                    boxSizing: 'border-box' 
+                                  }}
+                                >
+                                  <div 
+                                    className="text-white font-medium text-xs leading-tight break-words text-left"
+                                    style={{
+                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      display: '-webkit-box',
+                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 8) / 16)),
+                                      WebkitBoxOrient: 'vertical',
+                                      boxSizing: 'border-box'
+                                    }}
+                                    title={session.title}
+                                  >
+                                    {session.title}
+                                  </div>
+                                </div>
+                              );
+                            }
+                            
+                            // For LONGER than 45 minutes: Title + Time, top-left aligned
+                            if (duration > 45) {
+                              const startTimeStr = session.startTime || '';
+                              const endTime = startTimeStr ? calculateEndTime(startTimeStr, duration) : '';
+                              return (
+                                <div 
+                                  className="w-full h-full flex flex-col justify-start items-start"
+                                  style={{ 
+                                    paddingTop: '4px', 
+                                    paddingLeft: '6px',
+                                    paddingRight: '4px',
+                                    boxSizing: 'border-box' 
+                                  }}
+                                >
+                                  {/* Title on first line */}
+                                  <div 
+                                    className="text-white font-semibold text-xs leading-tight break-words text-left mb-1"
+                                    style={{
+                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      display: '-webkit-box',
+                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 24) / 16)),
+                                      WebkitBoxOrient: 'vertical',
+                                      boxSizing: 'border-box'
+                                    }}
+                                    title={session.title}
+                                  >
+                                    {session.title}
+                                  </div>
+                                  
+                                  {/* Time on second line */}
+                                  {startTimeStr && endTime && (
+                                    <div 
+                                      className="text-white/80 font-normal text-[10px] leading-tight text-left"
+                                      style={{
+                                        fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                        boxSizing: 'border-box'
+                                      }}
+                                    >
+                                      {startTimeStr} - {endTime}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+                            
+                            // Fallback for edge cases
+                            return null;
+                          })()}
                         </div>
                       </div>
                     );
