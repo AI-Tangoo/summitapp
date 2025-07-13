@@ -47,6 +47,7 @@ import { CSS } from '@dnd-kit/utilities';
 interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
+  isHeaderSticky?: boolean;
 }
 
 interface AgendaResource {
@@ -335,7 +336,8 @@ function SortableItem({
 
 export default function AgendaBoard({ 
   agendaItems = [], 
-  isReadOnly = false
+  isReadOnly = false,
+  isHeaderSticky = false
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
@@ -1014,7 +1016,11 @@ export default function AgendaBoard({
         }}>
           {/* Compact Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
-            <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
+            <div className={`h-16 border-b border-slate-200/60 flex items-center justify-center ${
+              isHeaderSticky 
+                ? 'bg-white/95 backdrop-blur-md sticky z-40 shadow-sm' 
+                : 'bg-white/80'
+            }`} style={isHeaderSticky ? { top: '80px' } : {}}>
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
             {Array.from({ length: 18 }, (_, i) => {
@@ -1045,7 +1051,11 @@ export default function AgendaBoard({
           {filteredDays.map((dayInfo) => (
             <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               {/* Premium Day Header */}
-              <div className="h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+              <div className={`h-16 border-b border-slate-200/60 px-4 py-3 flex items-center justify-between ${
+                isHeaderSticky 
+                  ? 'bg-white/95 backdrop-blur-md sticky z-40 shadow-sm' 
+                  : 'bg-white/90 backdrop-blur-sm'
+              }`} style={isHeaderSticky ? { top: '80px' } : {}}>
                 <div className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
                   <div>
