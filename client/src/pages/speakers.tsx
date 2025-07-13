@@ -20,6 +20,7 @@ export default function Speakers() {
   const [viewMode, setViewMode] = useState<'profile' | 'comparison'>('profile');
   const [selectedSpeaker, setSelectedSpeaker] = useState('tez');
   const [showHidden, setShowHidden] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isNewSpeakerModalOpen, setIsNewSpeakerModalOpen] = useState(false);
   const [newSpeakerForm, setNewSpeakerForm] = useState<Partial<Speaker>>({});
   const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
@@ -58,6 +59,10 @@ export default function Speakers() {
   };
 
   const canProposeSpeakers = () => {
+    return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
+
+  const canFilterByStatus = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
   };
 
@@ -142,7 +147,18 @@ export default function Speakers() {
     return () => window.removeEventListener('switchToSpeakerProfile', handleSwitchToProfile);
   }, []);
 
-  // Create themes dynamically based on speaker data
+  // Filter speakers by status
+  const filteredSpeakers = useMemo(() => {
+    if (!Array.isArray(speakers)) return [];
+    
+    if (statusFilter === 'all') {
+      return speakers;
+    }
+    
+    return speakers.filter(speaker => speaker.status === statusFilter);
+  }, [speakers, statusFilter]);
+
+  // Create themes dynamically based on filtered speaker data
   const themes = useMemo(() => {
     const themeMapping = {
       'Storytelling & Narrative': {
@@ -172,9 +188,8 @@ export default function Speakers() {
       }
     };
 
-    // Backend already filters based on includeHidden, so no need to filter again
-    const speakersArray = Array.isArray(speakers) ? speakers : [];
-    const visibleSpeakers = speakersArray;
+    // Use filtered speakers for theme categorization
+    const visibleSpeakers = filteredSpeakers;
     
     // Categorize speakers based on their backend theme field first, then domains as fallback
     visibleSpeakers.forEach(speaker => {
@@ -203,17 +218,17 @@ export default function Speakers() {
       color: data.color,
       speakers: data.speakers
     })).filter(theme => theme.speakers.length > 0);
-  }, [speakers]);
+  }, [filteredSpeakers]);
 
-  // Ensure selected speaker exists in current data, otherwise pick first available
+  // Ensure selected speaker exists in current filtered data, otherwise pick first available
   useEffect(() => {
-    if (speakers.length > 0) {
-      const speakerExists = speakers.some(s => s.speakerId === selectedSpeaker);
+    if (filteredSpeakers.length > 0) {
+      const speakerExists = filteredSpeakers.some(s => s.speakerId === selectedSpeaker);
       if (!speakerExists) {
-        setSelectedSpeaker(speakers[0].speakerId);
+        setSelectedSpeaker(filteredSpeakers[0].speakerId);
       }
     }
-  }, [speakers, selectedSpeaker]);
+  }, [filteredSpeakers, selectedSpeaker]);
 
   if (isLoading) {
     return <div className="text-center py-8">Loading speakers...</div>;
@@ -243,40 +258,96 @@ export default function Speakers() {
         <p className="mt-4 text-lg text-gray-600">Keynote Speaker Selection</p>
       </header>
 
-      <div className="text-center mb-12 flex flex-wrap justify-center gap-4">
-        <button
-          onClick={() => setViewMode(viewMode === 'profile' ? 'comparison' : 'profile')}
-          className="px-6 py-2 bg-tangoo-secondary text-white font-semibold rounded-lg shadow-md hover:bg-opacity-90 transition-colors"
+      {/* View Mode Navigation */}
+      <nav className="flex justify-center gap-4 mb-6">
+        <Button
+          variant={viewMode === 'profile' ? 'default' : 'outline'}
+          onClick={() => setViewMode('profile')}
         >
-          Switch to {viewMode === 'profile' ? 'Comparison' : 'Profile'} View
-        </button>
-        
-        {canSeeHidden && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg">
-            <Switch
-              checked={showHidden}
-              onCheckedChange={setShowHidden}
-              id="show-hidden"
-            />
-            <label htmlFor="show-hidden" className="text-sm font-medium cursor-pointer">
-              {showHidden ? 'Include Hidden' : 'Visible Only'}
-            </label>
-            {showHidden && (
-              <Badge variant="secondary" className="ml-2">
-                +Hidden
+          Profile View
+        </Button>
+        <Button
+          variant={viewMode === 'comparison' ? 'default' : 'outline'}
+          onClick={() => setViewMode('comparison')}
+        >
+          Comparison View
+        </Button>
+      </nav>
+
+      {/* Enhanced Controls Section */}
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-8 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+        <div className="flex flex-wrap items-center gap-6">
+          {/* Status Filter for Contributors+ */}
+          {isAuthenticated && canFilterByStatus() && (
+            <div className="flex items-center gap-3">
+              <label htmlFor="status-filter" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Status:
+              </label>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="Proposed">Proposed</SelectItem>
+                  <SelectItem value="In Review">In Review</SelectItem>
+                  <SelectItem value="To be contacted">To be contacted</SelectItem>
+                  <SelectItem value="Available">Available</SelectItem>
+                  <SelectItem value="Shortlisted">Shortlisted</SelectItem>
+                  <SelectItem value="Finalized">Finalized</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Visibility Toggle for Admins */}
+          {isAuthenticated && canSeeHidden && (
+            <div className="flex items-center gap-3">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="show-hidden"
+                  checked={showHidden}
+                  onCheckedChange={setShowHidden}
+                />
+                <label 
+                  htmlFor="show-hidden" 
+                  className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+                >
+                  Include Hidden
+                </label>
+              </div>
+              <Badge variant={showHidden ? "destructive" : "secondary"} className="text-xs">
+                {showHidden ? (
+                  <><EyeOff className="h-3 w-3 mr-1" /> Including Hidden</>
+                ) : (
+                  <><Eye className="h-3 w-3 mr-1" /> Visible Only</>
+                )}
               </Badge>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons and Info */}
+        <div className="flex items-center gap-3">
+          {/* Speaker Count */}
+          <Badge variant="outline" className="text-sm px-3 py-1">
+            {filteredSpeakers.length} speaker{filteredSpeakers.length !== 1 ? 's' : ''}
+            {statusFilter !== 'all' && (
+              <span className="text-blue-600 dark:text-blue-400 ml-1">
+                ({statusFilter})
+              </span>
             )}
-          </div>
-        )}
-        
-        {isAuthenticated && canProposeSpeakers() && (
-          <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
-            <DialogTrigger asChild>
-              <Button className="flex items-center gap-2" onClick={resetNewSpeakerForm}>
-                <Plus className="h-4 w-4" />
-                Propose New Speaker
-              </Button>
-            </DialogTrigger>
+          </Badge>
+
+          {/* Propose New Speaker Button */}
+          {isAuthenticated && canProposeSpeakers() && (
+            <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
+              <DialogTrigger asChild>
+                <Button className="flex items-center gap-2" onClick={resetNewSpeakerForm}>
+                  <Plus className="h-4 w-4" />
+                  Propose New Speaker
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Propose New Speaker</DialogTitle>
@@ -524,8 +595,9 @@ export default function Speakers() {
                 </div>
               </div>
             </DialogContent>
-          </Dialog>
-        )}
+            </Dialog>
+          )}
+        </div>
       </div>
 
       <main className="space-y-16">
@@ -534,9 +606,10 @@ export default function Speakers() {
             selectedSpeaker={selectedSpeaker} 
             onSpeakerChange={setSelectedSpeaker}
             includeHidden={includeHidden}
+            speakers={filteredSpeakers}
           />
         ) : (
-          <SpeakerComparison includeHidden={includeHidden} />
+          <SpeakerComparison speakers={filteredSpeakers} />
         )}
 
         {/* Themes Section */}
