@@ -431,12 +431,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Speaker not found" });
       }
       
-      // Toggle visibility: if currently visible (true or null), make invisible (false)
-      // if currently invisible (false), make visible (true)
-      const currentlyVisible = speaker.visible !== false;
-      const newVisibleState = !currentlyVisible;
-      await storage.updateSpeakerVisibility(parseInt(id), newVisibleState);
-      res.json({ success: true, visible: newVisibleState });
+      // Toggle visibility: if currently visible (false or null), make hidden (true)
+      // if currently hidden (true), make visible (false)
+      const currentlyHidden = speaker.hidden === true;
+      const newHiddenState = !currentlyHidden;
+      await storage.updateSpeakerVisibility(parseInt(id), newHiddenState);
+      res.json({ success: true, hidden: newHiddenState });
     } catch (error) {
       console.log(`Error toggling speaker visibility: ${error}`);
       res.status(500).json({ error: "Failed to toggle speaker visibility" });

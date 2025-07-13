@@ -24,10 +24,16 @@ interface SpeakerProfileProps {
 export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false }: SpeakerProfileProps) {
   const { user } = useAuth();
   
-  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
+  const { data: speakers = [], isLoading, error } = useQuery<Speaker[]>({
     queryKey: ['/api/speakers', { includeHidden }],
-    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => {
+      if (!res.ok) throw new Error('Failed to fetch speakers');
+      return res.json();
+    }),
   });
+  
+  // Ensure speakers is always an array
+  const speakersArray = Array.isArray(speakers) ? speakers : [];
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -135,7 +141,7 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
     return <div className="text-center py-8">Loading speakers...</div>;
   }
 
-  const speaker = speakers.find(s => s.speakerId === selectedSpeaker);
+  const speaker = speakersArray.find(s => s.speakerId === selectedSpeaker);
 
   if (!speaker) return null;
 
@@ -150,7 +156,7 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
 
       {/* Speaker Tabs */}
       <div className="flex flex-wrap justify-center gap-2 mb-6">
-        {speakers.map((speakerInfo) => (
+        {speakersArray.map((speakerInfo) => (
           <button
             key={speakerInfo.speakerId}
             onClick={() => onSpeakerChange(speakerInfo.speakerId)}

@@ -10,8 +10,14 @@ interface SpeakerComparisonProps {
 export default function SpeakerComparison({ includeHidden = false }: SpeakerComparisonProps) {
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
     queryKey: ['/api/speakers', { includeHidden }],
-    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => {
+      if (!res.ok) throw new Error('Failed to fetch speakers');
+      return res.json();
+    }),
   });
+  
+  // Ensure speakers is always an array
+  const speakersArray = Array.isArray(speakers) ? speakers : [];
 
   if (isLoading) {
     return <div className="text-center py-8">Loading speakers...</div>;
@@ -37,7 +43,7 @@ export default function SpeakerComparison({ includeHidden = false }: SpeakerComp
             </tr>
           </thead>
           <tbody>
-            {speakers.map((speaker) => {
+            {speakersArray.map((speaker) => {
               const statusColor = speaker.status === 'In Review' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
               
               return (

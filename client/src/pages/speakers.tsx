@@ -95,8 +95,9 @@ export default function Speakers() {
       }
     };
 
-    // Filter speakers based on visibility before categorizing
-    const visibleSpeakers = includeHidden ? speakers : speakers.filter(s => s.visible !== false);
+    // Filter speakers based on visibility before categorizing (safety check for array)
+    const speakersArray = Array.isArray(speakers) ? speakers : [];
+    const visibleSpeakers = includeHidden ? speakersArray : speakersArray.filter(s => s.hidden !== true);
     
     // Categorize speakers based on their backend theme field first, then domains as fallback
     visibleSpeakers.forEach(speaker => {
