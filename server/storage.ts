@@ -177,12 +177,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllUsers(): Promise<User[]> {
+    // In development, use simple query without optimization queue
+    if (process.env.NODE_ENV === 'development') {
+      return await db.select().from(users).orderBy(users.createdAt);
+    }
+    
     return await requestQueue.enqueue(
       async () => {
         const limits = getDynamicLimits();
-        const users = await db.select().from(users).orderBy(users.createdAt);
+        const userList = await db.select().from(users).orderBy(users.createdAt);
         // Return only what the current instance can handle
-        return users.slice(0, limits.maxUsers);
+        return userList.slice(0, limits.maxUsers);
       },
       RequestPriority.HIGH
     );

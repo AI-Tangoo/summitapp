@@ -282,15 +282,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/agenda/:id", isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+  app.put("/api/agenda/:id", isAuthenticated, requireRole(['admin', 'super_admin', 'approver']), async (req, res) => {
     try {
       const { id } = req.params;
+      console.log(`=== UPDATE AGENDA ITEM ${id} ===`);
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
+      console.log("User role:", req.user?.claims?.sub);
+      
       const validatedData = insertAgendaItemSchema.partial().parse(req.body);
+      console.log("Validated data:", JSON.stringify(validatedData, null, 2));
+      
       const item = await storage.updateAgendaItem(parseInt(id), validatedData);
+      console.log("Updated item:", JSON.stringify(item, null, 2));
+      
       res.json(item);
     } catch (error) {
-      console.log(`Error updating agenda item: ${error}`);
-      res.status(400).json({ error: "Failed to update agenda item" });
+      console.error(`Error updating agenda item: ${error}`);
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+        console.error("Error stack:", error.stack);
+      }
+      res.status(400).json({ error: "Failed to update agenda item", details: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
