@@ -26,13 +26,18 @@ export default function SpeakerComparison({ speakers, isLoading = false }: Speak
         <table className="w-full text-sm text-left text-gray-500">
           <thead className="text-xs text-gray-700 uppercase bg-gray-100">
             <tr>
-              <th scope="col" className="px-6 py-3">Speaker</th>
-              <th scope="col" className="px-6 py-3">Primary Domain</th>
-              <th scope="col" className="px-6 py-3">Tone & Energy</th>
-              <th scope="col" className="px-6 py-3">Ideal Event Types</th>
-              <th scope="col" className="px-6 py-3">Languages</th>
-              <th scope="col" className="px-6 py-3">Status</th>
-              <th scope="col" className="px-6 py-3">Actions</th>
+              <th scope="col" className="px-4 py-3 min-w-[200px]">Speaker</th>
+              <th scope="col" className="px-4 py-3 min-w-[150px]">Country</th>
+              <th scope="col" className="px-4 py-3 min-w-[150px]">Primary Domain</th>
+              <th scope="col" className="px-4 py-3 min-w-[250px]">Signature Concepts</th>
+              <th scope="col" className="px-4 py-3 min-w-[120px]">Style</th>
+              <th scope="col" className="px-4 py-3 min-w-[120px]">Tone</th>
+              <th scope="col" className="px-4 py-3 min-w-[150px]">Event Types</th>
+              <th scope="col" className="px-4 py-3 min-w-[120px]">Languages</th>
+              <th scope="col" className="px-4 py-3 min-w-[120px]">Speaker Fee</th>
+              <th scope="col" className="px-4 py-3 min-w-[100px]">Status</th>
+              <th scope="col" className="px-4 py-3 min-w-[120px]">Links</th>
+              <th scope="col" className="px-4 py-3 min-w-[100px]">Actions</th>
             </tr>
           </thead>
           <tbody>
