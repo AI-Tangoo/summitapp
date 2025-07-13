@@ -69,11 +69,12 @@ export interface IStorage {
   submitDraftAsProposal(userId: string, description?: string): Promise<Proposal>;
   
   // Speaker management
-  getSpeakers(): Promise<Speaker[]>;
+  getSpeakers(includeHidden?: boolean): Promise<Speaker[]>;
   getSpeaker(id: number): Promise<Speaker | undefined>;
   createSpeaker(speaker: InsertSpeaker): Promise<Speaker>;
   updateSpeaker(id: number, speaker: Partial<InsertSpeaker>): Promise<Speaker>;
   deleteSpeaker(id: number): Promise<void>;
+  updateSpeakerVisibility(id: number, hidden: boolean): Promise<void>;
   
   // Speaker comment management
   getSpeakerComments(speakerId: number): Promise<SpeakerComment[]>;
@@ -407,10 +408,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Speaker management methods
-  async getSpeakers(): Promise<Speaker[]> {
+  async getSpeakers(includeHidden: boolean = false): Promise<Speaker[]> {
     const { db } = await import("./db");
-    const { asc } = await import("drizzle-orm");
-    return await db.select().from(speakers).orderBy(asc(speakers.name));
+    const { asc, eq } = await import("drizzle-orm");
+    const query = db.select().from(speakers);
+    if (!includeHidden) {
+      query.where(eq(speakers.hidden, false));
+    }
+    return await query.orderBy(asc(speakers.name));
   }
 
   async getSpeaker(id: number): Promise<Speaker | undefined> {
@@ -445,6 +450,15 @@ export class DatabaseStorage implements IStorage {
     await db.delete(speakerComments).where(eq(speakerComments.speakerId, id));
     // Then delete the speaker
     await db.delete(speakers).where(eq(speakers.id, id));
+  }
+
+  async updateSpeakerVisibility(id: number, hidden: boolean): Promise<void> {
+    const { db } = await import("./db");
+    const { eq } = await import("drizzle-orm");
+    await db
+      .update(speakers)
+      .set({ hidden })
+      .where(eq(speakers.id, id));
   }
 
   // Speaker comment management

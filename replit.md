@@ -113,6 +113,9 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Conditional Field Display**: Empty fields automatically hidden in profile view for cleaner presentation
 - **Dual Image Input**: Profile image support for both URL input and direct file upload with preview
 - **Speaker Fee Field**: New price/fee field for budget planning and speaker cost management
+- **Admin Speaker Controls**: Hide/delete functionality for Admin and Super Admin roles only
+- **Hidden Speaker Database**: Backend system to filter hidden speakers from public view while maintaining admin access
+- **Complete CRUD Operations**: Full speaker management with role-based permissions for creation, editing, hiding, and deletion
 
 ### Database Schema Updates
 - Added `suggestions` table for contributor feedback system

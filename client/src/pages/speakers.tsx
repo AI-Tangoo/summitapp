@@ -19,8 +19,11 @@ export default function Speakers() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const includeHidden = user?.role === 'super_admin' || user?.role === 'admin';
+  
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers'],
+    queryKey: ['/api/speakers', { includeHidden }],
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
   });
 
   // Visibility toggle mutation

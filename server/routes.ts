@@ -352,7 +352,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Speaker API routes
   app.get("/api/speakers", async (req, res) => {
     try {
-      const speakers = await storage.getSpeakers();
+      const includeHidden = req.query.includeHidden === 'true';
+      const speakers = await storage.getSpeakers(includeHidden);
       res.json(speakers);
     } catch (error) {
       console.log(`Error getting speakers: ${error}`);
@@ -419,6 +420,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.log(`Error deleting speaker: ${error}`);
       res.status(500).json({ error: "Failed to delete speaker" });
+    }
+  });
+
+  app.patch("/api/speakers/:id/hide", isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { hidden } = req.body;
+      await storage.updateSpeakerVisibility(parseInt(id), hidden);
+      res.json({ success: true });
+    } catch (error) {
+      console.log(`Error updating speaker visibility: ${error}`);
+      res.status(500).json({ error: "Failed to update speaker visibility" });
     }
   });
 

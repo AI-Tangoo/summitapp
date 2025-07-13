@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
 import { useState, useRef } from "react";
-import { Edit, Save, X, Upload, Link as LinkIcon } from "lucide-react";
+import { Edit, Save, X, Upload, Link as LinkIcon, Trash2, EyeOff, Eye } from "lucide-react";
 import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -20,11 +21,13 @@ interface SpeakerProfileProps {
 }
 
 export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: SpeakerProfileProps) {
-  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers'],
-  });
-  
   const { user } = useAuth();
+  const includeHidden = user?.role === 'super_admin' || user?.role === 'admin';
+  
+  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
+    queryKey: ['/api/speakers', { includeHidden }],
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -55,6 +58,52 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
       toast({
         title: "Error",
         description: "Failed to update speaker",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/speakers/${speaker.id}`, {
+        method: "DELETE"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/speakers"] });
+      toast({
+        title: "Speaker deleted",
+        description: "Speaker has been permanently deleted.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete speaker.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const hideMutation = useMutation({
+    mutationFn: async (hidden: boolean) => {
+      return apiRequest(`/api/speakers/${speaker.id}/hide`, {
+        method: "PATCH",
+        body: JSON.stringify({ hidden }),
+        headers: { "Content-Type": "application/json" }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/speakers"] });
+      toast({
+        title: speaker.hidden ? "Speaker shown" : "Speaker hidden",
+        description: speaker.hidden ? "Speaker is now visible to all users." : "Speaker is now hidden from public view.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update speaker visibility.",
         variant: "destructive",
       });
     }
@@ -136,15 +185,72 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
               </span>
               <p className="text-gray-500 mt-2">{speaker.country}</p>
               {canEdit() && (
-                <Button
-                  onClick={() => handleEdit(speaker)}
-                  variant="ghost"
-                  size="sm"
-                  className="mt-3 text-blue-600 hover:text-blue-800 p-0 h-auto"
-                >
-                  <Edit className="h-4 w-4 mr-1" />
-                  Edit
-                </Button>
+                <div className="mt-3 space-y-2">
+                  <Button
+                    onClick={() => handleEdit(speaker)}
+                    variant="ghost"
+                    size="sm"
+                    className="text-blue-600 hover:text-blue-800 p-0 h-auto"
+                  >
+                    <Edit className="h-4 w-4 mr-1" />
+                    Edit
+                  </Button>
+                  
+                  {(user?.role === 'super_admin' || user?.role === 'admin') && (
+                    <div className="flex gap-2 justify-center">
+                      <Button
+                        onClick={() => hideMutation.mutate(!speaker.hidden)}
+                        variant="ghost"
+                        size="sm"
+                        disabled={hideMutation.isPending}
+                        className="text-gray-600 hover:text-gray-800 p-0 h-auto"
+                      >
+                        {speaker.hidden ? (
+                          <>
+                            <Eye className="h-4 w-4 mr-1" />
+                            Show
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="h-4 w-4 mr-1" />
+                            Hide
+                          </>
+                        )}
+                      </Button>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={deleteMutation.isPending}
+                            className="text-red-600 hover:text-red-800 p-0 h-auto"
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Delete
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Speaker</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to permanently delete {speaker.name}? This action cannot be undone and will also remove all associated comments.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                              onClick={() => deleteMutation.mutate()}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Delete Permanently
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
