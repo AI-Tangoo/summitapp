@@ -100,7 +100,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Click-Only Interaction**: Removed hover triggers, implemented click-only popover activation with X button close
 
 ### Speaker Management Interface (July 13, 2025)
-- **Admin Panel Integration**: Complete Speaker Management system integrated within Admin panel at `/admin/speakers`
+- **Main Page Integration**: Complete Speaker Management system integrated directly within main speakers page at `/speakers`
 - **Full CRUD Operations**: Create, read, update, and delete speaker profiles with comprehensive form validation
 - **6-Tier Status System**: Professional workflow management (Proposed → In Review → To be contacted → Available → Shortlisted → Finalized)
 - **Rich Comment System**: Discussion threads with email/timestamp display and notification integration
@@ -142,9 +142,10 @@ The application uses PostgreSQL database with comprehensive schema including use
 - Enhanced role-based authentication middleware with granular permissions
 - Complete user management with direct creation and deletion capabilities
 - Improved error handling and user feedback
+- Read/unread notification tracking system with dedicated API endpoints
 
 ### Frontend Improvements
-- Complete Speaker Management Interface within Admin panel with role-based access control
+- Complete Speaker Management Interface integrated directly within main speakers page with role-based access control
 - Rich speaker profile creation and editing with image upload capabilities and social media integration
 - Enhanced speaker theme integration that updates frontend categorization automatically
 - Professional comment system with rich text support and real-time discussions
@@ -153,6 +154,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - Improved role-based UI permissions and consistent button design
 - Better error handling and user feedback
 - Clean removal of all proposer role references
+- Streamlined admin panel without redundant speaker management section (all functionality moved to main speakers page)
 
 ## External Dependencies
 

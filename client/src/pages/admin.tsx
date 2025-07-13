@@ -415,15 +415,7 @@ export default function Admin() {
             <Clock className="h-4 w-4" />
             Pending Proposals ({proposals.length})
           </Button>
-          <Link href="/admin/speakers">
-            <Button
-              variant="outline"
-              className="flex items-center gap-2 hover:bg-orange-50 hover:border-orange-300"
-            >
-              <Users className="h-4 w-4" />
-              Speaker Management
-            </Button>
-          </Link>
+
           <Link href="/admin/colors">
             <Button
               variant="outline"
