@@ -404,26 +404,10 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Completely clear cache to force fresh data fetch
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      
-      // Immediately trigger fresh data fetch with no cache
-      setIsUpdating(true);
+      // Server-side cache is now cleared automatically, trigger simple refetch
+      console.log('🔄 Server cache cleared, triggering fresh data fetch');
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
-      
-      setTimeout(async () => {
-        console.log('🚀 FORCING FRESH DATA FETCH AFTER TILE EDIT');
-        // Force fresh API call with cache-busting timestamp
-        const freshData = await fetch(`/api/agenda?t=${Date.now()}`, {
-          method: 'GET',
-          headers: { 'Cache-Control': 'no-cache' }
-        }).then(res => res.json());
-        console.log('📊 Fresh data fetched directly:', freshData.find((item: any) => item.id === editingTile?.id));
-        queryClient.setQueryData(['/api/agenda'], freshData);
-        setForceRenderKey(Date.now() + 1); // Double force
-        setIsUpdating(false);
-      }, 100);
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
@@ -567,26 +551,10 @@ export default function AgendaBoard({
       // Optimistic update for instant visual feedback
       console.log('🚀 Applying optimistic update for instant visual feedback');
       
-      // Completely clear cache to force fresh data fetch
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      
-      // Immediately trigger fresh data fetch with no cache
-      setIsUpdating(true);
+      // Server-side cache is now cleared automatically, trigger simple refetch
+      console.log('🔄 Server cache cleared, triggering fresh data fetch');
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
-      
-      setTimeout(async () => {
-        console.log('🚀 FORCING FRESH DATA FETCH AFTER EDIT');
-        // Force fresh API call with cache-busting timestamp
-        const freshData = await fetch(`/api/agenda?t=${Date.now()}`, {
-          method: 'GET',
-          headers: { 'Cache-Control': 'no-cache' }
-        }).then(res => res.json());
-        console.log('📊 Fresh data fetched directly:', freshData.find((item: any) => item.id === editMode.itemId));
-        queryClient.setQueryData(['/api/agenda'], freshData);
-        setForceRenderKey(Date.now() + 1); // Double force
-        setIsUpdating(false);
-      }, 100);
       
       setEditMode(null);
       setEditFormData({});

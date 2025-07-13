@@ -11,7 +11,8 @@ import {
   truncateResponse,
   conditionalDataLoader,
   getOptimalCacheTTL,
-  requestBatcher
+  requestBatcher,
+  clearRequestCache
 } from "./middleware/aggressive-optimization";
 import { 
   staticAssetOptimization, 
@@ -295,6 +296,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const item = await storage.updateAgendaItem(parseInt(id), validatedData);
       console.log("Updated item:", JSON.stringify(item, null, 2));
       
+      // CRITICAL: Clear server-side cache to force fresh data on next GET request
+      console.log("🧹 Clearing server-side cache for agenda data");
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      
       res.json(item);
     } catch (error) {
       console.error(`Error updating agenda item: ${error}`);
@@ -322,6 +328,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const { position } = req.body;
       await storage.updateAgendaItemPosition(parseInt(id), position);
+      
+      // Clear cache after position update
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      
       res.status(200).send();
     } catch (error) {
       console.log(`Error updating agenda item position: ${error}`);

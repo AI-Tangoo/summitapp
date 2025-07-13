@@ -108,6 +108,12 @@ export function createLazyLoader<T>(operation: () => Promise<T>, cacheKey: strin
   };
 }
 
+// Clear specific cache keys - essential for data consistency after updates
+export function clearRequestCache(key: string): void {
+  appCache.delete(key);
+  console.log(`🧹 Cache cleared for key: ${key}`);
+}
+
 // Database connection warming for autoscale - only in production
 export function warmDatabaseConnections() {
   if (process.env.NODE_ENV !== 'production') {
