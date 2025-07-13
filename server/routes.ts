@@ -61,6 +61,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       
+      // Protect app owner account - cannot be deleted by anyone
+      if (id === "44527363") {
+        return res.status(403).json({ error: "Cannot delete the application owner account" });
+      }
+      
       // Prevent deleting yourself or other super admins (unless you're super admin)
       if (id === req.currentUser.id) {
         return res.status(400).json({ error: "Cannot delete yourself" });
