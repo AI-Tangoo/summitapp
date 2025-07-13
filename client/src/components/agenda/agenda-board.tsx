@@ -1261,12 +1261,25 @@ export default function AgendaBoard({
                             
                             // For EXACTLY 15 minutes: No text, just colored tile
                             if (duration === 15) {
-                              const startTimeStr = session.startTime || '';
-                              const endTimeStr = startTimeStr ? calculateEndTime(startTimeStr, duration) : '';
+                              let tooltipTime = '';
+                              if (session.startTime) {
+                                let startTimeStr = '';
+                                if (typeof session.startTime === 'number') {
+                                  const hours = Math.floor(session.startTime / 60);
+                                  const minutes = session.startTime % 60;
+                                  startTimeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                                } else {
+                                  startTimeStr = session.startTime;
+                                }
+                                if (startTimeStr) {
+                                  const endTimeStr = calculateEndTime(startTimeStr, duration);
+                                  tooltipTime = ` (${startTimeStr} - ${endTimeStr})`;
+                                }
+                              }
                               return (
                                 <div 
                                   className="w-full h-full"
-                                  title={`${session.title}${startTimeStr && endTimeStr ? ` (${startTimeStr} - ${endTimeStr})` : ''}`}
+                                  title={`${session.title}${tooltipTime}`}
                                   style={{ boxSizing: 'border-box' }}
                                 />
                               );
@@ -1307,8 +1320,25 @@ export default function AgendaBoard({
                             
                             // For LONGER than 45 minutes: Title + Time, top-left aligned
                             if (duration > 45) {
-                              const startTimeStr = session.startTime || '';
-                              const endTime = startTimeStr ? calculateEndTime(startTimeStr, duration) : '';
+                              // Convert numeric startTime to HH:MM format
+                              let startTimeStr = '';
+                              let endTimeStr = '';
+                              
+                              if (session.startTime) {
+                                if (typeof session.startTime === 'number') {
+                                  // Convert minutes since midnight to HH:MM format
+                                  const hours = Math.floor(session.startTime / 60);
+                                  const minutes = session.startTime % 60;
+                                  startTimeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                                } else {
+                                  startTimeStr = session.startTime;
+                                }
+                                
+                                // Calculate end time
+                                if (startTimeStr) {
+                                  endTimeStr = calculateEndTime(startTimeStr, duration);
+                                }
+                              }
                               return (
                                 <div 
                                   className="w-full h-full flex flex-col justify-start items-start"
@@ -1338,19 +1368,18 @@ export default function AgendaBoard({
                                     {session.title}
                                   </div>
                                   
-                                  {/* Time on second line - Show start and end times for sessions > 45 minutes */}
-                                  {startTimeStr && endTime && (
-                                    <div 
-                                      className="text-white/90 font-medium text-[11px] leading-tight text-left bg-black/20 px-2 py-1 rounded-md"
-                                      style={{
-                                        fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                        boxSizing: 'border-box',
-                                        backdropFilter: 'blur(4px)'
-                                      }}
-                                    >
-                                      {startTimeStr} - {endTime}
-                                    </div>
-                                  )}
+                                  {/* Time on second line - Always show for sessions > 45 minutes */}
+                                  <div 
+                                    className="text-white font-medium text-[10px] leading-tight text-left bg-black/30 px-2 py-1 rounded-md border border-white/20"
+                                    style={{
+                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                      boxSizing: 'border-box',
+                                      backdropFilter: 'blur(4px)',
+                                      textShadow: '0 1px 1px rgba(0, 0, 0, 0.5)'
+                                    }}
+                                  >
+                                    {startTimeStr && endTimeStr ? `${startTimeStr} - ${endTimeStr}` : `${duration} min`}
+                                  </div>
                                 </div>
                               );
                             }
