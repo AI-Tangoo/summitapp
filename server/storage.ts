@@ -492,27 +492,28 @@ export class DatabaseStorage implements IStorage {
     return newComment;
   }
 
-  async toggleSpeakerCommentLike(commentId: number): Promise<{ likes: number }> {
-    // Get current comment
-    const [comment] = await db
-      .select()
-      .from(speakerComments)
+  async deleteSpeakerComment(commentId: number): Promise<void> {
+    await db
+      .delete(speakerComments)
       .where(eq(speakerComments.id, commentId));
-    
-    if (!comment) {
-      throw new Error('Comment not found');
-    }
+  }
 
-    // Increment likes
-    const newLikes = (comment.likes || 0) + 1;
+  async getRecentComments(): Promise<any[]> {
+    const comments = await db
+      .select({
+        id: speakerComments.id,
+        speakerId: speakerComments.speakerId,
+        userEmail: speakerComments.userEmail,
+        comment: speakerComments.comment,
+        createdAt: speakerComments.createdAt,
+        speakerName: speakers.name,
+      })
+      .from(speakerComments)
+      .leftJoin(speakers, eq(speakerComments.speakerId, speakers.id))
+      .orderBy(desc(speakerComments.createdAt))
+      .limit(20);
     
-    const [updatedComment] = await db
-      .update(speakerComments)
-      .set({ likes: newLikes })
-      .where(eq(speakerComments.id, commentId))
-      .returning();
-      
-    return { likes: updatedComment.likes || 0 };
+    return comments;
   }
 
   async updateSpeakerComment(id: number, comment: Partial<InsertSpeakerComment>): Promise<SpeakerComment> {

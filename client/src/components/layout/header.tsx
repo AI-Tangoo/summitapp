@@ -16,7 +16,7 @@ export default function Header() {
     { path: "/", label: "Home", requireAuth: true },
     { path: "/agenda", label: "Agenda Planner", requireAuth: true },
     { path: "/speakers", label: "Speakers", requireAuth: true },
-    { path: "/proposals", label: "Proposals", requireAuth: true, requireRole: 'approver' },
+    { path: "/notifications", label: "Notifications", requireAuth: true, requireRole: 'approver' },
     { path: "/admin", label: "Admin", requireAuth: true, requireRole: 'admin' },
   ];
 

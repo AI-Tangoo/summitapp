@@ -514,14 +514,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Like/unlike speaker comment
-  app.post("/api/speakers/comments/:commentId/like", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req, res) => {
+  app.delete("/api/speakers/comments/:commentId", isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
     try {
       const commentId = parseInt(req.params.commentId);
-      const result = await storage.toggleSpeakerCommentLike(commentId);
-      res.json({ success: true, likes: result.likes });
+      await storage.deleteSpeakerComment(commentId);
+      res.status(204).send();
     } catch (error) {
-      console.error("Error toggling comment like:", error);
-      res.status(500).json({ message: "Failed to toggle like" });
+      console.error("Error deleting comment:", error);
+      res.status(500).json({ message: "Failed to delete comment" });
+    }
+  });
+
+  // Get recent comments for notifications
+  app.get("/api/recent-comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
+    try {
+      const recentComments = await storage.getRecentComments();
+      res.json(recentComments);
+    } catch (error) {
+      console.error("Error fetching recent comments:", error);
+      res.status(500).json({ message: "Failed to fetch recent comments" });
     }
   });
 

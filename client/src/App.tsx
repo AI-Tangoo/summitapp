@@ -12,7 +12,7 @@ import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
 import SpeakerDetail from "@/pages/speaker-detail";
 import SpeakerManagement from "@/pages/speaker-management";
-import Proposals from "@/pages/proposals";
+import Notifications from "@/pages/proposals";
 import Admin from "@/pages/admin";
 import ColorManagement from "@/pages/color-management";
 import NotFound from "@/pages/not-found";
@@ -33,7 +33,7 @@ function Router() {
           <Route path="/agenda" component={Agenda} />
           <Route path="/speakers" component={Speakers} />
           <Route path="/speakers/:speakerId" component={SpeakerDetail} />
-          <Route path="/proposals" component={Proposals} />
+          <Route path="/notifications" component={Notifications} />
           <Route path="/admin" component={Admin} />
           <Route path="/admin/colors" component={ColorManagement} />
           <Route path="/admin/speakers" component={SpeakerManagement} />

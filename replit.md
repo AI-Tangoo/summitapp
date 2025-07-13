@@ -59,6 +59,15 @@ Preferred communication style: Simple, everyday language.
 
 The application uses PostgreSQL database with comprehensive schema including users, agenda items, draft agenda items, proposals, comments, notifications, and invitations. Key features include:
 
+### Notifications Hub & Comment System Overhaul (July 13, 2025)
+- **Page Transformation**: Renamed "Proposals" page to "Notifications" for centralized activity management
+- **Like Button Removal**: Eliminated all like/upvote functionality from comment systems for simplified interaction
+- **Real-Time Comment Feed**: New "New Comments" section displaying recent activity with email, comment text, and speaker context
+- **Direct Navigation**: Clickable comment notifications with automatic redirection to specific comment locations
+- **Admin Comment Deletion**: Full comment moderation capabilities with confirmation dialogs for admin users
+- **Enhanced Payload Limits**: Increased Express body parser limits to 10MB for speaker image uploads
+- **Comprehensive API Updates**: New `/api/recent-comments` endpoint for notifications and comment deletion endpoints
+
 ## Recent Changes (July 2025)
 
 ### Major Architecture Evolution
@@ -104,7 +113,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **In-Context Management**: Seamless management layer with visibility toggles and "Propose New Speaker" button for authorized users
 - **Individual Speaker Pages**: Detailed speaker profiles at `/speakers/:speakerId` with comprehensive information display
 - **In-Place Editing**: Admin-level in-place editing functionality directly on speaker detail pages with profile picture upload
-- **Facebook-Style Commenting**: Rich commenting system with likes, replies, user avatars, and threaded conversations integrated within profile tiles
+- **Streamlined Commenting**: Clean commenting system with replies, user avatars, and threaded conversations (like functionality removed for simplicity)
 - **Navigation Integration**: Cross-links between overview pages and detailed speaker profiles for seamless user experience
 - **Role-Based Visibility**: Comments and management features only visible to Contributors+ with proper authentication checks
 - **Profile-Level Comments**: Compact commenting system integrated directly within speaker profile tiles below CTA buttons
@@ -116,6 +125,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Admin Speaker Controls**: Hide/delete functionality for Admin and Super Admin roles only
 - **Hidden Speaker Database**: Backend system to filter hidden speakers from public view while maintaining admin access
 - **Complete CRUD Operations**: Full speaker management with role-based permissions for creation, editing, hiding, and deletion
+- **Admin Comment Moderation**: Delete functionality for comments with confirmation dialog, restricted to Admin+ roles
 
 ### Database Schema Updates
 - Added `suggestions` table for contributor feedback system

@@ -4,7 +4,7 @@ import { SpeakerComment, type InsertSpeakerComment } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -47,22 +47,33 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
     },
   });
 
-  const likeCommentMutation = useMutation({
+  const deleteCommentMutation = useMutation({
     mutationFn: async (commentId: number) => {
-      return await apiRequest(`/api/speakers/comments/${commentId}/like`, {
-        method: 'POST',
+      return await apiRequest(`/api/speakers/comments/${commentId}`, {
+        method: 'DELETE',
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      toast({ title: "Comment deleted successfully" });
     },
     onError: () => {
-      toast({ title: "Failed to like comment", variant: "destructive" });
+      toast({ title: "Failed to delete comment", variant: "destructive" });
     },
   });
 
   const canComment = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
+
+  const canDeleteComments = () => {
+    return ['super_admin', 'admin'].includes(user?.role || '');
+  };
+
+  const handleDeleteComment = (commentId: number) => {
+    if (window.confirm("Are you sure you want to delete this comment? This action cannot be undone.")) {
+      deleteCommentMutation.mutate(commentId);
+    }
   };
 
   if (!isAuthenticated || !canComment()) {
@@ -164,18 +175,20 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                       <button
-                        onClick={() => likeCommentMutation.mutate(comment.id)}
-                        className="flex items-center gap-1 hover:text-red-500 transition-colors"
-                      >
-                        <Heart className="h-2 w-2" />
-                        Like
-                      </button>
-                      <button
                         onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)}
                         className="hover:text-blue-500 transition-colors"
                       >
                         Reply
                       </button>
+                      {canDeleteComments() && (
+                        <button
+                          onClick={() => handleDeleteComment(comment.id)}
+                          className="flex items-center gap-1 hover:text-red-500 transition-colors"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Delete
+                        </button>
+                      )}
                       <span>{getTimeAgo(comment.createdAt)}</span>
                     </div>
 
@@ -226,13 +239,15 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                                 </div>
                               </div>
                               <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                                <button
-                                  onClick={() => likeCommentMutation.mutate(reply.id)}
-                                  className="flex items-center gap-1 hover:text-red-500 transition-colors"
-                                >
-                                  <Heart className="h-2 w-2" />
-                                  Like
-                                </button>
+                                {canDeleteComments() && (
+                                  <button
+                                    onClick={() => handleDeleteComment(reply.id)}
+                                    className="flex items-center gap-1 hover:text-red-500 transition-colors"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                    Delete
+                                  </button>
+                                )}
                                 <span>{getTimeAgo(reply.createdAt)}</span>
                               </div>
                             </div>

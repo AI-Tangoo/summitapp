@@ -6,9 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Clock, CheckCircle, XCircle, User, Calendar, MessageSquare } from "lucide-react";
+import { Clock, CheckCircle, XCircle, User, Calendar, MessageSquare, Bell, ExternalLink } from "lucide-react";
 
-export default function Proposals() {
+export default function Notifications() {
   const { canApproveProposals } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -16,6 +16,12 @@ export default function Proposals() {
   // Fetch suggestions
   const { data: suggestions, isLoading: suggestionsLoading } = useQuery({
     queryKey: ['/api/suggestions'],
+    enabled: canApproveProposals,
+  });
+
+  // Fetch recent comments for notifications
+  const { data: recentComments, isLoading: commentsLoading } = useQuery({
+    queryKey: ['/api/recent-comments'],
     enabled: canApproveProposals,
   });
 
@@ -174,76 +180,123 @@ export default function Proposals() {
   const reviewedSuggestions = suggestions?.filter(s => s.status !== 'pending') || [];
 
   return (
-    <main className="container mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Suggestion Management</h1>
-        <p className="text-gray-600">
-          Review and manage suggestions from team members.
-        </p>
-      </div>
-
-      {/* Pending Suggestions Section */}
-      <section className="mb-12">
-        <div className="flex items-center gap-3 mb-6">
-          <h2 className="text-2xl font-semibold text-gray-900">
-            Pending Suggestions
-          </h2>
-          <Badge variant="outline" className="text-yellow-700 border-yellow-300 bg-yellow-50">
-            {pendingSuggestions.length} pending
-          </Badge>
+    <div className="min-h-screen bg-gray-50">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+          <p className="mt-2 text-gray-600">Review and manage contributor suggestions and recent activity.</p>
         </div>
 
-        {suggestionsLoading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-tangoo-primary"></div>
-          </div>
-        ) : pendingSuggestions.length > 0 ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {pendingSuggestions.map(renderSuggestionCard)}
-          </div>
-        ) : (
-          <Card className="text-center py-12">
+        {/* New Comments Section */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                New Comments
+              </CardTitle>
+            </CardHeader>
             <CardContent>
-              <MessageSquare className="w-12 h-12 text-blue-500 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                No Pending Suggestions
-              </h3>
-              <p className="text-gray-600">
-                Pending suggestions will appear here for review.
-              </p>
+              {commentsLoading ? (
+                <div className="text-center py-4 text-gray-500">Loading recent comments...</div>
+              ) : !recentComments || recentComments.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <MessageSquare className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                  <p>No recent comments</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {recentComments.map((comment: any) => (
+                    <div
+                      key={comment.id}
+                      className="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors"
+                      onClick={() => navigateToComment(comment.speakerId, comment.id)}
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-medium text-sm text-gray-900">{comment.userEmail}</span>
+                            <span className="text-xs text-gray-500">commented on</span>
+                            <span className="font-medium text-sm text-blue-600">{comment.speakerName}</span>
+                          </div>
+                          <p className="text-sm text-gray-700 line-clamp-2">{comment.comment}</p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <span className="text-xs text-gray-500">{new Date(comment.createdAt).toLocaleDateString()}</span>
+                            <ExternalLink className="h-3 w-3 text-gray-400" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
-        )}
-      </section>
+        </div>
 
-      {/* Suggestions History */}
-      <section>
-        <h2 className="text-2xl font-semibold text-gray-900 mb-6">
-          Suggestions History
-        </h2>
+        {/* Pending Suggestions Section */}
+        <section className="mb-12">
+          <div className="flex items-center gap-3 mb-6">
+            <h2 className="text-2xl font-semibold text-gray-900">
+              Pending Suggestions
+            </h2>
+            <Badge variant="outline" className="text-yellow-700 border-yellow-300 bg-yellow-50">
+              {pendingSuggestions.length} pending
+            </Badge>
+          </div>
 
-        {suggestionsLoading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-tangoo-primary"></div>
-          </div>
-        ) : reviewedSuggestions.length > 0 ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {reviewedSuggestions.map(renderSuggestionCard)}
-          </div>
-        ) : (
-          <Card className="text-center py-12">
-            <CardContent>
-              <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                No Review History
-              </h3>
-              <p className="text-gray-600">
-                Reviewed suggestions will appear here after approval or rejection.
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </section>
-    </main>
+          {suggestionsLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-tangoo-primary"></div>
+            </div>
+          ) : pendingSuggestions.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {pendingSuggestions.map(renderSuggestionCard)}
+            </div>
+          ) : (
+            <Card className="text-center py-12">
+              <CardContent>
+                <MessageSquare className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  No Pending Suggestions
+                </h3>
+                <p className="text-gray-600">
+                  Pending suggestions will appear here for review.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </section>
+
+        {/* Suggestions History */}
+        <section>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-6">
+            Suggestions History
+          </h2>
+
+          {suggestionsLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-tangoo-primary"></div>
+            </div>
+          ) : reviewedSuggestions.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {reviewedSuggestions.map(renderSuggestionCard)}
+            </div>
+          ) : (
+            <Card className="text-center py-12">
+              <CardContent>
+                <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  No Review History
+                </h3>
+                <p className="text-gray-600">
+                  Reviewed suggestions will appear here after approval or rejection.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </section>
+      </main>
+    </div>
   );
 }
