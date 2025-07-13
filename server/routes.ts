@@ -66,21 +66,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { page, limit, offset } = paginationHelper(req);
       
-      const result = await deduplicateRequests(
-        `users:${page}:${limit}`,
-        () => requestBatcher.batchSimilarRequests('users', async () => {
-          const users = await storage.getAllUsers();
-          return {
-            data: users.slice(offset, offset + limit),
-            total: users.length,
-            page,
-            limit,
-            hasMore: offset + limit < users.length
-          };
-        })
-      );
-      
-      res.json(result);
+      // For users endpoint, check if pagination is explicitly requested
+      if (req.query.page || req.query.limit) {
+        const result = await deduplicateRequests(
+          `users:${page}:${limit}`,
+          () => requestBatcher.batchSimilarRequests('users', async () => {
+            const users = await storage.getAllUsers();
+            return {
+              data: users.slice(offset, offset + limit),
+              total: users.length,
+              page,
+              limit,
+              hasMore: offset + limit < users.length
+            };
+          })
+        );
+        res.json(result);
+      } else {
+        // Return all users for backward compatibility
+        const users = await storage.getAllUsers();
+        res.json(users);
+      }
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ error: "Failed to fetch users" });
@@ -221,8 +227,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Fetched ${items.length} agenda items from cache/database`);
       
-      const response = maxItems > 0 ? 
-        truncateResponse(items, maxItems, req) : 
+      // For backward compatibility, always return array format for agenda
+      const response = maxItems > 0 && items.length > maxItems ? 
+        items.slice(0, maxItems) : 
         items;
       
       res.json(response);
@@ -425,19 +432,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         )
       );
       
-      // Apply pagination to reduce response size
+      // For backward compatibility, return simple array format
       const startIndex = (page - 1) * limit;
       const paginatedSpeakers = speakers.slice(startIndex, startIndex + limit);
       
-      res.json({
-        data: paginatedSpeakers,
-        meta: {
-          total: speakers.length,
-          page,
-          limit,
-          hasMore: startIndex + limit < speakers.length
-        }
-      });
+      // Check if pagination is requested, otherwise return all speakers
+      if (req.query.page || req.query.limit) {
+        res.json({
+          data: paginatedSpeakers,
+          meta: {
+            total: speakers.length,
+            page,
+            limit,
+            hasMore: startIndex + limit < speakers.length
+          }
+        });
+      } else {
+        // Return all speakers for backward compatibility
+        res.json(speakers);
+      }
     } catch (error) {
       console.log(`Error getting speakers: ${error}`);
       res.status(500).json({ error: "Failed to get speakers" });
