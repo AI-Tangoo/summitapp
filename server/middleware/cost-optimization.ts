@@ -40,6 +40,19 @@ export function responseCacheMiddleware() {
       return next();
     }
 
+    // CRITICAL: Skip caching for data that needs real-time updates
+    // These endpoints are frequently modified and need immediate consistency
+    if (req.path.includes('/api/agenda') || 
+        req.path.includes('/api/speakers') || 
+        req.path.includes('/api/auth') ||
+        req.path.includes('/api/users') ||
+        req.path.includes('/api/recent-comments') ||
+        req.path.includes('/api/unread-comments') ||
+        req.path.includes('/api/suggestions') ||
+        req.path.includes('/api/proposals')) {
+      return next();
+    }
+
     const cacheKey = `response:${req.path}:${JSON.stringify(req.query)}`;
     const cachedResponse = appCache.get(cacheKey);
 
@@ -50,8 +63,8 @@ export function responseCacheMiddleware() {
     // Override res.json to cache the response
     const originalJson = res.json;
     res.json = function(data: any) {
-      // Cache for 2 minutes for most data, 5 minutes for speakers
-      const ttl = req.path.includes('/speakers') ? 5 * 60 * 1000 : 2 * 60 * 1000;
+      // Cache only for static/configuration data - shorter TTL for safety
+      const ttl = 30 * 1000; // 30 seconds only for truly static data like session colors
       appCache.set(cacheKey, data, ttl);
       return originalJson.call(this, data);
     };
