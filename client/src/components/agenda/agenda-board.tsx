@@ -612,6 +612,7 @@ export default function AgendaBoard({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -622,6 +623,7 @@ export default function AgendaBoard({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -632,6 +634,7 @@ export default function AgendaBoard({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
