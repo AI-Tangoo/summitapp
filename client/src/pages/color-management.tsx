@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Save, Trash2, Eye, Palette } from 'lucide-react';
+import { Plus, Save, Trash2, Eye, Palette, ArrowLeft } from 'lucide-react';
 import { type SessionColor } from '@shared/schema';
+import { Link } from 'wouter';
 
 export default function ColorManagement() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -219,6 +220,16 @@ export default function ColorManagement() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
       <div className="max-w-6xl mx-auto">
+        {/* Navigation Header */}
+        <div className="mb-6">
+          <Link href="/admin">
+            <Button variant="outline" className="flex items-center gap-2 mb-4">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Admin Dashboard
+            </Button>
+          </Link>
+        </div>
+
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-slate-900 mb-2">Session Color Management</h1>
           <p className="text-slate-600">Manage colors used in edit mode and add session mode</p>
