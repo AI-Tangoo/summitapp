@@ -57,22 +57,28 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
   inviteToken?: string,
-) {
+): Promise<boolean> {
   // Check if user already exists
   const existingUser = await storage.getUser(claims["sub"]);
   
+  // If user doesn't exist and no invite token, reject authentication
+  if (!existingUser && !inviteToken) {
+    return false; // User not authorized
+  }
+
   let role = existingUser?.role || "viewer"; // preserve existing role or default to viewer
   let invitedBy = existingUser?.invitedBy;
 
   // Only change role if there's an invite token (new user or role change)
   if (inviteToken) {
     const invite = await storage.validateInviteLink(inviteToken);
-    if (invite) {
-      role = invite.role;
-      invitedBy = invite.createdBy;
-      // Mark invite as used
-      await storage.markInviteAsUsed(inviteToken, claims["sub"]);
+    if (!invite) {
+      return false; // Invalid invite token
     }
+    role = invite.role;
+    invitedBy = invite.createdBy;
+    // Mark invite as used
+    await storage.markInviteAsUsed(inviteToken, claims["sub"]);
   }
 
   await storage.upsertUser({
@@ -84,6 +90,8 @@ async function upsertUser(
     role,
     invitedBy,
   });
+  
+  return true; // User authorized
 }
 
 export async function setupAuth(app: Express) {
@@ -104,11 +112,17 @@ export async function setupAuth(app: Express) {
     
     // Check for invite token in session storage (passed via query param)
     const inviteToken = req?.query?.invite_token || req?.session?.invite_token;
-    await upsertUser(tokens.claims(), inviteToken);
+    const isAuthorized = await upsertUser(tokens.claims(), inviteToken);
     
     // Clear invite token from session
     if (req?.session?.invite_token) {
       delete req.session.invite_token;
+    }
+    
+    if (!isAuthorized) {
+      // User not authorized - reject authentication
+      verified(new Error("Access denied. You must be invited by an administrator to access this system."), false);
+      return;
     }
     
     verified(null, user);
