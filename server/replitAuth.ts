@@ -192,17 +192,34 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
+    console.log('Callback hit for hostname:', req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, (err: any, user: any, info: any) => {
-      if (err || !user) {
-        // Authentication failed - redirect to access denied page
+      console.log('Authentication callback result:', { err: !!err, user: !!user, info });
+      
+      if (err) {
+        console.log('Authentication error:', err);
+        return res.redirect("/access-denied");
+      }
+      
+      if (!user) {
+        console.log('No user returned from authentication');
+        return res.redirect("/access-denied");
+      }
+      
+      // Check if this was an access denied case
+      if (req.session.accessDenied) {
+        console.log('User authenticated but access denied, redirecting');
+        delete req.session.accessDenied;
         return res.redirect("/access-denied");
       }
       
       // Authentication successful
       req.logIn(user, (loginErr) => {
         if (loginErr) {
+          console.log('Login error:', loginErr);
           return res.redirect("/access-denied");
         }
+        console.log('Login successful, redirecting to home');
         return res.redirect("/");
       });
     })(req, res, next);
