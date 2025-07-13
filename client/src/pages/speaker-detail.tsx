@@ -64,8 +64,7 @@ export default function SpeakerDetail() {
   };
 
   const createYouTubeSearchUrl = (speakerName: string): string => {
-    const searchQuery = speakerName.replace(/\s+/g, '+');
-    return `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
+    return `https://www.youtube.com/results?search_query=${encodeURIComponent(speakerName)}`;
   };
 
   useEffect(() => {
