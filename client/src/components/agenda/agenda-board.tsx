@@ -355,8 +355,7 @@ export default function AgendaBoard({
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
   
-  // Enhanced tile hover system state
-  const [hoveredItem, setHoveredItem] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
+  // Click-based popover system state
   const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
   const [showSuggestionForm, setShowSuggestionForm] = useState<boolean>(false);
   const [editingTile, setEditingTile] = useState<{itemId: number, dayId: string} | null>(null);
@@ -438,7 +437,6 @@ export default function AgendaBoard({
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setEditMode(null);
       setFixedPopover(null);
-      setHoveredItem(null);
       
       toast({
         title: "Success",
@@ -1228,19 +1226,11 @@ export default function AgendaBoard({
                             return `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
                           })()
                         }}
-                        onMouseEnter={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                        }}
-                        onMouseLeave={() => {
-                          setHoveredItem(null);
-                        }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Always allow clicking to show popover, even in edit mode
+                          // Show popover only on click
                           const rect = e.currentTarget.getBoundingClientRect();
                           setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                          setHoveredItem({ itemId: session.id, dayId: dayInfo.dayId, rect });
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly) {
@@ -1305,8 +1295,8 @@ export default function AgendaBoard({
   </div>
   
   {/* Floating Popover Portal - Always on top */}
-  {(hoveredItem || fixedPopover) && (() => {
-    const popoverData = fixedPopover || hoveredItem;
+  {fixedPopover && (() => {
+    const popoverData = fixedPopover;
     const item = agendaItems.find(i => i.id === popoverData.itemId);
     if (!item) return null;
     
@@ -1359,16 +1349,7 @@ export default function AgendaBoard({
             ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
             : `${Math.min(400, screenHeight - topPosition - 32)}px`
         }}
-        onMouseEnter={() => {
-          if (!isFixed) {
-            setHoveredItem(popoverData);
-          }
-        }}
-        onMouseLeave={() => {
-          if (!isFixed) {
-            setHoveredItem(null);
-          }
-        }}
+
       >
         {/* Arrow indicator - positioned relative to tile */}
         <div 
@@ -1497,15 +1478,12 @@ export default function AgendaBoard({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    setHoveredItem(null);
                     setFixedPopover(null);
                     setEditMode(null);
                   }}
                   className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
