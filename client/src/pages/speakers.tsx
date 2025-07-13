@@ -673,6 +673,7 @@ export default function Speakers() {
             onSpeakerChange={setSelectedSpeaker}
             includeHidden={includeHidden}
             speakers={filteredSpeakers}
+            isLoading={isLoading}
           />
         ) : (
           <SpeakerComparison speakers={filteredSpeakers} isLoading={isLoading} />

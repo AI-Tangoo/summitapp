@@ -19,22 +19,12 @@ interface SpeakerProfileProps {
   selectedSpeaker: string;
   onSpeakerChange: (speakerId: string) => void;
   includeHidden?: boolean;
-  speakers?: Speaker[];
+  speakers: Speaker[]; // Make speakers required since we always want to use parent data
+  isLoading?: boolean;
 }
 
-export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false, speakers: propSpeakers }: SpeakerProfileProps) {
+export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false, speakers, isLoading = false }: SpeakerProfileProps) {
   const { user } = useAuth();
-  
-  const { data: fetchedSpeakers = [], isLoading, error } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers', { includeHidden }],
-    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => {
-      if (!res.ok) throw new Error('Failed to fetch speakers');
-      return res.json();
-    }),
-    enabled: !propSpeakers // Only fetch if speakers are not provided as props
-  });
-
-  const speakers = propSpeakers || fetchedSpeakers;
   
   // Ensure speakers is always an array
   const speakersArray = Array.isArray(speakers) ? speakers : [];
