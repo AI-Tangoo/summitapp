@@ -46,6 +46,7 @@ export default function ColorManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/session-colors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/session-colors/active'] });
       setNewColor({
         id: '',
         name: '',
@@ -81,6 +82,7 @@ export default function ColorManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/session-colors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/session-colors/active'] });
       toast({
         title: "Success",
         description: "Color updated successfully"
@@ -104,6 +106,7 @@ export default function ColorManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/session-colors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/session-colors/active'] });
       toast({
         title: "Success",
         description: "Color deleted successfully"

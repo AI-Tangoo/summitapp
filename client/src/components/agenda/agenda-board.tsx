@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import type { AgendaItem, SessionColor } from "@shared/schema";
+import { renderRichText } from "@/lib/rich-text-renderer";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -1807,9 +1808,7 @@ export default function AgendaBoard({
                       <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
                     </div>
                     <div className="pl-7 text-slate-700 text-sm leading-relaxed">
-                      {item.objective.split('\n').map((line, idx) => (
-                        <div key={idx} className="mb-1">{line}</div>
-                      ))}
+                      {renderRichText(item.objective)}
                     </div>
                   </div>
                 )}
@@ -1826,9 +1825,7 @@ export default function AgendaBoard({
                       <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
                     </div>
                     <div className="pl-7 text-slate-700 text-sm leading-relaxed">
-                      {item.description.split('\n').map((line, idx) => (
-                        <div key={idx} className="mb-1">{line}</div>
-                      ))}
+                      {renderRichText(item.description)}
                     </div>
                   </div>
                 )}

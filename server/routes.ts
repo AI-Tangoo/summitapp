@@ -783,6 +783,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertSessionColorSchema.parse(req.body);
       const color = await storage.createSessionColor(validatedData);
+      
+      // Clear cache for session colors to ensure immediate updates
+      clearRequestCache('session-colors');
+      
       res.status(201).json(color);
     } catch (error) {
       console.log(`Error creating session color: ${error}`);
@@ -795,6 +799,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const validatedData = insertSessionColorSchema.partial().parse(req.body);
       const color = await storage.updateSessionColor(id, validatedData);
+      
+      // Clear cache for session colors to ensure immediate updates
+      clearRequestCache('session-colors');
+      
       res.json(color);
     } catch (error) {
       console.log(`Error updating session color: ${error}`);
@@ -812,6 +820,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteSessionColor(id);
+      
+      // Clear cache for session colors to ensure immediate updates
+      clearRequestCache('session-colors');
+      
       res.status(204).send();
     } catch (error) {
       console.log(`Error deleting session color: ${error}`);
