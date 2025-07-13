@@ -394,9 +394,9 @@ export default function AgendaBoard({
       const dataToSave = {
         startTime: tileFormData.startTime || '',
         endTime: tileFormData.endTime || '',
-        facilitator: tileFormData.facilitator || '',
-        objective: tileFormData.objectives || '',
-        description: tileFormData.description || '',
+        facilitator: (tileFormData.facilitator || '').trim(),
+        objective: (tileFormData.objectives || '').trim(),
+        description: (tileFormData.description || '').trim(),
       };
 
       await apiRequest(`/api/agenda/${editingTile.itemId}`, {
@@ -524,14 +524,14 @@ export default function AgendaBoard({
     try {
       // Prepare the data with proper field mapping and ensure proper types
       const dataToSave = {
-        title: editFormData.title || '',
+        title: (editFormData.title || '').trim(),
         duration: Number(editFormData.duration) || 0,
         startTime: editFormData.startTime || '',
         endTime: editFormData.endTime || '',
-        objective: editFormData.objective || '',
-        description: editFormData.description || '',
-        facilitator: editFormData.facilitator || '',
-        location: editFormData.location || '',
+        objective: (editFormData.objective || '').trim(),
+        description: (editFormData.description || '').trim(),
+        facilitator: (editFormData.facilitator || '').trim(),
+        location: (editFormData.location || '').trim(),
         dayId: editFormData.dayId || '',
         // Add URL fields
         clickupUrl: editFormData.clickupUrl || '',
@@ -1770,7 +1770,7 @@ export default function AgendaBoard({
                   </div>
                   
                   {/* Facilitator - Only show if exists */}
-                  {item.facilitator && (
+                  {item.facilitator && item.facilitator.trim() && (
                     <div className="flex items-center space-x-2 text-slate-600">
                       <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
                         <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
