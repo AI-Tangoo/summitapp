@@ -414,10 +414,8 @@ export default function AgendaBoard({
         );
       });
       
-      // Force component re-render immediately  
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 TILE EDIT - FORCE RENDER triggered with key: ${newRenderKey}`);
+      // Force component re-render for visual feedback
+      setForceRenderKey(prev => prev + 1);
       
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
@@ -575,12 +573,10 @@ export default function AgendaBoard({
         );
       });
       
-      // Force component re-render immediately
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 FORCE RENDER triggered with key: ${newRenderKey}`);
+      // Force component re-render for visual feedback
+      setForceRenderKey(prev => prev + 1);
       
-      // Also force refetch in background for consistency
+      // Background refetch for consistency
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       }, 100);
@@ -680,15 +676,11 @@ export default function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 DELETE ERROR ROLLBACK - FORCE RENDER triggered with key: ${newRenderKey}`);
+      setForceRenderKey(prev => prev + 1);
     },
     onSettled: () => {
       // Force re-render and refetch for delete mutation
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 DELETE SETTLED - FORCE RENDER triggered with key: ${newRenderKey}`);
+      setForceRenderKey(prev => prev + 1);
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -715,9 +707,7 @@ export default function AgendaBoard({
       });
       
       // Force visual re-render
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 OPTIMISTIC UPDATE - FORCE RENDER triggered with key: ${newRenderKey}`);
+      setForceRenderKey(prev => prev + 1);
       
       return { previousAgenda };
     },
@@ -726,15 +716,11 @@ export default function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 UPDATE ERROR ROLLBACK - FORCE RENDER triggered with key: ${newRenderKey}`);
+      setForceRenderKey(prev => prev + 1);
     },
     onSettled: () => {
       // Force re-render and refetch for update mutation
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 UPDATE SETTLED - FORCE RENDER triggered with key: ${newRenderKey}`);
+      setForceRenderKey(prev => prev + 1);
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -745,9 +731,7 @@ export default function AgendaBoard({
       return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
     onSuccess: async () => {
-      const newRenderKey = Math.random();
-      setForceRenderKey(newRenderKey);
-      console.log(`🚀 POSITION UPDATE SUCCESS - FORCE RENDER triggered with key: ${newRenderKey}`);
+      setForceRenderKey(prev => prev + 1);
       queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
@@ -1332,8 +1316,8 @@ export default function AgendaBoard({
                     
                     return (
                       <div
-                        key={`tile-${session.id}-${forceRenderKey}-${session.startTime}-${session.color}-${session.title}-${session.objective || 'no-obj'}-${Date.now()}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        key={`tile-${session.id}-${session.startTime}-${session.color}-${session.title}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -1342,14 +1326,9 @@ export default function AgendaBoard({
                           minHeight: is15MinSession ? '20px' : `${minTileHeight}px`,
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
+                          transform: `translateY(0px)`, // Force hardware acceleration
+                          willChange: 'transform, top', // Optimize for position changes
                           background: (() => {
-                            console.log(`🎨 FORCE RENDER tile for "${session.title}" with:`, {
-                              color: session.color,
-                              startTime: session.startTime,
-                              objective: session.objective,
-                              renderKey: forceRenderKey,
-                              timestamp: new Date().toISOString()
-                            });
                             const gradients = getItemGradients(session.color || 'blue');
                             const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
                             return gradient;
