@@ -60,6 +60,25 @@ export default function SpeakerDetail() {
     }
   }, [speaker, isEditMode, form]);
 
+  // Scroll to comment if there's a hash in the URL
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith('#comment-')) {
+      // Small delay to ensure the comment has rendered
+      setTimeout(() => {
+        const element = document.querySelector(hash);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // Add temporary highlight effect
+          element.classList.add('bg-blue-50', 'ring-2', 'ring-blue-200', 'rounded-lg');
+          setTimeout(() => {
+            element.classList.remove('bg-blue-50', 'ring-2', 'ring-blue-200', 'rounded-lg');
+          }, 3000);
+        }
+      }, 500);
+    }
+  }, [speaker]); // Re-run when speaker data loads
+
   const updateSpeakerMutation = useMutation({
     mutationFn: async (data: Partial<SpeakerFormData>) => {
       return await apiRequest(`/api/speakers/${speaker?.id}`, {

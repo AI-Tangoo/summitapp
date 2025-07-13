@@ -156,7 +156,7 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
             const replies = childComments.filter(child => child.parentId === comment.id);
             
             return (
-              <div key={comment.id} className="space-y-2">
+              <div key={comment.id} id={`comment-${comment.id}`} className="space-y-2">
                 {/* Parent Comment */}
                 <div className="flex gap-2">
                   <Avatar className="h-6 w-6">
@@ -223,7 +223,7 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                     {replies.length > 0 && (
                       <div className="ml-3 mt-2 space-y-1">
                         {replies.map((reply) => (
-                          <div key={reply.id} className="flex gap-2">
+                          <div key={reply.id} id={`comment-${reply.id}`} className="flex gap-2">
                             <Avatar className="h-5 w-5">
                               <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
                                 {getUserInitials(reply.userEmail)}
