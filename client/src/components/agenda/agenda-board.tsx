@@ -404,7 +404,17 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      // Optimistic update for tile edits
+      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(item => 
+          item.id === editingTile?.id 
+            ? { ...item, ...tileFormData }
+            : item
+        );
+      });
+      
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
@@ -434,7 +444,13 @@ export default function AgendaBoard({
         method: 'DELETE'
       });
       
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      // Optimistic deletion update
+      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.filter(item => item.id !== itemId);
+      });
+      
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setEditMode(null);
       setFixedPopover(null);
       
@@ -539,16 +555,21 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Force complete cache refresh to trigger tile repositioning
-      console.log('🔄 Forcing targeted cache refresh after edit save');
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      queryClient.removeQueries({ queryKey: ['/api/session-colors'] });
+      // Optimistic update for instant visual feedback
+      console.log('🚀 Applying optimistic update for instant visual feedback');
       
-      // Refetch data immediately
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: ['/api/agenda'] }),
-        queryClient.refetchQueries({ queryKey: ['/api/session-colors/active'] })
-      ]);
+      // Update local cache immediately
+      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(item => 
+          item.id === editMode.itemId 
+            ? { ...item, ...dataToSave }
+            : item
+        );
+      });
+      
+      // Also force refetch in background for consistency
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
       setEditMode(null);
       setEditFormData({});
@@ -619,25 +640,69 @@ export default function AgendaBoard({
     return grouped;
   }, [agendaItems]);
 
-  // Delete mutation
+  // Delete mutation with optimistic update
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       await apiRequest('DELETE', `/api/agenda/${id}`);
     },
-    onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onMutate: async (deletedId: number) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
+      
+      // Snapshot the previous value
+      const previousAgenda = queryClient.getQueryData(['/api/agenda']);
+      
+      // Optimistically remove the item
+      queryClient.setQueryData(['/api/agenda'], (old: AgendaItem[] | undefined) => {
+        return old?.filter(item => item.id !== deletedId) || [];
+      });
+      
+      return { previousAgenda };
+    },
+    onError: (err, deletedId, context) => {
+      // Rollback on error
+      if (context?.previousAgenda) {
+        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+      }
+    },
+    onSettled: () => {
+      // Always refetch after mutation
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
-  // Update mutation
+  // Update mutation with optimistic updates  
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
       return await apiRequest('PUT', `/api/agenda/${id}`, data);
     },
-    onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onMutate: async ({ id, data }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
+      
+      // Snapshot the previous value
+      const previousAgenda = queryClient.getQueryData(['/api/agenda']);
+      
+      // Optimistically update the cache
+      queryClient.setQueryData(['/api/agenda'], (old: AgendaItem[] | undefined) => {
+        return old?.map(item => 
+          item.id === id 
+            ? { ...item, ...data }
+            : item
+        ) || [];
+      });
+      
+      return { previousAgenda };
+    },
+    onError: (err, variables, context) => {
+      // Rollback on error
+      if (context?.previousAgenda) {
+        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+      }
+    },
+    onSettled: () => {
+      // Always refetch after mutation
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -1231,7 +1296,7 @@ export default function AgendaBoard({
                     
                     return (
                       <div
-                        key={`${dayInfo.dayId}-${session.index}`}
+                        key={`${dayInfo.dayId}-${session.id}-${session.startTime}-${session.color}-${session.title}-${JSON.stringify(session)}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
@@ -1242,10 +1307,10 @@ export default function AgendaBoard({
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
-                            console.log(`🎨 Rendering tile for "${session.title}" with color: ${session.color}`);
+                            console.log(`🎨 FORCE RENDER tile for "${session.title}" with color: ${session.color}, startTime: ${session.startTime}`);
                             const gradients = getItemGradients(session.color || 'blue');
                             const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
-                            console.log(`🎨 Applied gradient: ${gradient}`);
+                            console.log(`🎨 Applied gradient: ${gradient} at ${new Date().toISOString()}`);
                             return gradient;
                           })()
                         }}
