@@ -957,7 +957,7 @@ export default function AgendaBoard({
   return (
     <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Unified Sticky Header Container */}
-      <div className="sticky top-0 z-50 bg-white">
+      <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
         {/* Premium Executive Header */}
         <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
           <div className="flex items-center justify-between">

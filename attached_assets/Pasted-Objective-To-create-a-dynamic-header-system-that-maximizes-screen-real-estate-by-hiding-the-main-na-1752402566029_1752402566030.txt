@@ -1,0 +1,30 @@
+Objective:
+To create a dynamic header system that maximizes screen real estate by hiding the main navigation bar as the user scrolls down and smoothly revealing it as soon as they scroll up.
+
+Core Components:
+
+The Main Navigation Bar: The top-level bar containing "Home," "Agenda Planner," "Speakers," etc.
+
+The Calendar's Sticky Header: The row containing the Day Headers ("Day 1," "Day 2," etc.).
+
+Detailed Interaction Flow:
+1. When the User Scrolls DOWN:
+
+As the user scrolls down the page, the Main Navigation Bar should smoothly slide up and completely disappear off the top of the screen.
+
+The Calendar's Sticky Header (the Day Headers) should then continue to scroll up until it reaches the very top edge of the viewport, where it will lock into place.
+
+Result: While scrolling down, the only fixed element at the top is the Calendar's Sticky Header, giving maximum vertical space to the calendar grid.
+
+2. When the User Scrolls UP:
+
+As soon as the user begins to scroll up (even by a small amount, at any point on the page), the Main Navigation Bar must immediately and smoothly slide back down into view from the top.
+
+Simultaneously, the Calendar's Sticky Header should adjust its locked position to be directly underneath the now-visible Main Navigation Bar.
+
+Result: The moment the user shows intent to navigate upwards, the primary navigation becomes instantly available without them having to scroll all the way to the top of the page.
+
+Required Visuals and Animation:
+Smooth Transitions: The appearance and disappearance of the Main Navigation Bar must be animated. It should not just snap in and out of view. Use a smooth CSS transition on its position (e.g., animating transform: translateY()) over a short duration like 0.3s to make it feel fluid.
+
+Layering and Shadows: Both the Main Navigation Bar and the Calendar's Sticky Header must have a solid, opaque white background and a subtle box-shadow on their bottom edges when they are in their "sticky" or "revealed" state. This ensures they appear as distinct layers on top of the scrolling content.

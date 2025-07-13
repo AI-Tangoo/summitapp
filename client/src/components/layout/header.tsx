@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { useScrollDirection } from "@/hooks/useScrollDirection";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,6 +10,7 @@ import { Shield, LogOut } from "lucide-react";
 export default function Header() {
   const [location] = useLocation();
   const { user, isAuthenticated, canManageUsers, canApproveProposals } = useAuth();
+  const { isVisible } = useScrollDirection();
 
   const navItems = [
     { path: "/", label: "Home", requireAuth: true },
@@ -50,7 +52,12 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-50">
+    <header 
+      className={`bg-white dark:bg-gray-900 shadow-md fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out ${
+        isVisible ? 'translate-y-0' : '-translate-y-full'
+      }`}
+      style={{ boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}
+    >
       <div className="container mx-auto px-6 py-4">
         <div className="flex justify-between items-center">
           <Link href="/">
