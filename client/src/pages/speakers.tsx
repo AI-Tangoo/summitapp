@@ -75,7 +75,14 @@ export default function Speakers() {
   // Load status filter configuration for current user's role
   const { data: filterConfig } = useQuery({
     queryKey: ['/api/status-filter-config', user?.role],
-    queryFn: () => fetch(`/api/status-filter-config/${user?.role}`).then(res => res.json()),
+    queryFn: async () => {
+      const response = await fetch(`/api/status-filter-config/${user?.role}`);
+      if (!response.ok) {
+        // If config doesn't exist or access denied, return default config
+        return { role: user?.role, hiddenStatuses: [], defaultStatus: 'all' };
+      }
+      return response.json();
+    },
     enabled: !!user?.role && canFilterByStatus(),
   });
 
@@ -83,12 +90,12 @@ export default function Speakers() {
   useEffect(() => {
     if (filterConfig) {
       setStatusFilterConfig(filterConfig);
-      // Set default status if configured
-      if (filterConfig.defaultStatus && filterConfig.defaultStatus !== 'all') {
+      // Set default status if configured and it's different from current
+      if (filterConfig.defaultStatus && filterConfig.defaultStatus !== 'all' && statusFilter === 'all') {
         setStatusFilter(filterConfig.defaultStatus);
       }
     }
-  }, [filterConfig]);
+  }, [filterConfig, statusFilter]);
 
   // Get available status options (excluding hidden ones)
   const getAvailableStatuses = () => {

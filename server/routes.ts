@@ -834,18 +834,19 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     }
   });
 
-  // Status filter configuration routes (Admin only)
+  // Status filter configuration routes
   app.get("/api/status-filter-config/:role", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       const userRole = user?.role || 'viewer';
+      const { role } = req.params;
       
-      if (!['admin', 'super_admin'].includes(userRole)) {
-        return res.status(403).json({ message: "Access denied: Admin access required" });
+      // Allow users to get config for their own role, or admins to get any role
+      if (role !== userRole && !['admin', 'super_admin'].includes(userRole)) {
+        return res.status(403).json({ message: "Access denied" });
       }
       
-      const { role } = req.params;
       const config = await storage.getStatusFilterConfig(role);
       res.json(config || { role, hiddenStatuses: [], defaultStatus: 'all' });
     } catch (error) {
