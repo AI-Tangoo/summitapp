@@ -39,6 +39,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull } from "drizzle-orm";
+import { appCache } from "./cache";
 
 export interface IStorage {
   // User management for Replit Auth
@@ -132,7 +133,20 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   // User management for Replit Auth
   async getUser(id: string): Promise<User | undefined> {
+    // Check cache first to reduce database calls
+    const cacheKey = `user:${id}`;
+    const cachedUser = appCache.get<User>(cacheKey);
+    if (cachedUser) {
+      return cachedUser;
+    }
+
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    
+    // Cache for 5 minutes to reduce future database calls
+    if (user) {
+      appCache.set(cacheKey, user, 5 * 60 * 1000);
+    }
+    
     return user;
   }
 
@@ -171,6 +185,13 @@ export class DatabaseStorage implements IStorage {
       .set({ role, updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning();
+    
+    // Clear cache for updated user
+    appCache.delete(`user:${id}`);
+    if (user.email) {
+      appCache.delete(`user:email:${user.email}`);
+    }
+    
     return user;
   }
 
@@ -243,7 +264,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
+    // Check cache first to reduce database calls
+    const cacheKey = `user:email:${email}`;
+    const cachedUser = appCache.get<User>(cacheKey);
+    if (cachedUser) {
+      return cachedUser;
+    }
+
     const [user] = await db.select().from(users).where(eq(users.email, email));
+    
+    // Cache for 5 minutes to reduce future database calls
+    if (user) {
+      appCache.set(cacheKey, user, 5 * 60 * 1000);
+      // Also cache by ID for consistency
+      appCache.set(`user:${user.id}`, user, 5 * 60 * 1000);
+    }
+    
     return user;
   }
 
@@ -440,19 +476,33 @@ export class DatabaseStorage implements IStorage {
 
   // Speaker management methods
   async getSpeakers(includeHidden: boolean = false): Promise<Speaker[]> {
+    // Cache speakers list to reduce expensive queries
+    const cacheKey = `speakers:${includeHidden ? 'all' : 'visible'}`;
+    const cachedSpeakers = appCache.get<Speaker[]>(cacheKey);
+    if (cachedSpeakers) {
+      return cachedSpeakers;
+    }
+
     const { db } = await import("./db");
     const { asc, eq, or, isNull } = await import("drizzle-orm");
     
+    let speakersList: Speaker[];
+    
     if (!includeHidden) {
       // Show speakers where hidden is false OR null (default visible)
-      return await db.select().from(speakers)
+      speakersList = await db.select().from(speakers)
         .where(or(eq(speakers.hidden, false), isNull(speakers.hidden)))
         .orderBy(asc(speakers.name));
     } else {
       // Show all speakers
-      return await db.select().from(speakers)
+      speakersList = await db.select().from(speakers)
         .orderBy(asc(speakers.name));
     }
+    
+    // Cache for 10 minutes since speakers don't change frequently
+    appCache.set(cacheKey, speakersList, 10 * 60 * 1000);
+    
+    return speakersList;
   }
 
   async getSpeaker(id: number): Promise<Speaker | undefined> {
@@ -468,6 +518,11 @@ export class DatabaseStorage implements IStorage {
       .insert(speakers)
       .values(speaker)
       .returning();
+    
+    // Clear speakers cache when new speaker is added
+    appCache.delete('speakers:all');
+    appCache.delete('speakers:visible');
+    
     return newSpeaker;
   }
 

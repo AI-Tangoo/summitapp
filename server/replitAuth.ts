@@ -23,13 +23,16 @@ const getOidcConfig = memoize(
 );
 
 export function getSession() {
-  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
+  // Reduced session TTL to decrease database storage costs
+  const sessionTtl = 2 * 24 * 60 * 60 * 1000; // 2 days instead of 1 week
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: process.env.DATABASE_URL,
     createTableIfMissing: false,
     ttl: sessionTtl,
     tableName: "sessions",
+    // Cost optimization: Clean up expired sessions more frequently
+    pruneSessionInterval: 60 * 15, // 15 minutes instead of default 1 hour
   });
   return session({
     secret: process.env.SESSION_SECRET!,

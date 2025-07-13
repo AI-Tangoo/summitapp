@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, requireRole, canManageUsers, canApproveProposals, canMakeProposals, canMakeSuggestions } from "./replitAuth";
+import { responseCacheMiddleware, queryOptimizationMiddleware } from "./middleware/cost-optimization";
 import { 
   insertAgendaItemSchema, 
   insertSpeakerSchema, 
@@ -15,6 +16,10 @@ import {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
+  
+  // Apply cost optimization middleware
+  app.use(responseCacheMiddleware());
+  app.use(queryOptimizationMiddleware());
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
