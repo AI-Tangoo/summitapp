@@ -61,37 +61,47 @@ async function upsertUser(
   // Check if user already exists
   const existingUser = await storage.getUser(claims["sub"]);
   
+  // If user exists, they are authorized (preserve their existing role and access)
+  if (existingUser) {
+    // Update their profile info but keep existing role and invitedBy
+    await storage.upsertUser({
+      id: claims["sub"],
+      email: claims["email"],
+      firstName: claims["first_name"],
+      lastName: claims["last_name"],
+      profileImageUrl: claims["profile_image_url"],
+      role: existingUser.role,
+      invitedBy: existingUser.invitedBy,
+    });
+    return true; // Existing user authorized
+  }
+  
   // If user doesn't exist and no invite token, reject authentication
-  if (!existingUser && !inviteToken) {
-    return false; // User not authorized
+  if (!inviteToken) {
+    return false; // New user not authorized without invite
   }
 
-  let role = existingUser?.role || "viewer"; // preserve existing role or default to viewer
-  let invitedBy = existingUser?.invitedBy;
-
-  // Only change role if there's an invite token (new user or role change)
-  if (inviteToken) {
-    const invite = await storage.validateInviteLink(inviteToken);
-    if (!invite) {
-      return false; // Invalid invite token
-    }
-    role = invite.role;
-    invitedBy = invite.createdBy;
-    // Mark invite as used
-    await storage.markInviteAsUsed(inviteToken, claims["sub"]);
+  // New user with invite token - validate and create
+  const invite = await storage.validateInviteLink(inviteToken);
+  if (!invite) {
+    return false; // Invalid invite token
   }
 
+  // Create new user with invite role
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-    role,
-    invitedBy,
+    role: invite.role,
+    invitedBy: invite.createdBy,
   });
   
-  return true; // User authorized
+  // Mark invite as used
+  await storage.markInviteAsUsed(inviteToken, claims["sub"]);
+  
+  return true; // New user authorized
 }
 
 export async function setupAuth(app: Express) {
