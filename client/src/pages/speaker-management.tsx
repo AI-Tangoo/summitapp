@@ -81,8 +81,14 @@ export default function SpeakerManagement() {
         body: JSON.stringify(data),
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+    onSuccess: async () => {
+      // Force complete cache refresh for immediate UI update
+      console.log('🚀 Speaker updated in management, forcing fresh data fetch');
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      
+      // Force immediate re-render by refetching
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      
       setIsEditDialogOpen(false);
       setSelectedSpeaker(null);
       toast({ title: "Speaker updated successfully" });

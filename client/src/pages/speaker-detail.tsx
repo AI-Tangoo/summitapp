@@ -82,9 +82,15 @@ export default function SpeakerDetail() {
         body: JSON.stringify(data),
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers', params?.speakerId] });
+    onSuccess: async () => {
+      // Force complete cache refresh for immediate UI update
+      console.log('🚀 Speaker updated, forcing fresh data fetch');
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers', params?.speakerId] });
+      
+      // Force immediate re-render by refetching
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      
       setIsEditMode(false);
       toast({ title: "Speaker updated successfully" });
     },

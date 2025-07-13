@@ -522,6 +522,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         proposedBy: req.user.claims.sub
       });
       const speaker = await storage.createSpeaker(validatedData);
+      
+      // Clear cache after creation
+      clearRequestCache('speakers:true');
+      clearRequestCache('speakers:false');
+      clearRequestCache('speakers:visible');
+      clearRequestCache('speakers:all');
+      
       res.status(201).json(speaker);
     } catch (error) {
       console.log(`Error creating speaker: ${error}`);
@@ -534,6 +541,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const validatedData = insertSpeakerSchema.partial().parse(req.body);
       const speaker = await storage.updateSpeaker(parseInt(id), validatedData);
+      
+      // CRITICAL: Clear server-side cache to ensure updated data appears immediately
+      console.log("🧹 Clearing server-side cache for speaker data");
+      clearRequestCache('speakers:true'); // Clear includeHidden=true cache
+      clearRequestCache('speakers:false'); // Clear includeHidden=false cache  
+      clearRequestCache('speakers:visible'); // Clear legacy cache keys
+      clearRequestCache('speakers:all'); // Clear all speakers cache
+      
       res.json(speaker);
     } catch (error) {
       console.log(`Error updating speaker: ${error}`);
@@ -545,6 +560,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       await storage.deleteSpeaker(parseInt(id));
+      
+      // Clear cache after deletion
+      clearRequestCache('speakers:true');
+      clearRequestCache('speakers:false');
+      clearRequestCache('speakers:visible');
+      clearRequestCache('speakers:all');
+      
       res.status(204).send();
     } catch (error) {
       console.log(`Error deleting speaker: ${error}`);
@@ -565,6 +587,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentlyHidden = speaker.hidden === true;
       const newHiddenState = !currentlyHidden;
       await storage.updateSpeakerVisibility(parseInt(id), newHiddenState);
+      
+      // Clear cache after visibility change
+      clearRequestCache('speakers:true');
+      clearRequestCache('speakers:false');
+      clearRequestCache('speakers:visible');
+      clearRequestCache('speakers:all');
+      
       res.json({ success: true, hidden: newHiddenState });
     } catch (error) {
       console.log(`Error toggling speaker visibility: ${error}`);

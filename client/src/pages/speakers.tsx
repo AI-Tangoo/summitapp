@@ -47,8 +47,14 @@ export default function Speakers() {
         body: JSON.stringify({ visible }),
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+    onSuccess: async () => {
+      // Force complete cache refresh for immediate UI update
+      console.log('🚀 Speaker visibility updated, forcing fresh data fetch');
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      
+      // Force immediate re-render by refetching
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      
       toast({ title: "Speaker visibility updated" });
     },
     onError: () => {
