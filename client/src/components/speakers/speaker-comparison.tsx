@@ -44,7 +44,26 @@ export default function SpeakerComparison({ includeHidden = false }: SpeakerComp
           </thead>
           <tbody>
             {speakersArray.map((speaker) => {
-              const statusColor = speaker.status === 'In Review' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
+              const getStatusBadgeVariant = (status: string) => {
+                switch (status) {
+                  case 'Proposed':
+                    return 'bg-blue-100 text-blue-800';
+                  case 'In Review':
+                    return 'bg-yellow-100 text-yellow-800';
+                  case 'To be contacted':
+                    return 'bg-orange-100 text-orange-800';
+                  case 'Available':
+                    return 'bg-green-100 text-green-800';
+                  case 'Shortlisted':
+                    return 'bg-purple-100 text-purple-800';
+                  case 'Finalized':
+                    return 'bg-emerald-100 text-emerald-800';
+                  default:
+                    return 'bg-gray-100 text-gray-800';
+                }
+              };
+              
+              const statusColor = getStatusBadgeVariant(speaker.status);
               
               return (
                 <tr key={speaker.speakerId} className="bg-white border-b hover:bg-gray-50">
