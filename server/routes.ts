@@ -363,7 +363,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/speakers/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const speaker = await storage.getSpeaker(parseInt(id));
+      // Check if id is numeric (speaker ID) or string (speakerId)
+      const isNumeric = /^\d+$/.test(id);
+      let speaker;
+      
+      if (isNumeric) {
+        speaker = await storage.getSpeaker(parseInt(id));
+      } else {
+        // Find speaker by speakerId string
+        const speakers = await storage.getSpeakers();
+        speaker = speakers.find(s => s.speakerId === id);
+      }
+      
       if (!speaker) {
         return res.status(404).json({ error: "Speaker not found" });
       }

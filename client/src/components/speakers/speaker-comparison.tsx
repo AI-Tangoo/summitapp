@@ -63,10 +63,18 @@ export default function SpeakerComparison() {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <Link href={`/speakers/${speaker.speakerId}`} className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm">
+                    <button 
+                      onClick={() => {
+                        // Switch to profile view and select this speaker
+                        window.dispatchEvent(new CustomEvent('switchToSpeakerProfile', { 
+                          detail: { speakerId: speaker.speakerId } 
+                        }));
+                      }}
+                      className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm"
+                    >
                       <ExternalLink className="h-4 w-4" />
                       View Profile
-                    </Link>
+                    </button>
                   </td>
                 </tr>
               );

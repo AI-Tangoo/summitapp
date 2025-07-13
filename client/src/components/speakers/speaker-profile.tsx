@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
 import { Link } from "wouter";
 import { ExternalLink } from "lucide-react";
+import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
 
 interface SpeakerProfileProps {
   selectedSpeaker: string;
@@ -131,6 +132,11 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Facebook-Style Comments within the profile tile */}
+        <div className="mt-8 pt-6 border-t">
+          <FacebookStyleComments speakerId={speaker.id} speakerName={speaker.name} />
         </div>
       </div>
     </section>

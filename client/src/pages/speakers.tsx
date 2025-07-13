@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import SpeakerProfile from "@/components/speakers/speaker-profile";
 import SpeakerComparison from "@/components/speakers/speaker-comparison";
@@ -47,6 +47,18 @@ export default function Speakers() {
   const canProposeSpeakers = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
   };
+
+  // Listen for events from comparison view to switch to profile view
+  useEffect(() => {
+    const handleSwitchToProfile = (event: any) => {
+      const { speakerId } = event.detail;
+      setSelectedSpeaker(speakerId);
+      setViewMode('profile');
+    };
+
+    window.addEventListener('switchToSpeakerProfile', handleSwitchToProfile);
+    return () => window.removeEventListener('switchToSpeakerProfile', handleSwitchToProfile);
+  }, []);
 
   // Create themes dynamically based on speaker data
   const themes = useMemo(() => {
@@ -163,7 +175,14 @@ export default function Speakers() {
                   <ul className="text-sm space-y-1">
                     {theme.speakers.map((speaker) => (
                       <li key={speaker.speakerId} className="flex items-center justify-between gap-2">
-                        <Link href={`/speakers/${speaker.speakerId}`} className="flex items-center gap-2 hover:underline">
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSpeaker(speaker.speakerId);
+                            setViewMode('profile');
+                          }}
+                          className="flex items-center gap-2 hover:underline"
+                        >
                           <img 
                             src={speaker.imageUrl || 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP'} 
                             alt={speaker.name}
@@ -173,7 +192,7 @@ export default function Speakers() {
                             }}
                           />
                           <span>{speaker.name}</span>
-                        </Link>
+                        </button>
                         {isAuthenticated && canManageSpeakers() && (
                           <button
                             onClick={(e) => {

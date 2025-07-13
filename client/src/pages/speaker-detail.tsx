@@ -479,8 +479,7 @@ export default function SpeakerDetail() {
           </CardContent>
         </Card>
 
-        {/* Facebook-Style Comments */}
-        <FacebookStyleComments speakerId={speaker.id} speakerName={speaker.name} />
+
       </div>
     </div>
   );

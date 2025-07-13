@@ -92,21 +92,21 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
   const childComments = comments.filter(comment => comment.parentId);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-6 mt-8">
-      <div className="mb-6">
-        <h3 className="text-xl font-semibold text-gray-800 mb-2">
-          Discussion about {speakerName}
-        </h3>
+    <div className="mt-6">
+      <div className="mb-4">
+        <h4 className="text-lg font-semibold text-gray-800 mb-1">
+          Team Discussion
+        </h4>
         <p className="text-gray-600 text-sm">
-          Share your thoughts and collaborate with team members
+          Share your thoughts about {speakerName}
         </p>
       </div>
 
       {/* New Comment Input */}
-      <div className="flex gap-3 mb-6 pb-6 border-b">
-        <Avatar className="h-10 w-10">
+      <div className="flex gap-2 mb-4 pb-4 border-b">
+        <Avatar className="h-8 w-8">
           <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-          <AvatarFallback className="bg-blue-100 text-blue-600">
+          <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
             {getUserInitials(user?.email || '')}
           </AvatarFallback>
         </Avatar>
@@ -115,16 +115,16 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
             placeholder={`What do you think about ${speakerName}?`}
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
-            className="min-h-[80px] resize-none border-gray-200 focus:border-blue-300"
+            className="min-h-[60px] resize-none border-gray-200 focus:border-blue-300 text-sm"
           />
           <div className="flex justify-end mt-2">
             <Button
               onClick={handleSubmitComment}
               disabled={!newComment.trim() || createCommentMutation.isPending}
               size="sm"
-              className="flex items-center gap-2"
+              className="flex items-center gap-1 text-xs h-8"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-3 w-3" />
               {createCommentMutation.isPending ? 'Posting...' : 'Post'}
             </Button>
           </div>
@@ -132,42 +132,42 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
       </div>
 
       {/* Comments List */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {isLoading ? (
-          <div className="text-center py-4 text-gray-500">Loading comments...</div>
+          <div className="text-center py-3 text-gray-500 text-sm">Loading comments...</div>
         ) : parentComments.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <MessageCircle className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-            <p>No comments yet. Start the conversation!</p>
+          <div className="text-center py-6 text-gray-500">
+            <MessageCircle className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+            <p className="text-sm">No comments yet. Start the conversation!</p>
           </div>
         ) : (
           parentComments.map((comment) => {
             const replies = childComments.filter(child => child.parentId === comment.id);
             
             return (
-              <div key={comment.id} className="space-y-3">
+              <div key={comment.id} className="space-y-2">
                 {/* Parent Comment */}
-                <div className="flex gap-3">
-                  <Avatar className="h-8 w-8">
+                <div className="flex gap-2">
+                  <Avatar className="h-6 w-6">
                     <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
                       {getUserInitials(comment.userEmail)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1">
-                    <div className="bg-gray-50 rounded-lg p-3">
-                      <div className="font-medium text-gray-800 text-sm mb-1">
+                    <div className="bg-gray-50 rounded-lg p-2">
+                      <div className="font-medium text-gray-800 text-xs mb-1">
                         {comment.userEmail.split('@')[0]}
                       </div>
-                      <div className="text-gray-700 text-sm whitespace-pre-wrap">
+                      <div className="text-gray-700 text-xs whitespace-pre-wrap">
                         {comment.comment}
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                       <button
                         onClick={() => likeCommentMutation.mutate(comment.id)}
                         className="flex items-center gap-1 hover:text-red-500 transition-colors"
                       >
-                        <Heart className="h-3 w-3" />
+                        <Heart className="h-2 w-2" />
                         Like
                       </button>
                       <button
@@ -181,8 +181,8 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
 
                     {/* Reply Input */}
                     {replyTo === comment.id && (
-                      <div className="flex gap-2 mt-3">
-                        <Avatar className="h-6 w-6">
+                      <div className="flex gap-2 mt-2">
+                        <Avatar className="h-5 w-5">
                           <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
                             {getUserInitials(user?.email || '')}
                           </AvatarFallback>
@@ -192,12 +192,13 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                             placeholder="Write a reply..."
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
-                            className="min-h-[60px] resize-none text-sm"
+                            className="min-h-[40px] resize-none text-xs"
                           />
                           <Button
                             size="sm"
                             onClick={() => handleSubmitReply(comment.id)}
                             disabled={!replyText.trim() || createCommentMutation.isPending}
+                            className="h-8 text-xs"
                           >
                             Reply
                           </Button>
@@ -207,10 +208,10 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
 
                     {/* Replies */}
                     {replies.length > 0 && (
-                      <div className="ml-4 mt-3 space-y-2">
+                      <div className="ml-3 mt-2 space-y-1">
                         {replies.map((reply) => (
                           <div key={reply.id} className="flex gap-2">
-                            <Avatar className="h-6 w-6">
+                            <Avatar className="h-5 w-5">
                               <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
                                 {getUserInitials(reply.userEmail)}
                               </AvatarFallback>
@@ -224,12 +225,12 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                                   {reply.comment}
                                 </div>
                               </div>
-                              <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                              <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
                                 <button
                                   onClick={() => likeCommentMutation.mutate(reply.id)}
                                   className="flex items-center gap-1 hover:text-red-500 transition-colors"
                                 >
-                                  <Heart className="h-3 w-3" />
+                                  <Heart className="h-2 w-2" />
                                   Like
                                 </button>
                                 <span>{getTimeAgo(reply.createdAt)}</span>
