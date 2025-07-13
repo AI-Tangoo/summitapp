@@ -58,50 +58,62 @@ async function upsertUser(
   claims: any,
   inviteToken?: string,
 ): Promise<boolean> {
-  // Check if user already exists
-  const existingUser = await storage.getUser(claims["sub"]);
-  
-  // If user exists, they are authorized (preserve their existing role and access)
-  if (existingUser) {
-    // Update their profile info but keep existing role and invitedBy
+  try {
+    // Check if user already exists
+    const existingUser = await storage.getUser(claims["sub"]);
+    
+    console.log(`Looking up user ${claims["sub"]} (${claims["email"]}):`, existingUser ? 'Found' : 'Not found');
+    
+    // If user exists, they are authorized (preserve their existing role and access)
+    if (existingUser) {
+      console.log(`Existing user ${claims["sub"]} has role: ${existingUser.role}`);
+      // Update their profile info but keep existing role and invitedBy
+      await storage.upsertUser({
+        id: claims["sub"],
+        email: claims["email"],
+        firstName: claims["first_name"],
+        lastName: claims["last_name"],
+        profileImageUrl: claims["profile_image_url"],
+        role: existingUser.role,
+        invitedBy: existingUser.invitedBy,
+      });
+      return true; // Existing user authorized
+    }
+    
+    // If user doesn't exist and no invite token, reject authentication
+    if (!inviteToken) {
+      console.log(`New user ${claims["sub"]} (${claims["email"]}) attempted login without invite token`);
+      return false; // New user not authorized without invite
+    }
+
+    // New user with invite token - validate and create
+    const invite = await storage.validateInviteLink(inviteToken);
+    if (!invite) {
+      console.log(`Invalid invite token for user ${claims["sub"]} (${claims["email"]})`);
+      return false; // Invalid invite token
+    }
+
+    console.log(`Creating new user ${claims["sub"]} (${claims["email"]}) with role: ${invite.role}`);
+
+    // Create new user with invite role
     await storage.upsertUser({
       id: claims["sub"],
       email: claims["email"],
       firstName: claims["first_name"],
       lastName: claims["last_name"],
       profileImageUrl: claims["profile_image_url"],
-      role: existingUser.role,
-      invitedBy: existingUser.invitedBy,
+      role: invite.role,
+      invitedBy: invite.createdBy,
     });
-    return true; // Existing user authorized
+    
+    // Mark invite as used
+    await storage.markInviteAsUsed(inviteToken, claims["sub"]);
+    
+    return true; // New user authorized
+  } catch (error) {
+    console.error(`Error in upsertUser for ${claims["sub"]} (${claims["email"]}):`, error);
+    return false;
   }
-  
-  // If user doesn't exist and no invite token, reject authentication
-  if (!inviteToken) {
-    return false; // New user not authorized without invite
-  }
-
-  // New user with invite token - validate and create
-  const invite = await storage.validateInviteLink(inviteToken);
-  if (!invite) {
-    return false; // Invalid invite token
-  }
-
-  // Create new user with invite role
-  await storage.upsertUser({
-    id: claims["sub"],
-    email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
-    role: invite.role,
-    invitedBy: invite.createdBy,
-  });
-  
-  // Mark invite as used
-  await storage.markInviteAsUsed(inviteToken, claims["sub"]);
-  
-  return true; // New user authorized
 }
 
 export async function setupAuth(app: Express) {
@@ -120,22 +132,34 @@ export async function setupAuth(app: Express) {
     const user = {};
     updateUserSession(user, tokens);
     
-    // Check for invite token in session storage (passed via query param)
-    const inviteToken = req?.query?.invite_token || req?.session?.invite_token;
-    const isAuthorized = await upsertUser(tokens.claims(), inviteToken);
-    
-    // Clear invite token from session
-    if (req?.session?.invite_token) {
-      delete req.session.invite_token;
+    try {
+      // Check for invite token in session storage (passed via query param)
+      const inviteToken = req?.query?.invite_token || req?.session?.invite_token;
+      const claims = tokens.claims();
+      
+      console.log(`Authentication attempt for user: ${claims?.sub} (${claims?.email})`);
+      
+      const isAuthorized = await upsertUser(claims, inviteToken);
+      
+      // Clear invite token from session
+      if (req?.session?.invite_token) {
+        delete req.session.invite_token;
+      }
+      
+      if (!isAuthorized) {
+        console.log(`Access denied for user: ${claims?.sub} (${claims?.email})`);
+        // User not authorized - redirect to access denied instead of failing auth
+        req.session.accessDenied = true;
+        verified(null, user); // Still authenticate but mark for redirect
+        return;
+      }
+      
+      console.log(`Access granted for user: ${claims?.sub} (${claims?.email})`);
+      verified(null, user);
+    } catch (error) {
+      console.error('Authentication error:', error);
+      verified(error, false);
     }
-    
-    if (!isAuthorized) {
-      // User not authorized - reject authentication
-      verified(new Error("Access denied. You must be invited by an administrator to access this system."), false);
-      return;
-    }
-    
-    verified(null, user);
   };
 
   for (const domain of process.env
