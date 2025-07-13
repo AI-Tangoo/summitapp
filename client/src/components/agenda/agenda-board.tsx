@@ -404,18 +404,28 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Optimistic update for tile edits
+      // Optimistic update for tile edits with complete refresh
       queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
         if (!oldData) return oldData;
-        return oldData.map(item => 
+        const updatedData = oldData.map(item => 
           item.id === editingTile?.id 
             ? { ...item, ...tileFormData }
             : item
         );
+        console.log('🔄 Tile optimistic update applied:', {
+          itemId: editingTile?.id,
+          oldItem: oldData.find(i => i.id === editingTile?.id),
+          newData: tileFormData,
+          updatedItem: updatedData.find(i => i.id === editingTile?.id)
+        });
+        return updatedData;
       });
       
-      // Force component re-render for visual feedback
-      setForceRenderKey(prev => prev + 1);
+      // Force complete re-render with unique timestamp
+      setForceRenderKey(Date.now());
+      
+      // Immediate invalidation for instant refresh
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
@@ -563,18 +573,28 @@ export default function AgendaBoard({
       // Optimistic update for instant visual feedback
       console.log('🚀 Applying optimistic update for instant visual feedback');
       
-      // Update local cache immediately
+      // Update local cache immediately with full data refresh
       queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
         if (!oldData) return oldData;
-        return oldData.map(item => 
+        const updatedData = oldData.map(item => 
           item.id === editMode.itemId 
             ? { ...item, ...dataToSave }
             : item
         );
+        console.log('🔄 Optimistic update applied:', {
+          itemId: editMode.itemId,
+          oldItem: oldData.find(i => i.id === editMode.itemId),
+          newData: dataToSave,
+          updatedItem: updatedData.find(i => i.id === editMode.itemId)
+        });
+        return updatedData;
       });
       
-      // Force component re-render for visual feedback
-      setForceRenderKey(prev => prev + 1);
+      // Force complete re-render with unique key
+      setForceRenderKey(Date.now());
+      
+      // Immediate invalidation for instant refresh
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // Background refetch for consistency
       setTimeout(() => {
@@ -1316,7 +1336,7 @@ export default function AgendaBoard({
                     
                     return (
                       <div
-                        key={`tile-${session.id}-${session.startTime}-${session.color}-${session.title}`}
+                        key={`tile-${session.id}-${forceRenderKey}-${session.startTime}-${session.facilitator || 'no-facilitator'}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
