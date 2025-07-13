@@ -186,11 +186,14 @@ export function getDynamicLimits() {
   }
 }
 
-// Initialize autoscale optimizations
+// Initialize autoscale optimizations - production only
 export function initializeAutoscaleOptimizations() {
-  optimizeForAutoscale();
-  memoryManager.monitor();
-  maintainWarmInstance();
-  
-  console.log('Autoscale optimizations initialized');
+  if (process.env.NODE_ENV === 'production') {
+    optimizeForAutoscale();
+    memoryManager.monitor();
+    maintainWarmInstance();
+    console.log('Production autoscale optimizations initialized');
+  } else {
+    console.log('Development mode - autoscale optimizations disabled');
+  }
 }

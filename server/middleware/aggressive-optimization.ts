@@ -108,8 +108,13 @@ export function createLazyLoader<T>(operation: () => Promise<T>, cacheKey: strin
   };
 }
 
-// Database connection warming for autoscale
+// Database connection warming for autoscale - only in production
 export function warmDatabaseConnections() {
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('Connection warming disabled in development');
+    return;
+  }
+  
   setInterval(async () => {
     try {
       // Keep one connection warm with a lightweight query
