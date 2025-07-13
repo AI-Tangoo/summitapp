@@ -396,6 +396,23 @@ export default function Speakers() {
                 </div>
 
                 <div>
+                  <Label htmlFor="new-theme">Speaker Theme</Label>
+                  <Select value={newSpeakerForm.theme || ''} onValueChange={(value) => setNewSpeakerForm({ ...newSpeakerForm, theme: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select theme category (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">No specific theme</SelectItem>
+                      <SelectItem value="Personal Development & Wellness">Personal Development & Wellness</SelectItem>
+                      <SelectItem value="Leadership & Culture">Leadership & Culture</SelectItem>
+                      <SelectItem value="Communication & Presence">Communication & Presence</SelectItem>
+                      <SelectItem value="Technology & Data">Technology & Data</SelectItem>
+                      <SelectItem value="Marketing & Brand Strategy">Marketing & Brand Strategy</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
                   <Label htmlFor="new-domain">Primary Domain</Label>
                   <Input
                     id="new-domain"
