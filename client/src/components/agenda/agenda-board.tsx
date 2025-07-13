@@ -540,15 +540,15 @@ export default function AgendaBoard({
       });
       
       // Force complete cache refresh to trigger tile repositioning
-      console.log('🔄 Forcing complete cache refresh after edit save');
+      console.log('🔄 Forcing targeted cache refresh after edit save');
       queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      queryClient.clear(); // Clear all cache
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      queryClient.removeQueries({ queryKey: ['/api/session-colors'] });
       
-      // Force window location reload to ensure fresh data
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
+      // Refetch data immediately
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ['/api/agenda'] }),
+        queryClient.refetchQueries({ queryKey: ['/api/session-colors/active'] })
+      ]);
       
       setEditMode(null);
       setEditFormData({});
@@ -575,8 +575,11 @@ export default function AgendaBoard({
     })
   );
 
-  // Group agenda items by day
+  // Group agenda items by day - force refresh with current timestamp
   const agendaByDay = useMemo(() => {
+    console.log('🔄 Rebuilding agendaByDay with', agendaItems?.length || 0, 'items');
+    if (!agendaItems) return {};
+    
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
     const dayTitles = {
@@ -596,6 +599,7 @@ export default function AgendaBoard({
     };
     
     agendaItems.forEach(item => {
+      console.log(`📋 Processing item: ${item.title} - Time: ${item.startTime}, Color: ${item.color}`);
       if (!grouped[item.dayId]) {
         grouped[item.dayId] = {
           title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
@@ -611,6 +615,7 @@ export default function AgendaBoard({
       day.items.sort((a, b) => a.position - b.position);
     });
     
+    console.log('✅ Built agendaByDay:', grouped);
     return grouped;
   }, [agendaItems]);
 
@@ -1237,8 +1242,11 @@ export default function AgendaBoard({
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
+                            console.log(`🎨 Rendering tile for "${session.title}" with color: ${session.color}`);
                             const gradients = getItemGradients(session.color || 'blue');
-                            return `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
+                            const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
+                            console.log(`🎨 Applied gradient: ${gradient}`);
+                            return gradient;
                           })()
                         }}
                         onClick={(e) => {

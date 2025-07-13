@@ -18,7 +18,7 @@ export default function Agenda() {
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
     queryKey: ['/api/agenda'],
     staleTime: 0,
-    cacheTime: 0,
+    gcTime: 0, // TanStack Query v5
     refetchOnMount: true,
     refetchOnWindowFocus: true,
   });
