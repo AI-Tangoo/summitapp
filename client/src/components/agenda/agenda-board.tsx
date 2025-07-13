@@ -1285,8 +1285,8 @@ export default function AgendaBoard({
                               );
                             }
                             
-                            // For 16-45 minutes: Title only, top-left aligned
-                            if (duration >= 16 && duration <= 45) {
+                            // For 16-44 minutes: Title only, top-left aligned
+                            if (duration >= 16 && duration <= 44) {
                               return (
                                 <div 
                                   className="w-full h-full flex flex-col justify-start items-start"
@@ -1318,8 +1318,8 @@ export default function AgendaBoard({
                               );
                             }
                             
-                            // For LONGER than 45 minutes: Title + Time, top-left aligned
-                            if (duration > 45) {
+                            // For 45 minutes and longer: Title + Time, top-left aligned
+                            if (duration >= 45) {
                               // Convert numeric startTime to HH:MM format
                               let startTimeStr = '';
                               let endTimeStr = '';
