@@ -956,11 +956,9 @@ export default function AgendaBoard({
 
   return (
     <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
-      {/* Unified Sticky Header Container */}
-      <div className="sticky top-0 z-50 bg-white">
-        {/* Premium Executive Header */}
-        <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
-          <div className="flex items-center justify-between">
+      {/* Premium Executive Header */}
+      <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
+        <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-xl flex items-center justify-center shadow-lg">
@@ -1032,7 +1030,6 @@ export default function AgendaBoard({
             )}
           </div>
 
-        </div>
         </div>
         
         {/* Day Headers Row */}
