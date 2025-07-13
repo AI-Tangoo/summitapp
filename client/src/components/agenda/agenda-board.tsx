@@ -1457,20 +1457,11 @@ export default function AgendaBoard({
       >
         {/* Arrow indicator - positioned relative to tile */}
         <div 
-          className={`absolute w-4 h-4 bg-white/95 border border-slate-200/60 transform rotate-45 ${
-            showOnLeft ? 'right-[-8px] border-l-0 border-b-0' : 'left-[-8px] border-r-0 border-t-0'
+          className={`absolute w-3 h-3 bg-white/95 border border-slate-200/60 transform rotate-45 ${
+            showOnLeft ? 'right-[-6px] border-l-0 border-b-0' : 'left-[-6px] border-r-0 border-t-0'
           }`}
           style={{
-            top: `${Math.max(16, Math.min(popoverData.rect.top - topPosition + (popoverData.rect.height / 2) - 8, estimatedContentHeight - 32))}px`
-          }}
-        />
-        {/* Arrow drop shadow for better visibility */}
-        <div 
-          className={`absolute w-4 h-4 bg-gray-300/40 transform rotate-45 pointer-events-none ${
-            showOnLeft ? 'right-[-7px]' : 'left-[-7px]'
-          }`}
-          style={{
-            top: `${Math.max(17, Math.min(popoverData.rect.top - topPosition + (popoverData.rect.height / 2) - 7, estimatedContentHeight - 31))}px`
+            top: `${Math.max(8, Math.min(popoverData.rect.top - topPosition + 12, 32))}px`
           }}
         />
         <div 
