@@ -148,9 +148,8 @@ export async function setupAuth(app: Express) {
       
       if (!isAuthorized) {
         console.log(`Access denied for user: ${claims?.sub} (${claims?.email})`);
-        // User not authorized - redirect to access denied instead of failing auth
-        req.session.accessDenied = true;
-        verified(null, user); // Still authenticate but mark for redirect
+        // User not authorized - reject authentication
+        verified(new Error("Access denied. You must be invited by an administrator to access this system."), false);
         return;
       }
       
@@ -206,12 +205,7 @@ export async function setupAuth(app: Express) {
         return res.redirect("/access-denied");
       }
       
-      // Check if this was an access denied case
-      if (req.session.accessDenied) {
-        console.log('User authenticated but access denied, redirecting');
-        delete req.session.accessDenied;
-        return res.redirect("/access-denied");
-      }
+
       
       // Authentication successful
       req.logIn(user, (loginErr) => {
