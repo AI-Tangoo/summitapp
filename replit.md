@@ -82,6 +82,14 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Modern Design**: Professional styling with Inter font, gradients, and proper print optimization
 - **Branded Styling**: Tangoo colors and branding throughout the PDF layout
 
+### Calendar Tile Design Enhancement (July 13, 2025)
+- **Tiered Content Display**: Duration-based content system (15min: no text, 16-45min: title only, 45+min: title + time)
+- **Professional Typography**: Inter font family with proper weights and text shadows for readability
+- **Improved Spacing**: Enhanced padding (8px top, 10px left, 8px right, 6px bottom) for better visual appeal
+- **Top-Left Alignment**: Consistent text alignment for clean, professional appearance
+- **Time Display Enhancement**: Stylized time badges with background blur and rounded corners for 45+ minute sessions
+- **Click-Only Interaction**: Removed hover triggers, implemented click-only popover activation with X button close
+
 ### Database Schema Updates
 - Added `suggestions` table for contributor feedback system
 - Updated user roles to exclude 'proposer' (now: super_admin, admin, approver, contributor, viewer)

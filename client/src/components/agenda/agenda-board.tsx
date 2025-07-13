@@ -1278,22 +1278,24 @@ export default function AgendaBoard({
                                 <div 
                                   className="w-full h-full flex flex-col justify-start items-start"
                                   style={{ 
-                                    paddingTop: '4px', 
-                                    paddingLeft: '6px',
-                                    paddingRight: '4px',
+                                    paddingTop: '8px', 
+                                    paddingLeft: '10px',
+                                    paddingRight: '8px',
+                                    paddingBottom: '6px',
                                     boxSizing: 'border-box' 
                                   }}
                                 >
                                   <div 
-                                    className="text-white font-medium text-xs leading-tight break-words text-left"
+                                    className="text-white font-semibold text-xs leading-snug break-words text-left"
                                     style={{
                                       fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       display: '-webkit-box',
-                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 8) / 16)),
+                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 16) / 16)),
                                       WebkitBoxOrient: 'vertical',
-                                      boxSizing: 'border-box'
+                                      boxSizing: 'border-box',
+                                      textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
                                     }}
                                     title={session.title}
                                   >
@@ -1311,41 +1313,42 @@ export default function AgendaBoard({
                                 <div 
                                   className="w-full h-full flex flex-col justify-start items-start"
                                   style={{ 
-                                    paddingTop: '4px', 
-                                    paddingLeft: '6px',
-                                    paddingRight: '4px',
+                                    paddingTop: '8px', 
+                                    paddingLeft: '10px',
+                                    paddingRight: '8px',
+                                    paddingBottom: '6px',
                                     boxSizing: 'border-box' 
                                   }}
                                 >
                                   {/* Title on first line */}
                                   <div 
-                                    className="text-white font-semibold text-xs leading-tight break-words text-left mb-1"
+                                    className="text-white font-bold text-xs leading-snug break-words text-left mb-2"
                                     style={{
                                       fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       display: '-webkit-box',
-                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 24) / 16)),
+                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 32) / 16)),
                                       WebkitBoxOrient: 'vertical',
-                                      boxSizing: 'border-box'
+                                      boxSizing: 'border-box',
+                                      textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
                                     }}
                                     title={session.title}
                                   >
                                     {session.title}
                                   </div>
                                   
-                                  {/* Time on second line */}
-                                  {startTimeStr && endTime && (
-                                    <div 
-                                      className="text-white/80 font-normal text-[10px] leading-tight text-left"
-                                      style={{
-                                        fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                        boxSizing: 'border-box'
-                                      }}
-                                    >
-                                      {startTimeStr} - {endTime}
-                                    </div>
-                                  )}
+                                  {/* Time on second line - Always show for sessions > 45 minutes */}
+                                  <div 
+                                    className="text-white/90 font-medium text-[11px] leading-tight text-left bg-black/20 px-2 py-1 rounded-md"
+                                    style={{
+                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                      boxSizing: 'border-box',
+                                      backdropFilter: 'blur(4px)'
+                                    }}
+                                  >
+                                    {startTimeStr && endTime ? `${startTimeStr} - ${endTime}` : `${duration} min`}
+                                  </div>
                                 </div>
                               );
                             }
