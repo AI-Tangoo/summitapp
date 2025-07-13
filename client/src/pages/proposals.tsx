@@ -175,6 +175,11 @@ export default function Notifications() {
     );
   }
 
+  const navigateToComment = (speakerId: number, commentId: number) => {
+    // Navigate to the speaker detail page
+    window.location.href = `/speakers/${speakerId}`;
+  };
+
   // Filter suggestions by status
   const pendingSuggestions = suggestions?.filter(s => s.status === 'pending') || [];
   const reviewedSuggestions = suggestions?.filter(s => s.status !== 'pending') || [];
