@@ -404,31 +404,25 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Optimistic update for tile edits with complete refresh
-      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
-        if (!oldData) return oldData;
-        const updatedData = oldData.map(item => 
-          item.id === editingTile?.id 
-            ? { ...item, ...tileFormData }
-            : item
-        );
-        console.log('🔄 Tile optimistic update applied:', {
-          itemId: editingTile?.id,
-          oldItem: oldData.find(i => i.id === editingTile?.id),
-          newData: tileFormData,
-          updatedItem: updatedData.find(i => i.id === editingTile?.id)
-        });
-        return updatedData;
-      });
-      
-      // Force complete re-render with unique timestamp
-      setForceRenderKey(Date.now());
-      
-      // Immediate invalidation for instant refresh
+      // Completely clear cache to force fresh data fetch
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      // Immediately trigger fresh data fetch with no cache
+      setIsUpdating(true);
+      setForceRenderKey(Date.now());
+      
+      setTimeout(async () => {
+        console.log('🚀 FORCING FRESH DATA FETCH AFTER TILE EDIT');
+        // Force fresh API call with cache-busting timestamp
+        const freshData = await fetch(`/api/agenda?t=${Date.now()}`, {
+          method: 'GET',
+          headers: { 'Cache-Control': 'no-cache' }
+        }).then(res => res.json());
+        console.log('📊 Fresh data fetched directly:', freshData.find((item: any) => item.id === editingTile?.id));
+        queryClient.setQueryData(['/api/agenda'], freshData);
+        setForceRenderKey(Date.now() + 1); // Double force
+        setIsUpdating(false);
       }, 100);
       setEditingTile(null);
       setTileFormData({});
@@ -573,32 +567,25 @@ export default function AgendaBoard({
       // Optimistic update for instant visual feedback
       console.log('🚀 Applying optimistic update for instant visual feedback');
       
-      // Update local cache immediately with full data refresh
-      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
-        if (!oldData) return oldData;
-        const updatedData = oldData.map(item => 
-          item.id === editMode.itemId 
-            ? { ...item, ...dataToSave }
-            : item
-        );
-        console.log('🔄 Optimistic update applied:', {
-          itemId: editMode.itemId,
-          oldItem: oldData.find(i => i.id === editMode.itemId),
-          newData: dataToSave,
-          updatedItem: updatedData.find(i => i.id === editMode.itemId)
-        });
-        return updatedData;
-      });
-      
-      // Force complete re-render with unique key
-      setForceRenderKey(Date.now());
-      
-      // Immediate invalidation for instant refresh
+      // Completely clear cache to force fresh data fetch
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
-      // Background refetch for consistency
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      // Immediately trigger fresh data fetch with no cache
+      setIsUpdating(true);
+      setForceRenderKey(Date.now());
+      
+      setTimeout(async () => {
+        console.log('🚀 FORCING FRESH DATA FETCH AFTER EDIT');
+        // Force fresh API call with cache-busting timestamp
+        const freshData = await fetch(`/api/agenda?t=${Date.now()}`, {
+          method: 'GET',
+          headers: { 'Cache-Control': 'no-cache' }
+        }).then(res => res.json());
+        console.log('📊 Fresh data fetched directly:', freshData.find((item: any) => item.id === editMode.itemId));
+        queryClient.setQueryData(['/api/agenda'], freshData);
+        setForceRenderKey(Date.now() + 1); // Double force
+        setIsUpdating(false);
       }, 100);
       
       setEditMode(null);
@@ -628,6 +615,7 @@ export default function AgendaBoard({
 
   // Group agenda items by day - force refresh with current timestamp
   const [forceRenderKey, setForceRenderKey] = useState(0);
+  const [isUpdating, setIsUpdating] = useState(false);
   
   const agendaByDay = useMemo(() => {
     console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString());
