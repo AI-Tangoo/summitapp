@@ -59,18 +59,24 @@ async function upsertUser(
   inviteToken?: string,
 ): Promise<boolean> {
   try {
-    // Check if user already exists
-    const existingUser = await storage.getUser(claims["sub"]);
+    const email = claims["email"];
+    if (!email) {
+      console.log(`No email found in claims for user ${claims["sub"]}`);
+      return false;
+    }
+
+    // Check if user already exists by email (primary lookup)
+    const existingUser = await storage.getUserByEmail(email);
     
-    console.log(`Looking up user ${claims["sub"]} (${claims["email"]}):`, existingUser ? 'Found' : 'Not found');
+    console.log(`Looking up user by email ${email}:`, existingUser ? 'Found' : 'Not found');
     
     // If user exists, they are authorized (preserve their existing role and access)
     if (existingUser) {
-      console.log(`Existing user ${claims["sub"]} has role: ${existingUser.role}`);
-      // Update their profile info but keep existing role and invitedBy
+      console.log(`Existing user ${email} has role: ${existingUser.role}`);
+      // Update their profile info and Replit ID but keep existing role and invitedBy
       await storage.upsertUser({
-        id: claims["sub"],
-        email: claims["email"],
+        id: claims["sub"], // Update with current Replit ID
+        email: email,
         firstName: claims["first_name"],
         lastName: claims["last_name"],
         profileImageUrl: claims["profile_image_url"],
@@ -82,23 +88,23 @@ async function upsertUser(
     
     // If user doesn't exist and no invite token, reject authentication
     if (!inviteToken) {
-      console.log(`New user ${claims["sub"]} (${claims["email"]}) attempted login without invite token`);
+      console.log(`New user ${email} attempted login without invite token`);
       return false; // New user not authorized without invite
     }
 
     // New user with invite token - validate and create
     const invite = await storage.validateInviteLink(inviteToken);
     if (!invite) {
-      console.log(`Invalid invite token for user ${claims["sub"]} (${claims["email"]})`);
+      console.log(`Invalid invite token for user ${email}`);
       return false; // Invalid invite token
     }
 
-    console.log(`Creating new user ${claims["sub"]} (${claims["email"]}) with role: ${invite.role}`);
+    console.log(`Creating new user ${email} with role: ${invite.role}`);
 
     // Create new user with invite role
     await storage.upsertUser({
       id: claims["sub"],
-      email: claims["email"],
+      email: email,
       firstName: claims["first_name"],
       lastName: claims["last_name"],
       profileImageUrl: claims["profile_image_url"],
@@ -111,7 +117,7 @@ async function upsertUser(
     
     return true; // New user authorized
   } catch (error) {
-    console.error(`Error in upsertUser for ${claims["sub"]} (${claims["email"]}):`, error);
+    console.error(`Error in upsertUser:`, error);
     return false;
   }
 }
