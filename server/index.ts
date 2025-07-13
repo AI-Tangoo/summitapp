@@ -2,6 +2,8 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { monitorDatabaseConnections, setupGracefulShutdown } from "./middleware/database-optimization";
+import { warmDatabaseConnections } from "./middleware/aggressive-optimization";
+import { initializeAutoscaleOptimizations } from "./middleware/autoscale-optimization";
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
@@ -38,9 +40,11 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize database monitoring for cost optimization
+  // Initialize aggressive cost optimization
   monitorDatabaseConnections();
   setupGracefulShutdown();
+  warmDatabaseConnections(); // Keep connections warm for autoscale
+  initializeAutoscaleOptimizations(); // Autoscale-specific optimizations
   
   const server = await registerRoutes(app);
 

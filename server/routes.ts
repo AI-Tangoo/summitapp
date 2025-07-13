@@ -4,6 +4,23 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated, requireRole, canManageUsers, canApproveProposals, canMakeProposals, canMakeSuggestions } from "./replitAuth";
 import { responseCacheMiddleware, queryOptimizationMiddleware } from "./middleware/cost-optimization";
 import { 
+  compressionMiddleware, 
+  paginationHelper, 
+  deduplicateRequests, 
+  createLazyLoader,
+  truncateResponse,
+  conditionalDataLoader,
+  getOptimalCacheTTL,
+  requestBatcher
+} from "./middleware/aggressive-optimization";
+import { 
+  staticAssetOptimization, 
+  responseSizeOptimization, 
+  smartRateLimit,
+  healthCheckEndpoint,
+  cpuOptimization
+} from "./middleware/production-optimization";
+import { 
   insertAgendaItemSchema, 
   insertSpeakerSchema, 
   insertProposalSchema, 
@@ -17,9 +34,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
   
-  // Apply cost optimization middleware
+  // Apply comprehensive cost optimization middleware
+  app.use(smartRateLimit());
+  app.use(cpuOptimization());
+  app.use(staticAssetOptimization());
+  app.use(responseSizeOptimization());
+  app.use(compressionMiddleware());
   app.use(responseCacheMiddleware());
   app.use(queryOptimizationMiddleware());
+  
+  // Health check endpoint for autoscale monitoring
+  app.get('/health', healthCheckEndpoint());
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -33,11 +58,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User management routes (Admin/Super Admin only)
-  app.get('/api/users', isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+  // User management routes (Admin/Super Admin only) - Optimized with pagination
+  app.get('/api/users', isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
     try {
-      const users = await storage.getAllUsers();
-      res.json(users);
+      const { page, limit, offset } = paginationHelper(req);
+      
+      const result = await deduplicateRequests(
+        `users:${page}:${limit}`,
+        () => requestBatcher.batchSimilarRequests('users', async () => {
+          const users = await storage.getAllUsers();
+          return {
+            data: users.slice(offset, offset + limit),
+            total: users.length,
+            page,
+            limit,
+            hasMore: offset + limit < users.length
+          };
+        })
+      );
+      
+      res.json(result);
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ error: "Failed to fetch users" });
@@ -162,19 +202,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Agenda API routes (protected)
-  app.get("/api/agenda", isAuthenticated, async (req, res) => {
+  app.get("/api/agenda", isAuthenticated, async (req: any, res) => {
     try {
-      const items = await storage.getAgendaItems();
-      console.log(`Fetched ${items.length} agenda items from database`);
-      if (items.length > 0) {
-        console.log('First item sample:', {
-          id: items[0].id,
-          title: items[0].title,
-          startTime: items[0].startTime,
-          duration: items[0].duration
-        });
-      }
-      res.json(items);
+      const userRole = req.user?.claims?.role || 'viewer';
+      const maxItems = conditionalDataLoader(userRole);
+      
+      const items = await deduplicateRequests(
+        'agenda-items',
+        createLazyLoader(
+          () => storage.getAgendaItems(),
+          'agenda:all',
+          getOptimalCacheTTL('agenda')
+        )
+      );
+      
+      console.log(`Fetched ${items.length} agenda items from cache/database`);
+      
+      const response = maxItems > 0 ? 
+        truncateResponse(items, maxItems, req) : 
+        items;
+      
+      res.json(response);
     } catch (error) {
       console.log(`Error getting agenda items: ${error}`);
       res.status(500).json({ error: "Failed to get agenda items" });
@@ -360,11 +408,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Speaker API routes
-  app.get("/api/speakers", async (req, res) => {
+  app.get("/api/speakers", async (req: any, res) => {
     try {
       const includeHidden = req.query.includeHidden === 'true';
-      const speakers = await storage.getSpeakers(includeHidden);
-      res.json(speakers);
+      const { page = 1, limit = 50 } = paginationHelper(req);
+      
+      const speakers = await deduplicateRequests(
+        `speakers:${includeHidden}:${page}:${limit}`,
+        createLazyLoader(
+          () => storage.getSpeakers(includeHidden),
+          `speakers:${includeHidden ? 'all' : 'visible'}`,
+          getOptimalCacheTTL('speakers')
+        )
+      );
+      
+      // Apply pagination to reduce response size
+      const startIndex = (page - 1) * limit;
+      const paginatedSpeakers = speakers.slice(startIndex, startIndex + limit);
+      
+      res.json({
+        data: paginatedSpeakers,
+        meta: {
+          total: speakers.length,
+          page,
+          limit,
+          hasMore: startIndex + limit < speakers.length
+        }
+      });
     } catch (error) {
       console.log(`Error getting speakers: ${error}`);
       res.status(500).json({ error: "Failed to get speakers" });
@@ -536,9 +606,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get recent comments for notifications
-  app.get("/api/recent-comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
+  app.get("/api/recent-comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req: any, res) => {
     try {
-      const recentComments = await storage.getRecentComments();
+      const { limit = 25 } = paginationHelper(req); // Limit recent comments
+      
+      const recentComments = await deduplicateRequests(
+        `recent-comments:${limit}`,
+        createLazyLoader(
+          async () => {
+            const comments = await storage.getRecentComments();
+            return comments.slice(0, limit); // Only return recent ones
+          },
+          'comments:recent',
+          getOptimalCacheTTL('comments')
+        )
+      );
+      
       res.json(recentComments);
     } catch (error) {
       console.error("Error fetching recent comments:", error);

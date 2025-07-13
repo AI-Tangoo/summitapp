@@ -40,6 +40,7 @@ import {
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull } from "drizzle-orm";
 import { appCache } from "./cache";
+import { getDynamicLimits, requestQueue, RequestPriority } from "./middleware/autoscale-optimization";
 
 export interface IStorage {
   // User management for Replit Auth
@@ -176,7 +177,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllUsers(): Promise<User[]> {
-    return await db.select().from(users).orderBy(users.createdAt);
+    return await requestQueue.enqueue(
+      async () => {
+        const limits = getDynamicLimits();
+        const users = await db.select().from(users).orderBy(users.createdAt);
+        // Return only what the current instance can handle
+        return users.slice(0, limits.maxUsers);
+      },
+      RequestPriority.HIGH
+    );
   }
 
   async updateUserRole(id: string, role: string): Promise<User> {
@@ -357,9 +366,17 @@ export class DatabaseStorage implements IStorage {
 
 
   async getAgendaItems(): Promise<AgendaItem[]> {
-    const { db } = await import("./db");
-    const { asc } = await import("drizzle-orm");
-    return await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
+    return await requestQueue.enqueue(
+      async () => {
+        const { db } = await import("./db");
+        const { asc } = await import("drizzle-orm");
+        const limits = getDynamicLimits();
+        const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
+        // Apply dynamic limits
+        return items.slice(0, limits.maxAgendaItems);
+      },
+      RequestPriority.HIGH
+    );
   }
 
   async getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]> {
