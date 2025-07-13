@@ -34,15 +34,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
   
-  // Apply minimal cost optimization middleware to avoid auth conflicts
-  app.use(responseCacheMiddleware());
-  app.use(queryOptimizationMiddleware());
-  // Only enable full optimizations in production to avoid development auth issues
+  // Only apply optimization middleware after auth setup and only in production
   if (process.env.NODE_ENV === 'production') {
     app.use(staticAssetOptimization());
     app.use(cpuOptimization());
     app.use(responseSizeOptimization());
     app.use(compressionMiddleware());
+    app.use(responseCacheMiddleware());
+    app.use(queryOptimizationMiddleware());
     app.use(smartRateLimit());
   }
   
