@@ -15,11 +15,13 @@ import { Link } from "wouter";
 export default function Speakers() {
   const [viewMode, setViewMode] = useState<'profile' | 'comparison'>('profile');
   const [selectedSpeaker, setSelectedSpeaker] = useState('tez');
+  const [showHidden, setShowHidden] = useState(false);
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const includeHidden = user?.role === 'super_admin' || user?.role === 'admin';
+  const canSeeHidden = user?.role === 'super_admin' || user?.role === 'admin';
+  const includeHidden = canSeeHidden && showHidden;
   
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
     queryKey: ['/api/speakers', { includeHidden }],
@@ -133,13 +135,32 @@ export default function Speakers() {
         <p className="mt-4 text-lg text-gray-600">Keynote Speaker Selection</p>
       </header>
 
-      <div className="text-center mb-12 flex justify-center gap-4">
+      <div className="text-center mb-12 flex flex-wrap justify-center gap-4">
         <button
           onClick={() => setViewMode(viewMode === 'profile' ? 'comparison' : 'profile')}
           className="px-6 py-2 bg-tangoo-secondary text-white font-semibold rounded-lg shadow-md hover:bg-opacity-90 transition-colors"
         >
           Switch to {viewMode === 'profile' ? 'Comparison' : 'Profile'} View
         </button>
+        
+        {canSeeHidden && (
+          <div className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg">
+            <Switch
+              checked={showHidden}
+              onCheckedChange={setShowHidden}
+              id="show-hidden"
+            />
+            <label htmlFor="show-hidden" className="text-sm font-medium cursor-pointer">
+              {showHidden ? 'All Speakers' : 'Visible Only'}
+            </label>
+            {showHidden && (
+              <Badge variant="secondary" className="ml-2">
+                +Hidden
+              </Badge>
+            )}
+          </div>
+        )}
+        
         {isAuthenticated && canProposeSpeakers() && (
           <Link href="/admin/speakers">
             <Button className="flex items-center gap-2">
@@ -155,6 +176,7 @@ export default function Speakers() {
           <SpeakerProfile 
             selectedSpeaker={selectedSpeaker} 
             onSpeakerChange={setSelectedSpeaker}
+            includeHidden={includeHidden}
           />
         ) : (
           <SpeakerComparison />

@@ -18,11 +18,11 @@ import { apiRequest } from "@/lib/queryClient";
 interface SpeakerProfileProps {
   selectedSpeaker: string;
   onSpeakerChange: (speakerId: string) => void;
+  includeHidden?: boolean;
 }
 
-export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: SpeakerProfileProps) {
+export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false }: SpeakerProfileProps) {
   const { user } = useAuth();
-  const includeHidden = user?.role === 'super_admin' || user?.role === 'admin';
   
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
     queryKey: ['/api/speakers', { includeHidden }],
