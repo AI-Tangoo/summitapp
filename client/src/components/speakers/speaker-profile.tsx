@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
 import { useState, useRef } from "react";
-import { Edit, Save, X, Upload, Link as LinkIcon, Trash2, EyeOff, Eye } from "lucide-react";
+import { Edit, Save, X, Upload, Link as LinkIcon, Trash2, EyeOff, Eye, ExternalLink, Search } from "lucide-react";
 import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -33,10 +33,23 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Speaker>>({});
   const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const canEdit = () => {
     return ['super_admin', 'admin', 'approver'].includes(user?.role || '');
+  };
+
+  // Utility functions for video modal
+  const extractYouTubeId = (url: string): string | null => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[2].length === 11) ? match[2] : null;
+  };
+
+  const createYouTubeSearchUrl = (speakerName: string): string => {
+    const searchQuery = speakerName.replace(/\s+/g, '+');
+    return `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
   };
 
   const updateSpeakerMutation = useMutation({
@@ -315,17 +328,15 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
                   </a>
                 )}
                 {speaker.video && (
-                  <a
-                    href={speaker.video}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    onClick={() => setIsVideoModalOpen(true)}
                     className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                   >
                     <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd"/>
                     </svg>
                     Watch Video
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
@@ -569,6 +580,70 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
               <Save className="h-4 w-4 mr-1" />
               {updateSpeakerMutation.isPending ? 'Saving...' : 'Save Changes'}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Video Modal */}
+      <Dialog open={isVideoModalOpen} onOpenChange={setIsVideoModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <svg className="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd"/>
+              </svg>
+              {speaker.name} - Video
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Embedded Video */}
+            {speaker.video && extractYouTubeId(speaker.video) && (
+              <div className="aspect-video w-full">
+                <iframe
+                  src={`https://www.youtube.com/embed/${extractYouTubeId(speaker.video)}`}
+                  title={`${speaker.name} Video`}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-full rounded-lg"
+                ></iframe>
+              </div>
+            )}
+            
+            {/* Action Buttons */}
+            <div className="flex gap-3 justify-center pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => setIsVideoModalOpen(false)}
+              >
+                <X className="h-4 w-4 mr-2" />
+                Close
+              </Button>
+              
+              <Button
+                onClick={() => {
+                  const searchUrl = createYouTubeSearchUrl(speaker.name);
+                  window.open(searchUrl, '_blank', 'noopener,noreferrer');
+                }}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Search YouTube for {speaker.name}
+              </Button>
+              
+              {speaker.video && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    window.open(speaker.video, '_blank', 'noopener,noreferrer');
+                  }}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Watch on YouTube
+                </Button>
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>
