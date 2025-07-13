@@ -583,6 +583,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSpeakerComment(id: number): Promise<void> {
+    // First delete related notification read status records
+    await db.delete(notificationReadStatus).where(eq(notificationReadStatus.commentId, id));
+    
+    // Then delete the comment itself
     await db.delete(speakerComments).where(eq(speakerComments.id, id));
   }
 
