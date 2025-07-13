@@ -18,6 +18,7 @@ import ColorManagement from "@/pages/color-management";
 import NotFound from "@/pages/not-found";
 import Join from "@/pages/join";
 import Landing from "@/pages/landing";
+import AccessDenied from "@/pages/access-denied";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,6 +26,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/join" component={Join} />
+      <Route path="/access-denied" component={AccessDenied} />
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (

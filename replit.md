@@ -128,6 +128,8 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Hidden Speaker Database**: Backend system to filter hidden speakers from public view while maintaining admin access
 - **Complete CRUD Operations**: Full speaker management with role-based permissions for creation, editing, hiding, and deletion
 - **Admin Comment Moderation**: Delete functionality for comments with confirmation dialog, restricted to Admin+ roles
+- **YouTube Video Modal**: Embedded video popup with search functionality and clean interface for speaker video content
+- **Secure Access Control**: Administrator-only user access with dedicated access denied page for unauthorized users
 
 ### Database Schema Updates
 - Added `suggestions` table for contributor feedback system
