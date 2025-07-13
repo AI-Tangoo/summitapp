@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import SpeakerProfile from "@/components/speakers/speaker-profile";
 import SpeakerComparison from "@/components/speakers/speaker-comparison";
@@ -7,15 +7,23 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Eye, EyeOff } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Upload, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
 
 export default function Speakers() {
   const [viewMode, setViewMode] = useState<'profile' | 'comparison'>('profile');
   const [selectedSpeaker, setSelectedSpeaker] = useState('tez');
   const [showHidden, setShowHidden] = useState(false);
+  const [isNewSpeakerModalOpen, setIsNewSpeakerModalOpen] = useState(false);
+  const [newSpeakerForm, setNewSpeakerForm] = useState<Partial<Speaker>>({});
+  const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -51,6 +59,66 @@ export default function Speakers() {
 
   const canProposeSpeakers = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
+
+  // New speaker creation mutation
+  const createSpeakerMutation = useMutation({
+    mutationFn: async (data: Partial<Speaker>) => {
+      return await apiRequest('/api/speakers', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      setIsNewSpeakerModalOpen(false);
+      setNewSpeakerForm({});
+      setImageUploadMode('url');
+      toast({
+        title: "Success",
+        description: "Speaker proposed successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to propose speaker",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleNewSpeakerImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        setNewSpeakerForm({ ...newSpeakerForm, imageUrl: result });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleCreateSpeaker = () => {
+    // Generate a unique speakerId based on the name
+    const speakerId = newSpeakerForm.name?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || '';
+    
+    const speakerData = {
+      ...newSpeakerForm,
+      speakerId,
+      status: 'Proposed' // Default status for new speakers
+    };
+    
+    createSpeakerMutation.mutate(speakerData);
+  };
+
+  const resetNewSpeakerForm = () => {
+    setNewSpeakerForm({});
+    setImageUploadMode('url');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   // Listen for events from comparison view to switch to profile view
@@ -193,12 +261,244 @@ export default function Speakers() {
         )}
         
         {isAuthenticated && canProposeSpeakers() && (
-          <Link href="/admin/speakers">
-            <Button className="flex items-center gap-2">
-              <Plus className="h-4 w-4" />
-              Propose New Speaker
-            </Button>
-          </Link>
+          <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
+            <DialogTrigger asChild>
+              <Button className="flex items-center gap-2" onClick={resetNewSpeakerForm}>
+                <Plus className="h-4 w-4" />
+                Propose New Speaker
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Propose New Speaker</DialogTitle>
+              </DialogHeader>
+              
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="new-name">Speaker Name *</Label>
+                  <Input
+                    id="new-name"
+                    value={newSpeakerForm.name || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, name: e.target.value })}
+                    placeholder="Enter speaker's full name"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="new-role">Professional Role *</Label>
+                  <Input
+                    id="new-role"
+                    value={newSpeakerForm.role || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, role: e.target.value })}
+                    placeholder="e.g., CEO, Author, Consultant"
+                  />
+                </div>
+
+                <div>
+                  <Label>Profile Image</Label>
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant={imageUploadMode === 'url' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setImageUploadMode('url')}
+                      >
+                        URL
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={imageUploadMode === 'upload' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setImageUploadMode('upload')}
+                      >
+                        Upload
+                      </Button>
+                    </div>
+
+                    {imageUploadMode === 'url' ? (
+                      <Input
+                        placeholder="Enter image URL"
+                        value={newSpeakerForm.imageUrl || ''}
+                        onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, imageUrl: e.target.value })}
+                      />
+                    ) : (
+                      <div className="space-y-2">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleNewSpeakerImageUpload}
+                          className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                        />
+                      </div>
+                    )}
+
+                    {newSpeakerForm.imageUrl && (
+                      <div className="relative w-24 h-24">
+                        <img 
+                          src={newSpeakerForm.imageUrl} 
+                          alt="Preview" 
+                          className="w-full h-full object-cover rounded-lg"
+                          onError={(e) => {
+                            e.currentTarget.src = 'https://placehold.co/100x100/E2E8F0/4A5568?text=Error';
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          className="absolute -top-2 -right-2 w-6 h-6 p-0"
+                          onClick={() => setNewSpeakerForm({ ...newSpeakerForm, imageUrl: '' })}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="new-country">Country *</Label>
+                    <Input
+                      id="new-country"
+                      value={newSpeakerForm.country || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, country: e.target.value })}
+                      placeholder="Speaker's country"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="new-status">Status</Label>
+                    <Select value={newSpeakerForm.status || 'Proposed'} onValueChange={(value) => setNewSpeakerForm({ ...newSpeakerForm, status: value })}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Proposed">Proposed</SelectItem>
+                        <SelectItem value="In Review">In Review</SelectItem>
+                        <SelectItem value="To be contacted">To be contacted</SelectItem>
+                        <SelectItem value="Available">Available</SelectItem>
+                        <SelectItem value="Shortlisted">Shortlisted</SelectItem>
+                        <SelectItem value="Finalized">Finalized</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="new-domain">Primary Domain *</Label>
+                  <Input
+                    id="new-domain"
+                    value={newSpeakerForm.domain || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, domain: e.target.value })}
+                    placeholder="e.g., Leadership, Technology, Marketing"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="new-signatureConcepts">Signature Concepts *</Label>
+                  <Textarea
+                    id="new-signatureConcepts"
+                    value={newSpeakerForm.signatureConcepts || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, signatureConcepts: e.target.value })}
+                    rows={3}
+                    placeholder="Key topics and concepts this speaker is known for"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="new-style">Speaking Style</Label>
+                    <Input
+                      id="new-style"
+                      value={newSpeakerForm.style || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, style: e.target.value })}
+                      placeholder="e.g., Energetic, Analytical, Storytelling"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="new-tone">Tone</Label>
+                    <Input
+                      id="new-tone"
+                      value={newSpeakerForm.tone || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, tone: e.target.value })}
+                      placeholder="e.g., Professional, Inspiring, Humorous"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="new-eventTypes">Ideal Event Types</Label>
+                  <Input
+                    id="new-eventTypes"
+                    value={newSpeakerForm.eventTypes || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, eventTypes: e.target.value })}
+                    placeholder="e.g., Conferences, Workshops, Corporate Events"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="new-languages">Languages</Label>
+                  <Input
+                    id="new-languages"
+                    value={newSpeakerForm.languages || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, languages: e.target.value })}
+                    placeholder="e.g., English, Spanish, French"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="new-linkedin">LinkedIn URL</Label>
+                    <Input
+                      id="new-linkedin"
+                      type="url"
+                      value={newSpeakerForm.linkedin || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, linkedin: e.target.value })}
+                      placeholder="https://linkedin.com/in/..."
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="new-video">Video URL</Label>
+                    <Input
+                      id="new-video"
+                      type="url"
+                      value={newSpeakerForm.video || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, video: e.target.value })}
+                      placeholder="https://youtube.com/watch?v=..."
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="new-price">Speaker Fee</Label>
+                  <Input
+                    id="new-price"
+                    value={newSpeakerForm.price || ''}
+                    onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, price: e.target.value })}
+                    placeholder="e.g., €5,000, $10,000, Contact for pricing"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsNewSpeakerModalOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    onClick={handleCreateSpeaker}
+                    disabled={createSpeakerMutation.isPending || !newSpeakerForm.name || !newSpeakerForm.role || !newSpeakerForm.country || !newSpeakerForm.domain || !newSpeakerForm.signatureConcepts}
+                  >
+                    {createSpeakerMutation.isPending ? 'Creating...' : 'Propose Speaker'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
 
