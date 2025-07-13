@@ -31,7 +31,10 @@ export default function AccessDenied() {
           <Button
             variant="outline"
             onClick={() => {
-              window.location.href = "mailto:contact@tangoome.org?subject=Access Request - Tangoo Sync Summit 2025&body=Hi, I would like to request access to the Tangoo Sync Summit 2025 platform. Please let me know what information you need from me.";
+              const subject = encodeURIComponent("Access Request - Tangoo Sync Summit 2025");
+              const body = encodeURIComponent("Hi, I would like to request access to the Tangoo Sync Summit 2025 platform. Please let me know what information you need from me.");
+              const mailtoLink = `mailto:contact@tangoome.org?subject=${subject}&body=${body}`;
+              window.open(mailtoLink, '_blank');
             }}
             className="w-full"
           >
