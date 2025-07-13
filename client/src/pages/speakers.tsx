@@ -1,16 +1,52 @@
 import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import SpeakerProfile from "@/components/speakers/speaker-profile";
 import SpeakerComparison from "@/components/speakers/speaker-comparison";
 import { Speaker } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Eye, EyeOff } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
 
 export default function Speakers() {
   const [viewMode, setViewMode] = useState<'profile' | 'comparison'>('profile');
   const [selectedSpeaker, setSelectedSpeaker] = useState('tez');
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
     queryKey: ['/api/speakers'],
   });
+
+  // Visibility toggle mutation
+  const toggleVisibilityMutation = useMutation({
+    mutationFn: async ({ id, visible }: { id: number; visible: boolean }) => {
+      return await apiRequest(`/api/speakers/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ visible }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      toast({ title: "Speaker visibility updated" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update visibility", variant: "destructive" });
+    },
+  });
+
+  const canManageSpeakers = () => {
+    return ['super_admin', 'admin'].includes(user?.role || '');
+  };
+
+  const canProposeSpeakers = () => {
+    return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
 
   // Create themes dynamically based on speaker data
   const themes = useMemo(() => {
@@ -89,6 +125,14 @@ export default function Speakers() {
         >
           Switch to {viewMode === 'profile' ? 'Comparison' : 'Profile'} View
         </button>
+        {isAuthenticated && canProposeSpeakers() && (
+          <Link href="/admin/speakers">
+            <Button className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Propose New Speaker
+            </Button>
+          </Link>
+        )}
       </div>
 
       <main className="space-y-16">
@@ -118,16 +162,37 @@ export default function Speakers() {
                 <div className="mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
                   <ul className="text-sm space-y-1">
                     {theme.speakers.map((speaker) => (
-                      <li key={speaker.speakerId} className="flex items-center gap-2">
-                        <img 
-                          src={speaker.imageUrl || 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP'} 
-                          alt={speaker.name}
-                          className="w-5 h-5 rounded-full"
-                          onError={(e) => {
-                            e.currentTarget.src = 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP';
-                          }}
-                        />
-                        <span>{speaker.name}</span>
+                      <li key={speaker.speakerId} className="flex items-center justify-between gap-2">
+                        <Link href={`/speakers/${speaker.speakerId}`} className="flex items-center gap-2 hover:underline">
+                          <img 
+                            src={speaker.imageUrl || 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP'} 
+                            alt={speaker.name}
+                            className="w-5 h-5 rounded-full"
+                            onError={(e) => {
+                              e.currentTarget.src = 'https://placehold.co/20x20/E2E8F0/4A5568?text=SP';
+                            }}
+                          />
+                          <span>{speaker.name}</span>
+                        </Link>
+                        {isAuthenticated && canManageSpeakers() && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleVisibilityMutation.mutate({ 
+                                id: speaker.id, 
+                                visible: !speaker.visible 
+                              });
+                            }}
+                            className="p-1 hover:bg-white/20 rounded"
+                            title={speaker.visible ? "Hide speaker" : "Show speaker"}
+                          >
+                            {speaker.visible ? (
+                              <Eye className="h-3 w-3" />
+                            ) : (
+                              <EyeOff className="h-3 w-3" />
+                            )}
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>

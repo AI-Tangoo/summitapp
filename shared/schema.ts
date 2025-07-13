@@ -53,6 +53,8 @@ export const speakerComments = pgTable("speaker_comments", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   userEmail: varchar("user_email").notNull(), // Denormalized for easy display
   comment: text("comment").notNull(), // Rich text content
+  parentId: integer("parent_id").references(() => speakerComments.id, { onDelete: "cascade" }),
+  likes: integer("likes").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -70,9 +72,12 @@ export const insertSpeakerSchema = createInsertSchema(speakers).omit({
 
 export const insertSpeakerCommentSchema = createInsertSchema(speakerComments).omit({
   id: true,
+  likes: true,
   createdAt: true,
   updatedAt: true,
 });
+
+export type InsertSpeakerComment = z.infer<typeof insertSpeakerCommentSchema>;
 
 export type InsertAgendaItem = z.infer<typeof insertAgendaItemSchema>;
 export type AgendaItem = typeof agendaItems.$inferSelect;

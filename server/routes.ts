@@ -432,7 +432,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         speakerId,
         userId: req.user.claims.sub,
         userEmail: req.user.claims.email,
-        comment: req.body.comment
+        comment: req.body.comment,
+        parentId: req.body.parentId || null
       };
       
       const validatedData = insertSpeakerCommentSchema.parse(commentData);
@@ -477,6 +478,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting speaker comment:", error);
       res.status(500).json({ message: "Failed to delete comment" });
+    }
+  });
+
+  // Like/unlike speaker comment
+  app.post("/api/speakers/comments/:commentId/like", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req, res) => {
+    try {
+      const commentId = parseInt(req.params.commentId);
+      const result = await storage.toggleSpeakerCommentLike(commentId);
+      res.json({ success: true, likes: result.likes });
+    } catch (error) {
+      console.error("Error toggling comment like:", error);
+      res.status(500).json({ message: "Failed to toggle like" });
     }
   });
 

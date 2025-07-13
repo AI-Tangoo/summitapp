@@ -1,0 +1,32 @@
+To enhance the existing public-facing "Speakers" page with a seamless, in-context management layer. This will allow authorized users (Admins, Contributors) to edit content, manage visibility, and collaborate directly on the page, with all changes instantly reflecting on the live profile.
+
+1. Speaker Directory Page Enhancements (for Admins/Contributors)
+On the main page that lists all speakers, users with "Contributor" or "Admin" roles will see:
+
+"Propose New Speaker" Button: This primary action button will be visible on this page, allowing authorized users to add new speakers to the roster.
+
+Visibility Toggle: Each speaker entry will have a simple "Show/Hide" toggle switch (or an eye icon). This allows an Admin to control which speakers are visible to the public on the main page. Hiding a speaker removes them from public view but does not delete them.
+
+2. In-Place Editing on Individual Speaker Pages (for Admins)
+When an Admin navigates to a single speaker's page, they will see an "Edit Mode" option. When activated:
+
+Direct Editing & Deletion: All information for the speaker becomes editable directly on the page. A clear "Delete" button should also be available to permanently remove the speaker. Any changes (edits, deletions, or hiding) must be reflected immediately on the public-facing speakers page.
+
+Profile Picture Upload: A button will appear over the speaker's picture allowing the admin to upload a new image, which will immediately become their new profile picture.
+
+CTA URL Fields: Input fields will appear next to the "Watch Video" and "LinkedIn" buttons, allowing an admin to add or edit the destination URLs.
+
+3. Facebook-Style Commenting System (on Speaker Pages)
+The comment section will be integrated directly onto each individual speaker's public page, but will only be visible to logged-in "Contributors" and "Admins."
+
+Location: It should appear below the main speaker bio/details.
+
+Visual Style & Functionality: It should be designed to feel like a modern social media comment thread (e.g., "Facebook style"):
+
+User Avatars: Each comment should be preceded by the commenter's small, circular profile picture.
+
+Comment Structure: Display the user's Full Name (bold), the comment text below it, and a relative Timestamp (e.g., "5m ago", "2h ago").
+
+Reactions & Replies: Include a "Like" button and a "Reply" link under each comment to allow for threaded conversations.
+
+Input Box: A prominent input box for writing a new comment should be at the top of the section, showing the logged-in user's avatar.

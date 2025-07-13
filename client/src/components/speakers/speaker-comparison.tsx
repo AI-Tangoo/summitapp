@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
+import { Link } from "wouter";
+import { ExternalLink } from "lucide-react";
 
 export default function SpeakerComparison() {
   const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
@@ -26,6 +28,7 @@ export default function SpeakerComparison() {
               <th scope="col" className="px-6 py-3">Ideal Event Types</th>
               <th scope="col" className="px-6 py-3">Languages</th>
               <th scope="col" className="px-6 py-3">Status</th>
+              <th scope="col" className="px-6 py-3">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -58,6 +61,12 @@ export default function SpeakerComparison() {
                     <span className={`px-2 py-1 text-xs font-medium rounded-full ${statusColor}`}>
                       {speaker.status}
                     </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <Link href={`/speakers/${speaker.speakerId}`} className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm">
+                      <ExternalLink className="h-4 w-4" />
+                      View Profile
+                    </Link>
                   </td>
                 </tr>
               );

@@ -1,0 +1,251 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { SpeakerComment, type InsertSpeakerComment } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Heart, MessageCircle, Send } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { formatDistanceToNow } from "date-fns";
+
+interface FacebookStyleCommentsProps {
+  speakerId: number;
+  speakerName: string;
+}
+
+export default function FacebookStyleComments({ speakerId, speakerName }: FacebookStyleCommentsProps) {
+  const [newComment, setNewComment] = useState("");
+  const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: comments = [], isLoading } = useQuery<SpeakerComment[]>({
+    queryKey: ['/api/speakers', speakerId, 'comments'],
+    enabled: !!speakerId,
+  });
+
+  const createCommentMutation = useMutation({
+    mutationFn: async (data: { comment: string; parentId?: number }) => {
+      return await apiRequest(`/api/speakers/${speakerId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      setNewComment("");
+      setReplyText("");
+      setReplyTo(null);
+      toast({ title: "Comment added successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to add comment", variant: "destructive" });
+    },
+  });
+
+  const likeCommentMutation = useMutation({
+    mutationFn: async (commentId: number) => {
+      return await apiRequest(`/api/speakers/comments/${commentId}/like`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+    },
+    onError: () => {
+      toast({ title: "Failed to like comment", variant: "destructive" });
+    },
+  });
+
+  const canComment = () => {
+    return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
+
+  if (!isAuthenticated || !canComment()) {
+    return null; // Don't show comments to unauthorized users
+  }
+
+  const handleSubmitComment = () => {
+    if (!newComment.trim()) return;
+    createCommentMutation.mutate({ comment: newComment });
+  };
+
+  const handleSubmitReply = (parentId: number) => {
+    if (!replyText.trim()) return;
+    createCommentMutation.mutate({ comment: replyText, parentId });
+  };
+
+  const getTimeAgo = (date: string) => {
+    return formatDistanceToNow(new Date(date), { addSuffix: true });
+  };
+
+  const getUserInitials = (email: string) => {
+    return email.split('@')[0].substring(0, 2).toUpperCase();
+  };
+
+  // Group comments by parent/child relationship
+  const parentComments = comments.filter(comment => !comment.parentId);
+  const childComments = comments.filter(comment => comment.parentId);
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-6 mt-8">
+      <div className="mb-6">
+        <h3 className="text-xl font-semibold text-gray-800 mb-2">
+          Discussion about {speakerName}
+        </h3>
+        <p className="text-gray-600 text-sm">
+          Share your thoughts and collaborate with team members
+        </p>
+      </div>
+
+      {/* New Comment Input */}
+      <div className="flex gap-3 mb-6 pb-6 border-b">
+        <Avatar className="h-10 w-10">
+          <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
+          <AvatarFallback className="bg-blue-100 text-blue-600">
+            {getUserInitials(user?.email || '')}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex-1">
+          <Textarea
+            placeholder={`What do you think about ${speakerName}?`}
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            className="min-h-[80px] resize-none border-gray-200 focus:border-blue-300"
+          />
+          <div className="flex justify-end mt-2">
+            <Button
+              onClick={handleSubmitComment}
+              disabled={!newComment.trim() || createCommentMutation.isPending}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Send className="h-4 w-4" />
+              {createCommentMutation.isPending ? 'Posting...' : 'Post'}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Comments List */}
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="text-center py-4 text-gray-500">Loading comments...</div>
+        ) : parentComments.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <MessageCircle className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+            <p>No comments yet. Start the conversation!</p>
+          </div>
+        ) : (
+          parentComments.map((comment) => {
+            const replies = childComments.filter(child => child.parentId === comment.id);
+            
+            return (
+              <div key={comment.id} className="space-y-3">
+                {/* Parent Comment */}
+                <div className="flex gap-3">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
+                      {getUserInitials(comment.userEmail)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1">
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <div className="font-medium text-gray-800 text-sm mb-1">
+                        {comment.userEmail.split('@')[0]}
+                      </div>
+                      <div className="text-gray-700 text-sm whitespace-pre-wrap">
+                        {comment.comment}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                      <button
+                        onClick={() => likeCommentMutation.mutate(comment.id)}
+                        className="flex items-center gap-1 hover:text-red-500 transition-colors"
+                      >
+                        <Heart className="h-3 w-3" />
+                        Like
+                      </button>
+                      <button
+                        onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)}
+                        className="hover:text-blue-500 transition-colors"
+                      >
+                        Reply
+                      </button>
+                      <span>{getTimeAgo(comment.createdAt)}</span>
+                    </div>
+
+                    {/* Reply Input */}
+                    {replyTo === comment.id && (
+                      <div className="flex gap-2 mt-3">
+                        <Avatar className="h-6 w-6">
+                          <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
+                            {getUserInitials(user?.email || '')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 flex gap-2">
+                          <Textarea
+                            placeholder="Write a reply..."
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            className="min-h-[60px] resize-none text-sm"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => handleSubmitReply(comment.id)}
+                            disabled={!replyText.trim() || createCommentMutation.isPending}
+                          >
+                            Reply
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Replies */}
+                    {replies.length > 0 && (
+                      <div className="ml-4 mt-3 space-y-2">
+                        {replies.map((reply) => (
+                          <div key={reply.id} className="flex gap-2">
+                            <Avatar className="h-6 w-6">
+                              <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
+                                {getUserInitials(reply.userEmail)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <div className="bg-gray-50 rounded-lg p-2">
+                                <div className="font-medium text-gray-800 text-xs mb-1">
+                                  {reply.userEmail.split('@')[0]}
+                                </div>
+                                <div className="text-gray-700 text-xs whitespace-pre-wrap">
+                                  {reply.comment}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                                <button
+                                  onClick={() => likeCommentMutation.mutate(reply.id)}
+                                  className="flex items-center gap-1 hover:text-red-500 transition-colors"
+                                >
+                                  <Heart className="h-3 w-3" />
+                                  Like
+                                </button>
+                                <span>{getTimeAgo(reply.createdAt)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
