@@ -834,6 +834,63 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     }
   });
 
+  // Status filter configuration routes (Admin only)
+  app.get("/api/status-filter-config/:role", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRole = user?.role || 'viewer';
+      
+      if (!['admin', 'super_admin'].includes(userRole)) {
+        return res.status(403).json({ message: "Access denied: Admin access required" });
+      }
+      
+      const { role } = req.params;
+      const config = await storage.getStatusFilterConfig(role);
+      res.json(config || { role, hiddenStatuses: [], defaultStatus: 'all' });
+    } catch (error) {
+      console.error("Error getting status filter config:", error);
+      res.status(500).json({ message: "Failed to get status filter config" });
+    }
+  });
+
+  app.post("/api/status-filter-config", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRole = user?.role || 'viewer';
+      
+      if (!['admin', 'super_admin'].includes(userRole)) {
+        return res.status(403).json({ message: "Access denied: Admin access required" });
+      }
+      
+      const config = await storage.upsertStatusFilterConfig(req.body);
+      res.json(config);
+    } catch (error) {
+      console.error("Error saving status filter config:", error);
+      res.status(500).json({ message: "Failed to save status filter config" });
+    }
+  });
+
+  app.delete("/api/status-filter-config/:role", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRole = user?.role || 'viewer';
+      
+      if (!['admin', 'super_admin'].includes(userRole)) {
+        return res.status(403).json({ message: "Access denied: Admin access required" });
+      }
+      
+      const { role } = req.params;
+      await storage.deleteStatusFilterConfig(role);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting status filter config:", error);
+      res.status(500).json({ message: "Failed to delete status filter config" });
+    }
+  });
+
   // Notification API routes
   app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
     try {

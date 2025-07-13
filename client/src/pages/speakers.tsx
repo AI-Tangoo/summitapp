@@ -12,15 +12,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Upload, X, Eye, EyeOff } from "lucide-react";
+import { Plus, Upload, X, Eye, EyeOff, Settings } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import StatusFilterConfigForm from "@/components/StatusFilterConfigForm";
 
 export default function Speakers() {
   const [viewMode, setViewMode] = useState<'profile' | 'comparison'>('profile');
   const [selectedSpeaker, setSelectedSpeaker] = useState('tez');
   const [showHidden, setShowHidden] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [statusFilterConfig, setStatusFilterConfig] = useState<{hiddenStatuses: string[], defaultStatus: string}>({ hiddenStatuses: [], defaultStatus: 'all' });
   const [isNewSpeakerModalOpen, setIsNewSpeakerModalOpen] = useState(false);
   const [newSpeakerForm, setNewSpeakerForm] = useState<Partial<Speaker>>({});
   const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
@@ -64,6 +66,38 @@ export default function Speakers() {
 
   const canFilterByStatus = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
+
+  const canConfigureFilters = () => {
+    return ['super_admin', 'admin'].includes(user?.role || '');
+  };
+
+  // Load status filter configuration for current user's role
+  const { data: filterConfig } = useQuery({
+    queryKey: ['/api/status-filter-config', user?.role],
+    queryFn: () => fetch(`/api/status-filter-config/${user?.role}`).then(res => res.json()),
+    enabled: !!user?.role && canFilterByStatus(),
+  });
+
+  // Update local config when API data changes
+  useEffect(() => {
+    if (filterConfig) {
+      setStatusFilterConfig(filterConfig);
+      // Set default status if configured
+      if (filterConfig.defaultStatus && filterConfig.defaultStatus !== 'all') {
+        setStatusFilter(filterConfig.defaultStatus);
+      }
+    }
+  }, [filterConfig]);
+
+  // Get available status options (excluding hidden ones)
+  const getAvailableStatuses = () => {
+    const allStatuses = ['all', 'Proposed', 'In Review', 'To be contacted', 'Available', 'Shortlisted', 'Finalized'];
+    if (!statusFilterConfig?.hiddenStatuses) return allStatuses;
+    
+    return allStatuses.filter(status => 
+      status === 'all' || !statusFilterConfig.hiddenStatuses.includes(status)
+    );
   };
 
   // New speaker creation mutation
@@ -288,13 +322,11 @@ export default function Speakers() {
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="Proposed">Proposed</SelectItem>
-                  <SelectItem value="In Review">In Review</SelectItem>
-                  <SelectItem value="To be contacted">To be contacted</SelectItem>
-                  <SelectItem value="Available">Available</SelectItem>
-                  <SelectItem value="Shortlisted">Shortlisted</SelectItem>
-                  <SelectItem value="Finalized">Finalized</SelectItem>
+                  {getAvailableStatuses().map(status => (
+                    <SelectItem key={status} value={status}>
+                      {status === 'all' ? 'All Statuses' : status}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -338,6 +370,30 @@ export default function Speakers() {
               </span>
             )}
           </Badge>
+
+          {/* Configure Filter Button for Admins */}
+          {isAuthenticated && canConfigureFilters() && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2">
+                  <Settings className="h-4 w-4" />
+                  Configure Filters
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Status Filter Configuration</DialogTitle>
+                </DialogHeader>
+                <StatusFilterConfigForm 
+                  userRole={user?.role || 'viewer'} 
+                  onSave={() => {
+                    // Refresh config after save
+                    queryClient.invalidateQueries({ queryKey: ['/api/status-filter-config'] });
+                  }} 
+                />
+              </DialogContent>
+            </Dialog>
+          )}
 
           {/* Propose New Speaker Button */}
           {isAuthenticated && canProposeSpeakers() && (

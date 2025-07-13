@@ -10,6 +10,7 @@ import {
   invites,
   sessionColors,
   suggestions,
+  statusFilterConfig,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -32,6 +33,8 @@ import {
   type InsertSessionColor,
   type Suggestion,
   type InsertSuggestion,
+  type StatusFilterConfig,
+  type InsertStatusFilterConfig,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc } from "drizzle-orm";
@@ -117,6 +120,11 @@ export interface IStorage {
   getSuggestions(): Promise<Suggestion[]>;
   getSuggestionsByType(type: string): Promise<Suggestion[]>;
   updateSuggestionStatus(id: number, status: string, reviewedBy?: string, reviewComment?: string): Promise<Suggestion>;
+  
+  // Status filter configuration management
+  getStatusFilterConfig(role: string): Promise<StatusFilterConfig | undefined>;
+  upsertStatusFilterConfig(config: InsertStatusFilterConfig): Promise<StatusFilterConfig>;
+  deleteStatusFilterConfig(role: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -713,6 +721,37 @@ export class DatabaseStorage implements IStorage {
       .where(eq(suggestions.id, id))
       .returning();
     return updatedSuggestion;
+  }
+
+  // Status filter configuration management
+  async getStatusFilterConfig(role: string): Promise<StatusFilterConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(statusFilterConfig)
+      .where(eq(statusFilterConfig.role, role));
+    return config;
+  }
+
+  async upsertStatusFilterConfig(configData: InsertStatusFilterConfig): Promise<StatusFilterConfig> {
+    const [config] = await db
+      .insert(statusFilterConfig)
+      .values(configData)
+      .onConflictDoUpdate({
+        target: statusFilterConfig.role,
+        set: {
+          hiddenStatuses: configData.hiddenStatuses,
+          defaultStatus: configData.defaultStatus,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return config;
+  }
+
+  async deleteStatusFilterConfig(role: string): Promise<void> {
+    await db
+      .delete(statusFilterConfig)
+      .where(eq(statusFilterConfig.role, role));
   }
 }
 

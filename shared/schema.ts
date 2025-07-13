@@ -81,12 +81,16 @@ export const insertSpeakerCommentSchema = createInsertSchema(speakerComments).om
 
 export type InsertSpeakerComment = z.infer<typeof insertSpeakerCommentSchema>;
 
+
+
 export type InsertAgendaItem = z.infer<typeof insertAgendaItemSchema>;
 export type AgendaItem = typeof agendaItems.$inferSelect;
 export type InsertSpeaker = z.infer<typeof insertSpeakerSchema>;
 export type Speaker = typeof speakers.$inferSelect;
 export type InsertSpeakerComment = z.infer<typeof insertSpeakerCommentSchema>;
 export type SpeakerComment = typeof speakerComments.$inferSelect;
+export type InsertStatusFilterConfig = z.infer<typeof insertStatusFilterConfigSchema>;
+export type StatusFilterConfig = typeof statusFilterConfig.$inferSelect;
 
 // Session storage table for Replit Auth
 export const sessions = pgTable(
@@ -111,6 +115,22 @@ export const users = pgTable("users", {
   status: varchar("status", { length: 20 }).notNull().default("active"), // active, inactive, pending
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Status filter configuration table for admin control
+export const statusFilterConfig = pgTable("status_filter_config", {
+  id: serial("id").primaryKey(),
+  role: varchar("role", { length: 20 }).notNull(), // which role this config applies to
+  hiddenStatuses: text("hidden_statuses").array().default([]), // statuses to hide from filter
+  defaultStatus: varchar("default_status", { length: 20 }).default("all"), // default filter status
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertStatusFilterConfigSchema = createInsertSchema(statusFilterConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 // Suggestions for agenda improvements
@@ -259,6 +279,8 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertSuggestion = z.infer<typeof insertSuggestionSchema>;
 export type Suggestion = typeof suggestions.$inferSelect;
+export type InsertStatusFilterConfig = z.infer<typeof insertStatusFilterConfigSchema>;
+export type StatusFilterConfig = typeof statusFilterConfig.$inferSelect;
 
 export const insertInviteSchema = createInsertSchema(invites).omit({
   id: true,
