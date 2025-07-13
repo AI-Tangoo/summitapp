@@ -107,7 +107,16 @@ export default function Speakers() {
     const speakerData = {
       ...newSpeakerForm,
       speakerId,
-      status: 'Proposed' // Default status for new speakers
+      status: 'Proposed', // Default status for new speakers
+      // Provide defaults for required database fields if not filled
+      role: newSpeakerForm.role || 'Speaker',
+      country: newSpeakerForm.country || 'Unknown',
+      domain: newSpeakerForm.domain || 'General',
+      signatureConcepts: newSpeakerForm.signatureConcepts || 'To be determined',
+      style: newSpeakerForm.style || 'Professional',
+      tone: newSpeakerForm.tone || 'Engaging',
+      eventTypes: newSpeakerForm.eventTypes || 'Conferences',
+      languages: newSpeakerForm.languages || 'English'
     };
     
     createSpeakerMutation.mutate(speakerData);
@@ -285,7 +294,7 @@ export default function Speakers() {
                 </div>
 
                 <div>
-                  <Label htmlFor="new-role">Professional Role *</Label>
+                  <Label htmlFor="new-role">Professional Role</Label>
                   <Input
                     id="new-role"
                     value={newSpeakerForm.role || ''}
@@ -360,7 +369,7 @@ export default function Speakers() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="new-country">Country *</Label>
+                    <Label htmlFor="new-country">Country</Label>
                     <Input
                       id="new-country"
                       value={newSpeakerForm.country || ''}
@@ -387,7 +396,7 @@ export default function Speakers() {
                 </div>
 
                 <div>
-                  <Label htmlFor="new-domain">Primary Domain *</Label>
+                  <Label htmlFor="new-domain">Primary Domain</Label>
                   <Input
                     id="new-domain"
                     value={newSpeakerForm.domain || ''}
@@ -397,7 +406,7 @@ export default function Speakers() {
                 </div>
 
                 <div>
-                  <Label htmlFor="new-signatureConcepts">Signature Concepts *</Label>
+                  <Label htmlFor="new-signatureConcepts">Signature Concepts</Label>
                   <Textarea
                     id="new-signatureConcepts"
                     value={newSpeakerForm.signatureConcepts || ''}
@@ -491,7 +500,7 @@ export default function Speakers() {
                   </Button>
                   <Button 
                     onClick={handleCreateSpeaker}
-                    disabled={createSpeakerMutation.isPending || !newSpeakerForm.name || !newSpeakerForm.role || !newSpeakerForm.country || !newSpeakerForm.domain || !newSpeakerForm.signatureConcepts}
+                    disabled={createSpeakerMutation.isPending || !newSpeakerForm.name}
                   >
                     {createSpeakerMutation.isPending ? 'Creating...' : 'Propose Speaker'}
                   </Button>
