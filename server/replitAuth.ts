@@ -41,7 +41,10 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      // DEPLOYMENT FIX: Only require secure cookies in production with HTTPS
+      secure: process.env.NODE_ENV === 'production',
+      // Allow cross-site cookies for Replit domains
+      sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'none',
       maxAge: sessionTtl,
     },
   });
@@ -191,7 +194,25 @@ export async function setupAuth(app: Express) {
       req.session.invite_token = req.query.invite_token;
     }
     
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    console.log('Login attempt for hostname:', req.hostname);
+    console.log('Available strategies:', passport._strategies ? Object.keys(passport._strategies) : 'none');
+    
+    // DEPLOYMENT FIX: More flexible strategy matching
+    let strategyName = `replitauth:${req.hostname}`;
+    if (!passport._strategy(strategyName)) {
+      // Fallback: try the first available replit strategy
+      const availableStrategies = Object.keys(passport._strategies || {});
+      const replitStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+      if (replitStrategy) {
+        console.log(`Fallback: using strategy ${replitStrategy} instead of ${strategyName}`);
+        strategyName = replitStrategy;
+      } else {
+        console.error('No Replit authentication strategy found!');
+        return res.status(500).json({ error: 'Authentication not configured' });
+      }
+    }
+    
+    passport.authenticate(strategyName, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     })(req, res, next);
@@ -199,26 +220,39 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     console.log('Callback hit for hostname:', req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, (err: any, user: any, info: any) => {
+    console.log('Available strategies:', passport._strategies ? Object.keys(passport._strategies) : 'none');
+    
+    // DEPLOYMENT FIX: Try to find matching strategy more flexibly
+    let strategyName = `replitauth:${req.hostname}`;
+    if (!passport._strategy(strategyName)) {
+      // Fallback: try the first available replit strategy
+      const availableStrategies = Object.keys(passport._strategies || {});
+      const replitStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+      if (replitStrategy) {
+        console.log(`Fallback: using strategy ${replitStrategy} instead of ${strategyName}`);
+        strategyName = replitStrategy;
+      }
+    }
+    
+    passport.authenticate(strategyName, (err: any, user: any, info: any) => {
       console.log('Authentication callback result:', { err: !!err, user: !!user, info });
       
       if (err) {
         console.log('Authentication error:', err);
-        return res.redirect("/access-denied");
+        console.log('Error details:', err.message || err);
+        return res.redirect("/access-denied?reason=auth_error");
       }
       
       if (!user) {
         console.log('No user returned from authentication');
-        return res.redirect("/access-denied");
+        return res.redirect("/access-denied?reason=no_user");
       }
-      
-
       
       // Authentication successful
       req.logIn(user, (loginErr) => {
         if (loginErr) {
           console.log('Login error:', loginErr);
-          return res.redirect("/access-denied");
+          return res.redirect("/access-denied?reason=login_error");
         }
         console.log('Login successful, redirecting to home');
         return res.redirect("/");
