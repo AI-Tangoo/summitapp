@@ -1216,7 +1216,7 @@ export default function AgendaBoard({
                         key={`${dayInfo.dayId}-${session.index}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
-                          top: `${64 + topPosition + 4}px`,
+                          top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
                           width: tileWidthPercent,
                           height: `${finalHeight}px`,
