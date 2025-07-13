@@ -7,7 +7,7 @@ import type { AgendaItem, SessionColor } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink, Send } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -48,6 +48,9 @@ interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
   isHeaderSticky?: boolean;
+  onAddSession?: () => void;
+  onDownloadPDF?: () => void;
+  canEditContent?: boolean;
 }
 
 interface AgendaResource {
@@ -337,9 +340,12 @@ function SortableItem({
 export default function AgendaBoard({ 
   agendaItems = [], 
   isReadOnly = false,
-  isHeaderSticky = false
+  isHeaderSticky = false,
+  onAddSession,
+  onDownloadPDF,
+  canEditContent
 }: AgendaBoardProps) {
-  const { canEditContent, canMakeSuggestions, user } = useAuth();
+  const { canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
 
 
@@ -954,8 +960,12 @@ export default function AgendaBoard({
 
   return (
     <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
-      {/* Premium Executive Header */}
-      <div className="border-b border-slate-200/60 bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0 shadow-sm">
+      {/* Premium Executive Header - Now Sticky */}
+      <div className={`border-b border-slate-200/60 px-8 py-6 flex-shrink-0 transition-all duration-200 ${
+        isHeaderSticky 
+          ? 'fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md shadow-lg' 
+          : 'bg-white/80 backdrop-blur-sm shadow-sm'
+      }`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-3">
@@ -1005,22 +1015,46 @@ export default function AgendaBoard({
 
           </div>
 
+          {/* Action Buttons - Moved to the right */}
+          <div className="flex items-center space-x-3">
+            {canEditContent && onAddSession && (
+              <Button
+                onClick={onAddSession}
+                className="bg-tangoo-primary text-white shadow-md hover:bg-tangoo-primary/90"
+              >
+                <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 16 16">
+                  <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
+                </svg>
+                Add Session
+              </Button>
+            )}
+            {onDownloadPDF && (
+              <Button
+                onClick={onDownloadPDF}
+                variant="outline"
+                className="border-tangoo-primary text-tangoo-primary hover:bg-tangoo-primary hover:text-white"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Download PDF
+              </Button>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Spacer when header is sticky to prevent content jump */}
+      {isHeaderSticky && <div className="h-24"></div>}
       
-      {/* Premium Executive Calendar Grid */}
-      <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+      {/* Premium Executive Calendar Grid - Made Scrollable */}
+      <div className="flex-1 bg-white/60 backdrop-blur-sm">
+        <div className="h-full overflow-auto">
         <div className="grid shadow-inner relative" style={{ 
           minHeight: `${18 * 80 + 64}px`,
           gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
           {/* Compact Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
-            <div className={`h-16 border-b border-slate-200/60 flex items-center justify-center ${
-              isHeaderSticky 
-                ? 'bg-white/95 backdrop-blur-md sticky z-40 shadow-sm' 
-                : 'bg-white/80'
-            }`} style={isHeaderSticky ? { top: '80px' } : {}}>
+            <div className="h-16 border-b border-slate-200/60 flex items-center justify-center bg-white/80 sticky top-0 z-40 shadow-sm">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
             </div>
             {Array.from({ length: 18 }, (_, i) => {
@@ -1051,11 +1085,7 @@ export default function AgendaBoard({
           {filteredDays.map((dayInfo) => (
             <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               {/* Premium Day Header */}
-              <div className={`h-16 border-b border-slate-200/60 px-4 py-3 flex items-center justify-between ${
-                isHeaderSticky 
-                  ? 'bg-white/95 backdrop-blur-md sticky z-40 shadow-sm' 
-                  : 'bg-white/90 backdrop-blur-sm'
-              }`} style={isHeaderSticky ? { top: '80px' } : {}}>
+              <div className="h-16 border-b border-slate-200/60 px-4 py-3 flex items-center justify-between bg-white/90 backdrop-blur-sm sticky top-0 z-40 shadow-sm">
                 <div className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
                   <div>
@@ -1966,13 +1996,16 @@ export default function AgendaBoard({
               </div>
             )
           )}
-          </div>
         </div>
       </div>
     );
   })()}
-  
+          </div>
+        ))}
+      </div>
+      </div>
+    </div>
   </div>
-);
+  );
 }
 
