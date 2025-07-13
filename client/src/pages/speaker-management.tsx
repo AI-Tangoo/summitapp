@@ -162,7 +162,7 @@ export default function SpeakerManagement() {
   };
 
   const canEditSpeakers = () => {
-    return ['super_admin', 'admin', 'approver'].includes(user?.role || '');
+    return ['super_admin', 'admin'].includes(user?.role || '');
   };
 
   const canDeleteSpeakers = () => {
@@ -170,6 +170,10 @@ export default function SpeakerManagement() {
   };
 
   const canProposeSpeakers = () => {
+    return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
+  };
+
+  const canComment = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
   };
 
@@ -554,7 +558,7 @@ export default function SpeakerManagement() {
           </DialogHeader>
           
           <div className="space-y-4">
-            {canProposeSpeakers() && (
+            {canComment() && (
               <div className="border-b pb-4">
                 <Label htmlFor="new-comment">Add Comment</Label>
                 <div className="flex gap-2 mt-2">

@@ -31,10 +31,10 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/agenda" component={Agenda} />
           <Route path="/speakers" component={Speakers} />
-          <Route path="/speaker-management" component={SpeakerManagement} />
           <Route path="/proposals" component={Proposals} />
           <Route path="/admin" component={Admin} />
           <Route path="/admin/colors" component={ColorManagement} />
+          <Route path="/admin/speakers" component={SpeakerManagement} />
         </>
       )}
       <Route component={NotFound} />
