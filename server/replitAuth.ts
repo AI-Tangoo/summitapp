@@ -73,16 +73,14 @@ async function upsertUser(
     // If user exists, they are authorized (preserve their existing role and access)
     if (existingUser) {
       console.log(`Existing user ${email} has role: ${existingUser.role}`);
-      // Update their profile info and Replit ID but keep existing role and invitedBy
-      await storage.upsertUser({
-        id: claims["sub"], // Update with current Replit ID
-        email: email,
-        firstName: claims["first_name"],
-        lastName: claims["last_name"],
-        profileImageUrl: claims["profile_image_url"],
-        role: existingUser.role,
-        invitedBy: existingUser.invitedBy,
-      });
+      // Update their profile info and sync their Replit ID
+      await storage.updateExistingUserWithReplitId(
+        existingUser.id,
+        claims["sub"],
+        claims["first_name"],
+        claims["last_name"],
+        claims["profile_image_url"]
+      );
       return true; // Existing user authorized
     }
     

@@ -50,6 +50,7 @@ export interface IStorage {
   deleteUser(id: string): Promise<void>;
   inviteUser(email: string, role: string, invitedBy: string): Promise<User>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  updateExistingUserWithReplitId(currentId: string, newReplitId: string, firstName?: string, lastName?: string, profileImageUrl?: string): Promise<User>;
   createInviteLink(role: string, createdBy: string): Promise<string>;
   validateInviteLink(token: string): Promise<{ role: string; createdBy: string } | null>;
   markInviteAsUsed(token: string, userId: string): Promise<void>;
@@ -243,6 +244,27 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async updateExistingUserWithReplitId(
+    currentId: string, 
+    newReplitId: string, 
+    firstName?: string, 
+    lastName?: string, 
+    profileImageUrl?: string
+  ): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        id: newReplitId,
+        firstName,
+        lastName,
+        profileImageUrl,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, currentId))
+      .returning();
     return user;
   }
 
