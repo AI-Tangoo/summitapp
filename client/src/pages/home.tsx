@@ -21,7 +21,13 @@ export default function Home() {
                 </div>
               </div>
             </Link>
-
+            <Link href="/speakers">
+              <div className="group w-full sm:w-auto">
+                <div className="bg-transparent border-2 border-tangoo-primary text-tangoo-primary font-bold py-4 px-8 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-tangoo-primary hover:text-white cursor-pointer">
+                  <span className="text-xl">View Keynote Speakers</span>
+                </div>
+              </div>
+            </Link>
           </div>
         </div>
       </div>
