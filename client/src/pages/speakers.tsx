@@ -95,9 +95,9 @@ export default function Speakers() {
       }
     };
 
-    // Filter speakers based on visibility before categorizing (safety check for array)
+    // Backend already filters based on includeHidden, so no need to filter again
     const speakersArray = Array.isArray(speakers) ? speakers : [];
-    const visibleSpeakers = includeHidden ? speakersArray : speakersArray.filter(s => s.hidden !== true);
+    const visibleSpeakers = speakersArray;
     
     // Categorize speakers based on their backend theme field first, then domains as fallback
     visibleSpeakers.forEach(speaker => {
@@ -128,8 +128,35 @@ export default function Speakers() {
     })).filter(theme => theme.speakers.length > 0);
   }, [speakers]);
 
+  // Ensure selected speaker exists in current data, otherwise pick first available
+  useEffect(() => {
+    if (speakers.length > 0) {
+      const speakerExists = speakers.some(s => s.speakerId === selectedSpeaker);
+      if (!speakerExists) {
+        setSelectedSpeaker(speakers[0].speakerId);
+      }
+    }
+  }, [speakers, selectedSpeaker]);
+
   if (isLoading) {
     return <div className="text-center py-8">Loading speakers...</div>;
+  }
+  
+  if (speakers.length === 0) {
+    return (
+      <div className="container mx-auto p-4 sm:p-6 md:p-10">
+        <header className="text-center mb-6">
+          <h1 className="text-4xl md:text-5xl font-bold text-gray-800">Speakers Analysis</h1>
+          <p className="mt-4 text-lg text-gray-600">Keynote Speaker Selection</p>
+        </header>
+        <div className="text-center py-8">
+          <p className="text-gray-500">No speakers found.</p>
+          {canSeeHidden && !includeHidden && (
+            <p className="text-sm text-gray-400 mt-2">Try toggling "Include Hidden" to see all speakers.</p>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (
