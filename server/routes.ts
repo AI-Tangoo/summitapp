@@ -272,6 +272,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const item = await storage.createAgendaItem(validatedData);
       console.log("Created item:", JSON.stringify(item, null, 2));
+      
+      // CRITICAL: Clear server-side cache to ensure new item appears immediately
+      console.log("🧹 Clearing server-side cache for new agenda item");
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      
       res.status(201).json(item);
     } catch (error) {
       console.error(`Error creating agenda item:`, error);
@@ -316,6 +322,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       await storage.deleteAgendaItem(parseInt(id));
+      
+      // Clear cache after deletion
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      
       res.status(204).send();
     } catch (error) {
       console.log(`Error deleting agenda item: ${error}`);

@@ -585,6 +585,16 @@ export default function AgendaBoard({
   const [forceRenderKey, setForceRenderKey] = useState(0);
   const [isUpdating, setIsUpdating] = useState(false);
   
+  // Expose force update function globally for session creation
+  useEffect(() => {
+    window.agendaBoardForceUpdate = () => {
+      setForceRenderKey(Date.now());
+    };
+    return () => {
+      delete window.agendaBoardForceUpdate;
+    };
+  }, []);
+  
   const agendaByDay = useMemo(() => {
     console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString());
     if (!agendaItems) return {};

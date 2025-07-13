@@ -11,6 +11,13 @@ import { useToast } from "@/hooks/use-toast";
 import { nanoid } from "nanoid";
 import { type SessionColor } from "@shared/schema";
 
+// Global function type declaration
+declare global {
+  interface Window {
+    agendaBoardForceUpdate?: () => void;
+  }
+}
+
 interface SessionModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -51,8 +58,16 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
       });
       return response;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
+    onSuccess: async () => {
+      // Force complete cache refresh and immediate UI update
+      console.log('🚀 New session created, forcing fresh data fetch');
+      await queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
+      
+      // Force immediate re-render
+      if (window.agendaBoardForceUpdate) {
+        window.agendaBoardForceUpdate();
+      }
+      
       toast({
         title: "Success",
         description: "Session added to agenda successfully!",
