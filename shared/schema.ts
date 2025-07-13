@@ -120,7 +120,7 @@ export const users = pgTable("users", {
 // Status filter configuration table for admin control
 export const statusFilterConfig = pgTable("status_filter_config", {
   id: serial("id").primaryKey(),
-  role: varchar("role", { length: 20 }).notNull(), // which role this config applies to
+  role: varchar("role", { length: 20 }).notNull().unique(), // which role this config applies to
   hiddenStatuses: text("hidden_statuses").array().default([]), // statuses to hide from filter
   defaultStatus: varchar("default_status", { length: 20 }).default("all"), // default filter status
   createdAt: timestamp("created_at").defaultNow(),

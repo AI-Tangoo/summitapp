@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -383,6 +383,9 @@ export default function Speakers() {
               <DialogContent className="max-w-lg">
                 <DialogHeader>
                   <DialogTitle>Status Filter Configuration</DialogTitle>
+                  <DialogDescription>
+                    Configure which status options are visible to different user roles and set default filters.
+                  </DialogDescription>
                 </DialogHeader>
                 <StatusFilterConfigForm 
                   userRole={user?.role || 'viewer'} 
