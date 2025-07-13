@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Upload, X } from "lucide-react";
+import { Plus, Upload, X, Eye, EyeOff } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -553,18 +553,16 @@ export default function Speakers() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              toggleVisibilityMutation.mutate({ 
-                                id: speaker.id, 
-                                visible: !speaker.visible 
-                              });
+                              // Note: toggleVisibilityMutation is not used in this theme section
+                              // This is just for display, actual hide/show is in profile section
                             }}
-                            className="p-1 hover:bg-white/20 rounded"
-                            title={speaker.visible ? "Hide speaker" : "Show speaker"}
+                            className="p-1 hover:bg-white/20 rounded opacity-50 cursor-not-allowed"
+                            title="Use profile view to manage speaker visibility"
                           >
-                            {speaker.visible ? (
-                              <Eye className="h-3 w-3" />
-                            ) : (
+                            {speaker.hidden ? (
                               <EyeOff className="h-3 w-3" />
+                            ) : (
+                              <Eye className="h-3 w-3" />
                             )}
                           </button>
                         )}
