@@ -143,7 +143,7 @@ export async function setupAuth(app: Express) {
       const inviteToken = req?.query?.invite_token || req?.session?.invite_token;
       const claims = tokens.claims();
       
-      console.log(`Authentication attempt for user: ${claims?.sub} (${claims?.email})`);
+      console.log(`Authentication attempt for user: ${claims?.email} (Replit ID: ${claims?.sub})`);
       
       const isAuthorized = await upsertUser(claims, inviteToken);
       
