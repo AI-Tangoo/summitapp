@@ -31,7 +31,7 @@ export default function AccessDenied() {
           <Button
             variant="outline"
             onClick={() => {
-              const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=contact@tangoome.org&subject=Access%20Request%20-%20Tangoo%20Sync%20Summit%202025&body=Hi%2C%20I%20would%20like%20to%20request%20access%20to%20the%20Tangoo%20Sync%20Summit%202025%20platform.%20Please%20let%20me%20know%20what%20information%20you%20need%20from%20me.";
+              const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=egzon.gajtani@tangoomedia.com&su=Access%20Request%20-%20Tangoo%20Sync%20Summit%202025&body=Hi%2C%20I%20would%20like%20to%20request%20access%20to%20the%20Tangoo%20Sync%20Summit%202025%20platform.%20Please%20let%20me%20know%20what%20information%20you%20need%20from%20me.";
               window.open(gmailUrl, '_blank');
             }}
             className="w-full"
