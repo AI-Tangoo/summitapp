@@ -9,9 +9,7 @@ import { useScrollDirection } from "@/hooks/useScrollDirection";
 import Header from "@/components/layout/header";
 import Home from "@/pages/home";
 import Agenda from "@/pages/agenda";
-import Speakers from "@/pages/speakers";
-import SpeakerDetail from "@/pages/speaker-detail";
-import SpeakerManagement from "@/pages/speaker-management";
+
 import Proposals from "@/pages/proposals";
 import Admin from "@/pages/admin";
 import ColorManagement from "@/pages/color-management";
@@ -31,12 +29,9 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/agenda" component={Agenda} />
-          <Route path="/speakers" component={Speakers} />
-          <Route path="/speakers/:speakerId" component={SpeakerDetail} />
           <Route path="/proposals" component={Proposals} />
           <Route path="/admin" component={Admin} />
           <Route path="/admin/colors" component={ColorManagement} />
-          <Route path="/admin/speakers" component={SpeakerManagement} />
         </>
       )}
       <Route component={NotFound} />
