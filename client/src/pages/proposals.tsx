@@ -176,8 +176,8 @@ export default function Notifications() {
   }
 
   const navigateToComment = (speakerId: number, commentId: number) => {
-    // Navigate directly to the speaker profile page
-    window.location.href = `/speakers/${speakerId}`;
+    // Navigate to the main speakers page where speaker cards with comments are displayed
+    window.location.href = `/speakers`;
   };
 
   // Filter suggestions by status
