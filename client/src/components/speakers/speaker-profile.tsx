@@ -1,9 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Speaker } from "@shared/schema";
-import { Link } from "wouter";
-import { ExternalLink, Edit } from "lucide-react";
+import { useState } from "react";
+import { Edit, Save, X } from "lucide-react";
 import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
 import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 interface SpeakerProfileProps {
   selectedSpeaker: string;
@@ -16,9 +24,46 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
   });
   
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState<Partial<Speaker>>({});
   
   const canEdit = () => {
     return ['super_admin', 'admin', 'approver'].includes(user?.role || '');
+  };
+
+  const updateSpeakerMutation = useMutation({
+    mutationFn: async (data: Partial<Speaker>) => {
+      return await apiRequest(`/api/speakers/${editForm.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      setIsEditModalOpen(false);
+      toast({
+        title: "Success",
+        description: "Speaker updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update speaker",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleEdit = (speaker: Speaker) => {
+    setEditForm(speaker);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSave = () => {
+    updateSpeakerMutation.mutate(editForm);
   };
 
   if (isLoading) {
@@ -75,10 +120,15 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
               </span>
               <p className="text-gray-500 mt-2">{speaker.country}</p>
               {canEdit() && (
-                <Link href={`/speakers/${speaker.speakerId}`} className="inline-flex items-center gap-1 mt-3 text-blue-600 hover:text-blue-800 text-sm">
-                  <Edit className="h-4 w-4" />
+                <Button
+                  onClick={() => handleEdit(speaker)}
+                  variant="ghost"
+                  size="sm"
+                  className="mt-3 text-blue-600 hover:text-blue-800 p-0 h-auto"
+                >
+                  <Edit className="h-4 w-4 mr-1" />
                   Edit
-                </Link>
+                </Button>
               )}
             </div>
           </div>
@@ -148,6 +198,170 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange }: Spe
           <FacebookStyleComments speakerId={speaker.id} speakerName={speaker.name} />
         </div>
       </div>
+
+      {/* Edit Modal */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="h-5 w-5" />
+              Edit Speaker: {editForm.name}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  value={editForm.name || ''}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="role">Role</Label>
+                <Input
+                  id="role"
+                  value={editForm.role || ''}
+                  onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="country">Country</Label>
+                <Input
+                  id="country"
+                  value={editForm.country || ''}
+                  onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="status">Status</Label>
+                <Select value={editForm.status || ''} onValueChange={(value) => setEditForm({ ...editForm, status: value })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Proposed">Proposed</SelectItem>
+                    <SelectItem value="In Review">In Review</SelectItem>
+                    <SelectItem value="To be contacted">To be contacted</SelectItem>
+                    <SelectItem value="Available">Available</SelectItem>
+                    <SelectItem value="Shortlisted">Shortlisted</SelectItem>
+                    <SelectItem value="Finalized">Finalized</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="domain">Primary Domain</Label>
+              <Input
+                id="domain"
+                value={editForm.domain || ''}
+                onChange={(e) => setEditForm({ ...editForm, domain: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="signatureConcepts">Signature Concepts</Label>
+              <Textarea
+                id="signatureConcepts"
+                value={editForm.signatureConcepts || ''}
+                onChange={(e) => setEditForm({ ...editForm, signatureConcepts: e.target.value })}
+                rows={3}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="style">Speaking Style</Label>
+                <Input
+                  id="style"
+                  value={editForm.style || ''}
+                  onChange={(e) => setEditForm({ ...editForm, style: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="tone">Tone</Label>
+                <Input
+                  id="tone"
+                  value={editForm.tone || ''}
+                  onChange={(e) => setEditForm({ ...editForm, tone: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="eventTypes">Ideal Event Types</Label>
+              <Input
+                id="eventTypes"
+                value={editForm.eventTypes || ''}
+                onChange={(e) => setEditForm({ ...editForm, eventTypes: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="languages">Languages</Label>
+              <Input
+                id="languages"
+                value={editForm.languages || ''}
+                onChange={(e) => setEditForm({ ...editForm, languages: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="linkedin">LinkedIn URL</Label>
+                <Input
+                  id="linkedin"
+                  type="url"
+                  value={editForm.linkedin || ''}
+                  onChange={(e) => setEditForm({ ...editForm, linkedin: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="video">Video URL</Label>
+                <Input
+                  id="video"
+                  type="url"
+                  value={editForm.video || ''}
+                  onChange={(e) => setEditForm({ ...editForm, video: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="imageUrl">Profile Image URL</Label>
+              <Input
+                id="imageUrl"
+                type="url"
+                value={editForm.imageUrl || ''}
+                onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 border-t">
+            <Button
+              variant="outline"
+              onClick={() => setIsEditModalOpen(false)}
+            >
+              <X className="h-4 w-4 mr-1" />
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={updateSpeakerMutation.isPending}
+            >
+              <Save className="h-4 w-4 mr-1" />
+              {updateSpeakerMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
