@@ -702,8 +702,15 @@ export default function Speakers() {
                             e.stopPropagation();
                             setSelectedSpeaker(speaker.speakerId);
                             setViewMode('profile');
-                            // Scroll to top of page when switching to speaker profile
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            // Scroll to show the speaker profile section, accounting for header
+                            setTimeout(() => {
+                              const profileSection = document.querySelector('main');
+                              if (profileSection) {
+                                const headerHeight = 80; // Account for fixed header
+                                const elementTop = profileSection.offsetTop - headerHeight;
+                                window.scrollTo({ top: elementTop, behavior: 'smooth' });
+                              }
+                            }, 100);
                           }}
                           className="flex items-center gap-2 hover:underline"
                         >
