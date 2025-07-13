@@ -414,6 +414,9 @@ export default function AgendaBoard({
         );
       });
       
+      // Force component re-render
+      setForceRenderKey(prev => prev + 1);
+      
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setEditingTile(null);
       setTileFormData({});
@@ -568,6 +571,9 @@ export default function AgendaBoard({
         );
       });
       
+      // Force component re-render
+      setForceRenderKey(prev => prev + 1);
+      
       // Also force refetch in background for consistency
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
@@ -597,8 +603,10 @@ export default function AgendaBoard({
   );
 
   // Group agenda items by day - force refresh with current timestamp
+  const [forceRenderKey, setForceRenderKey] = useState(0);
+  
   const agendaByDay = useMemo(() => {
-    console.log('🔄 Rebuilding agendaByDay with', agendaItems?.length || 0, 'items');
+    console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString());
     if (!agendaItems) return {};
     
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
@@ -620,7 +628,7 @@ export default function AgendaBoard({
     };
     
     agendaItems.forEach(item => {
-      console.log(`📋 Processing item: ${item.title} - Time: ${item.startTime}, Color: ${item.color}`);
+      console.log(`📋 Processing item: ${item.title} - startTime: ${item.startTime}, color: ${item.color}, objective: ${item.objective}`);
       if (!grouped[item.dayId]) {
         grouped[item.dayId] = {
           title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
@@ -636,9 +644,9 @@ export default function AgendaBoard({
       day.items.sort((a, b) => a.position - b.position);
     });
     
-    console.log('✅ Built agendaByDay:', grouped);
+    console.log('✅ Built agendaByDay with renderKey:', forceRenderKey, grouped);
     return grouped;
-  }, [agendaItems]);
+  }, [agendaItems, forceRenderKey]);
 
   // Delete mutation with optimistic update
   const deleteMutation = useMutation({
@@ -664,9 +672,11 @@ export default function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
+      setForceRenderKey(prev => prev + 1);
     },
     onSettled: () => {
-      // Always refetch after mutation
+      // Force re-render and refetch for delete mutation
+      setForceRenderKey(prev => prev + 1);
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -692,6 +702,9 @@ export default function AgendaBoard({
         ) || [];
       });
       
+      // Force visual re-render
+      setForceRenderKey(prev => prev + 1);
+      
       return { previousAgenda };
     },
     onError: (err, variables, context) => {
@@ -699,9 +712,11 @@ export default function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
+      setForceRenderKey(prev => prev + 1);
     },
     onSettled: () => {
-      // Always refetch after mutation
+      // Force re-render and refetch for update mutation
+      setForceRenderKey(prev => prev + 1);
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -712,6 +727,7 @@ export default function AgendaBoard({
       return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
     onSuccess: async () => {
+      setForceRenderKey(prev => prev + 1);
       queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
