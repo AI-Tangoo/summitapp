@@ -11,6 +11,7 @@ import {
   sessionColors,
   suggestions,
   statusFilterConfig,
+  notificationReadStatus,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -37,7 +38,7 @@ import {
   type InsertStatusFilterConfig,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, gt, asc } from "drizzle-orm";
+import { eq, and, or, desc, gt, asc, isNull } from "drizzle-orm";
 
 export interface IStorage {
   // User management for Replit Auth
@@ -514,6 +515,62 @@ export class DatabaseStorage implements IStorage {
       .limit(20);
     
     return comments;
+  }
+
+  async getUnreadComments(userId: string): Promise<any[]> {
+    const unreadComments = await db
+      .select({
+        id: speakerComments.id,
+        speakerId: speakerComments.speakerId,
+        userEmail: speakerComments.userEmail,
+        comment: speakerComments.comment,
+        createdAt: speakerComments.createdAt,
+        speakerName: speakers.name,
+      })
+      .from(speakerComments)
+      .leftJoin(speakers, eq(speakerComments.speakerId, speakers.id))
+      .leftJoin(notificationReadStatus, and(
+        eq(notificationReadStatus.commentId, speakerComments.id),
+        eq(notificationReadStatus.userId, userId)
+      ))
+      .where(isNull(notificationReadStatus.id)) // Not in read status table
+      .orderBy(desc(speakerComments.createdAt))
+      .limit(20);
+    
+    return unreadComments;
+  }
+
+  async getReadComments(userId: string): Promise<any[]> {
+    const readComments = await db
+      .select({
+        id: speakerComments.id,
+        speakerId: speakerComments.speakerId,
+        userEmail: speakerComments.userEmail,
+        comment: speakerComments.comment,
+        createdAt: speakerComments.createdAt,
+        speakerName: speakers.name,
+        readAt: notificationReadStatus.readAt,
+      })
+      .from(speakerComments)
+      .leftJoin(speakers, eq(speakerComments.speakerId, speakers.id))
+      .innerJoin(notificationReadStatus, and(
+        eq(notificationReadStatus.commentId, speakerComments.id),
+        eq(notificationReadStatus.userId, userId)
+      ))
+      .orderBy(desc(notificationReadStatus.readAt))
+      .limit(20);
+    
+    return readComments;
+  }
+
+  async markCommentAsRead(userId: string, commentId: number): Promise<void> {
+    await db
+      .insert(notificationReadStatus)
+      .values({
+        userId,
+        commentId,
+      })
+      .onConflictDoNothing();
   }
 
   async updateSpeakerComment(id: number, comment: Partial<InsertSpeakerComment>): Promise<SpeakerComment> {

@@ -536,6 +536,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get unread comments for current user
+  app.get("/api/unread-comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const unreadComments = await storage.getUnreadComments(userId);
+      res.json(unreadComments);
+    } catch (error) {
+      console.error("Error fetching unread comments:", error);
+      res.status(500).json({ message: "Failed to fetch unread comments" });
+    }
+  });
+
+  // Get read comments for current user
+  app.get("/api/read-comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const readComments = await storage.getReadComments(userId);
+      res.json(readComments);
+    } catch (error) {
+      console.error("Error fetching read comments:", error);
+      res.status(500).json({ message: "Failed to fetch read comments" });
+    }
+  });
+
+  // Mark comment as read
+  app.post("/api/comments/:commentId/mark-read", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const commentId = parseInt(req.params.commentId);
+      await storage.markCommentAsRead(userId, commentId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error marking comment as read:", error);
+      res.status(500).json({ message: "Failed to mark comment as read" });
+    }
+  });
+
   // Session Color API routes (Admin/Super Admin only)
   app.get("/api/session-colors", isAuthenticated, async (req, res) => {
     try {

@@ -61,6 +61,16 @@ export const speakerComments = pgTable("speaker_comments", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Notification read status for tracking which comments users have seen
+export const notificationReadStatus = pgTable("notification_read_status", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  commentId: integer("comment_id").notNull().references(() => speakerComments.id),
+  readAt: timestamp("read_at").defaultNow(),
+}, (table) => [
+  index("idx_notification_user_comment").on(table.userId, table.commentId),
+]);
+
 export const insertAgendaItemSchema = createInsertSchema(agendaItems).omit({
   id: true,
   createdAt: true,
