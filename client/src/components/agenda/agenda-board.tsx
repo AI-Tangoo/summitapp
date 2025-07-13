@@ -7,7 +7,7 @@ import type { AgendaItem, SessionColor } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink, Send } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -47,6 +47,8 @@ import { CSS } from '@dnd-kit/utilities';
 interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
+  onAddSession?: () => void;
+  onDownloadPDF?: () => void;
 }
 
 interface AgendaResource {
@@ -335,7 +337,9 @@ function SortableItem({
 
 export default function AgendaBoard({ 
   agendaItems = [], 
-  isReadOnly = false
+  isReadOnly = false,
+  onAddSession,
+  onDownloadPDF
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
@@ -952,9 +956,11 @@ export default function AgendaBoard({
 
   return (
     <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
-      {/* Premium Executive Header */}
-      <div className="border-b border-slate-200/60 bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0 shadow-sm">
-        <div className="flex items-center justify-between">
+      {/* Unified Sticky Header Container */}
+      <div className="sticky top-0 z-50 bg-white">
+        {/* Premium Executive Header */}
+        <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
+          <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-xl flex items-center justify-center shadow-lg">
@@ -1003,6 +1009,57 @@ export default function AgendaBoard({
 
           </div>
 
+          {/* Action Buttons */}
+          <div className="flex items-center space-x-3">
+            {canEditContent && onAddSession && (
+              <Button
+                onClick={onAddSession}
+                className="bg-tangoo-primary text-white shadow-md hover:bg-tangoo-primary/90"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Session
+              </Button>
+            )}
+            {onDownloadPDF && (
+              <Button
+                onClick={onDownloadPDF}
+                variant="outline"
+                className="border-tangoo-primary text-tangoo-primary hover:bg-tangoo-primary hover:text-white"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Download PDF
+              </Button>
+            )}
+          </div>
+
+        </div>
+        </div>
+        
+        {/* Day Headers Row */}
+        <div className="bg-white border-b border-slate-200/60 shadow-sm">
+          <div className="grid" style={{ 
+            gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+          }}>
+            {/* Time Column Header */}
+            <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
+            </div>
+            
+            {/* Day Headers */}
+            {filteredDays.map((dayInfo) => (
+              <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       
@@ -1014,9 +1071,6 @@ export default function AgendaBoard({
         }}>
           {/* Compact Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
-            <div className="h-16 border-b border-slate-200/60 bg-white/80 flex items-center justify-center">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
-            </div>
             {Array.from({ length: 18 }, (_, i) => {
               const hour = 6 + i;
               const hourNumber = hour.toString();
@@ -1044,19 +1098,6 @@ export default function AgendaBoard({
           {/* Premium Day Columns */}
           {filteredDays.map((dayInfo) => (
             <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
-              {/* Premium Day Header */}
-              <div className="h-16 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                  <div>
-                    <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
-                    </div>
-                  </div>
-                </div>
-
-              </div>
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
               {Array.from({ length: 18 }, (_, i) => (
