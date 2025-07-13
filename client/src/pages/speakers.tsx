@@ -397,13 +397,13 @@ export default function Speakers() {
 
                 <div>
                   <Label htmlFor="new-theme">Speaker Theme</Label>
-                  <Select value={newSpeakerForm.theme || ''} onValueChange={(value) => setNewSpeakerForm({ ...newSpeakerForm, theme: value })}>
+                  <Select value={newSpeakerForm.theme || 'none'} onValueChange={(value) => setNewSpeakerForm({ ...newSpeakerForm, theme: value === 'none' ? null : value })}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select theme category (optional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">No specific theme</SelectItem>
-                      <SelectItem value="Personal Development & Wellness">Personal Development & Wellness</SelectItem>
+                      <SelectItem value="none">No specific theme</SelectItem>
+                      <SelectItem value="Storytelling & Narrative">Storytelling & Narrative</SelectItem>
                       <SelectItem value="Leadership & Culture">Leadership & Culture</SelectItem>
                       <SelectItem value="Communication & Presence">Communication & Presence</SelectItem>
                       <SelectItem value="Technology & Data">Technology & Data</SelectItem>

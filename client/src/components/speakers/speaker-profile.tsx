@@ -403,13 +403,13 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
 
             <div>
               <Label htmlFor="theme">Speaker Theme</Label>
-              <Select value={editForm.theme || ''} onValueChange={(value) => setEditForm({ ...editForm, theme: value })}>
+              <Select value={editForm.theme || 'none'} onValueChange={(value) => setEditForm({ ...editForm, theme: value === 'none' ? null : value })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select theme category (optional)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No specific theme</SelectItem>
-                  <SelectItem value="Personal Development & Wellness">Personal Development & Wellness</SelectItem>
+                  <SelectItem value="none">No specific theme</SelectItem>
+                  <SelectItem value="Storytelling & Narrative">Storytelling & Narrative</SelectItem>
                   <SelectItem value="Leadership & Culture">Leadership & Culture</SelectItem>
                   <SelectItem value="Communication & Presence">Communication & Presence</SelectItem>
                   <SelectItem value="Technology & Data">Technology & Data</SelectItem>
