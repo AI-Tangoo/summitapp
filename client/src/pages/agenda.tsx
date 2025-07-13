@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
 import { downloadPDF } from "@/lib/pdf-export";
@@ -12,28 +12,12 @@ import { FileText } from "lucide-react";
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
   const { canEditContent, user, isProposer } = useAuth();
-  const headerRef = useRef<HTMLDivElement>(null);
-  const stickyAnchorRef = useRef<HTMLDivElement>(null);
 
   // Live agenda items
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
     queryKey: ['/api/agenda'],
   });
-
-  // Sticky header logic
-  useEffect(() => {
-    const handleScroll = () => {
-      if (stickyAnchorRef.current) {
-        const rect = stickyAnchorRef.current.getBoundingClientRect();
-        setIsHeaderSticky(rect.top <= 0);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   const handleDownloadPDF = async () => {
     try {
@@ -77,8 +61,33 @@ export default function Agenda() {
         </p>
       </section>
 
-      {/* Sticky anchor - this is where we detect when to make header sticky */}
-      <div ref={stickyAnchorRef} className="h-0"></div>
+      {/* Action Controls */}
+      <div className="flex justify-between items-center mb-8">
+        <div className="flex space-x-2">
+          {/* Overall suggestion moved to agenda board component */}
+        </div>
+        <div className="flex space-x-2">
+          {canEditContent && (
+            <Button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-tangoo-primary text-white shadow-md hover:bg-tangoo-primary/90"
+            >
+              <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
+              </svg>
+              Add Session
+            </Button>
+          )}
+          <Button
+            onClick={handleDownloadPDF}
+            variant="outline"
+            className="border-tangoo-primary text-tangoo-primary hover:bg-tangoo-primary hover:text-white"
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Download PDF
+          </Button>
+        </div>
+      </div>
 
       {/* Agenda Content */}
       {agendaLoading ? (
@@ -89,10 +98,6 @@ export default function Agenda() {
         <AgendaBoard 
           agendaItems={agendaItems} 
           isReadOnly={false}
-          isHeaderSticky={isHeaderSticky}
-          onAddSession={() => setIsModalOpen(true)}
-          onDownloadPDF={handleDownloadPDF}
-          canEditContent={canEditContent}
         />
       )}
 
