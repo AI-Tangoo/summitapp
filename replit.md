@@ -68,6 +68,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Enhanced Payload Limits**: Increased Express body parser limits to 10MB for speaker image uploads
 - **Comprehensive API Updates**: New `/api/recent-comments` endpoint for notifications and comment deletion endpoints
 - **Streamlined Admin Panel**: Removed redundant "Pending Proposals" and "Speaker Management" sections from admin panel for cleaner interface
+- **Fixed Status Filter**: Status filtering now works consistently across both profile and comparison views by eliminating duplicate data fetching
 
 ## Recent Changes (July 2025)
 

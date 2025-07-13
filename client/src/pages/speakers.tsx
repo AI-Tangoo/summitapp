@@ -675,7 +675,7 @@ export default function Speakers() {
             speakers={filteredSpeakers}
           />
         ) : (
-          <SpeakerComparison speakers={filteredSpeakers} />
+          <SpeakerComparison speakers={filteredSpeakers} isLoading={isLoading} />
         )}
 
         {/* Themes Section */}

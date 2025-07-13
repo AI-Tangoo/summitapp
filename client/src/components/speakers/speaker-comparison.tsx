@@ -1,21 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+// Remove unused useQuery import since we now receive speakers as props
 import { Speaker } from "@shared/schema";
 import { Link } from "wouter";
 import { ExternalLink } from "lucide-react";
 
 interface SpeakerComparisonProps {
-  includeHidden?: boolean;
+  speakers: Speaker[];
+  isLoading?: boolean;
 }
 
-export default function SpeakerComparison({ includeHidden = false }: SpeakerComparisonProps) {
-  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers', { includeHidden }],
-    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => {
-      if (!res.ok) throw new Error('Failed to fetch speakers');
-      return res.json();
-    }),
-  });
-  
+export default function SpeakerComparison({ speakers, isLoading = false }: SpeakerComparisonProps) {
   // Ensure speakers is always an array
   const speakersArray = Array.isArray(speakers) ? speakers : [];
 
