@@ -414,10 +414,14 @@ export default function AgendaBoard({
         );
       });
       
-      // Force component re-render
-      setForceRenderKey(prev => prev + 1);
+      // Force component re-render immediately  
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 TILE EDIT - FORCE RENDER triggered with key: ${newRenderKey}`);
       
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      }, 100);
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
@@ -571,11 +575,15 @@ export default function AgendaBoard({
         );
       });
       
-      // Force component re-render
-      setForceRenderKey(prev => prev + 1);
+      // Force component re-render immediately
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 FORCE RENDER triggered with key: ${newRenderKey}`);
       
       // Also force refetch in background for consistency
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      }, 100);
       
       setEditMode(null);
       setEditFormData({});
@@ -672,11 +680,15 @@ export default function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
-      setForceRenderKey(prev => prev + 1);
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 DELETE ERROR ROLLBACK - FORCE RENDER triggered with key: ${newRenderKey}`);
     },
     onSettled: () => {
       // Force re-render and refetch for delete mutation
-      setForceRenderKey(prev => prev + 1);
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 DELETE SETTLED - FORCE RENDER triggered with key: ${newRenderKey}`);
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -703,7 +715,9 @@ export default function AgendaBoard({
       });
       
       // Force visual re-render
-      setForceRenderKey(prev => prev + 1);
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 OPTIMISTIC UPDATE - FORCE RENDER triggered with key: ${newRenderKey}`);
       
       return { previousAgenda };
     },
@@ -712,11 +726,15 @@ export default function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
-      setForceRenderKey(prev => prev + 1);
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 UPDATE ERROR ROLLBACK - FORCE RENDER triggered with key: ${newRenderKey}`);
     },
     onSettled: () => {
       // Force re-render and refetch for update mutation
-      setForceRenderKey(prev => prev + 1);
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 UPDATE SETTLED - FORCE RENDER triggered with key: ${newRenderKey}`);
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -727,7 +745,9 @@ export default function AgendaBoard({
       return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
     onSuccess: async () => {
-      setForceRenderKey(prev => prev + 1);
+      const newRenderKey = Math.random();
+      setForceRenderKey(newRenderKey);
+      console.log(`🚀 POSITION UPDATE SUCCESS - FORCE RENDER triggered with key: ${newRenderKey}`);
       queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
@@ -1053,7 +1073,7 @@ export default function AgendaBoard({
     : dayDurations;
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
+    <div key={`agenda-board-main-${forceRenderKey}`} className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Unified Sticky Header Container */}
       <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
         {/* Premium Executive Header */}
@@ -1195,7 +1215,7 @@ export default function AgendaBoard({
           
           {/* Premium Day Columns */}
           {filteredDays.map((dayInfo) => (
-            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+            <div key={`day-${dayInfo.dayId}-${forceRenderKey}`} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
               {Array.from({ length: 18 }, (_, i) => (
@@ -1312,7 +1332,7 @@ export default function AgendaBoard({
                     
                     return (
                       <div
-                        key={`${dayInfo.dayId}-${session.id}-${session.startTime}-${session.color}-${session.title}-${JSON.stringify(session)}`}
+                        key={`tile-${session.id}-${forceRenderKey}-${session.startTime}-${session.color}-${session.title}-${session.objective || 'no-obj'}-${Date.now()}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-300 border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
@@ -1323,10 +1343,15 @@ export default function AgendaBoard({
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           background: (() => {
-                            console.log(`🎨 FORCE RENDER tile for "${session.title}" with color: ${session.color}, startTime: ${session.startTime}`);
+                            console.log(`🎨 FORCE RENDER tile for "${session.title}" with:`, {
+                              color: session.color,
+                              startTime: session.startTime,
+                              objective: session.objective,
+                              renderKey: forceRenderKey,
+                              timestamp: new Date().toISOString()
+                            });
                             const gradients = getItemGradients(session.color || 'blue');
                             const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
-                            console.log(`🎨 Applied gradient: ${gradient} at ${new Date().toISOString()}`);
                             return gradient;
                           })()
                         }}
