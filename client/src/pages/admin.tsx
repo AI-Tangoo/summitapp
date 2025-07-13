@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
-import { Shield, Users, Clock, CheckCircle, XCircle, Trash2, UserPlus, Mail, Palette, Settings } from "lucide-react";
+import { Shield, Users, Trash2, UserPlus, Mail, Palette } from "lucide-react";
 import { Link } from "wouter";
 
 interface User {
@@ -26,19 +26,7 @@ interface User {
   createdAt: string;
 }
 
-interface Proposal {
-  id: number;
-  agendaItemId: number;
-  proposalType: string;
-  proposedChanges: any;
-  description: string;
-  status: string;
-  proposedBy: string;
-  reviewedBy?: string;
-  reviewComment?: string;
-  createdAt: string;
-  reviewedAt?: string;
-}
+
 
 const roleOptions = [
   { value: 'viewer', label: 'Viewer', description: 'Can only view content' },
@@ -62,19 +50,12 @@ const getRoleBadgeVariant = (role: string) => {
   }
 };
 
-const getStatusBadgeVariant = (status: string) => {
-  switch (status) {
-    case 'pending': return 'secondary';
-    case 'approved': return 'default';
-    case 'rejected': return 'destructive';
-    default: return 'outline';
-  }
-};
+
 
 export default function Admin() {
   const { toast } = useToast();
   const { user, isAuthenticated, canManageUsers, isLoading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<'users' | 'proposals'>('users');
+  const [activeTab, setActiveTab] = useState<'users'>('users');
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
   const [inviteRole, setInviteRole] = useState('viewer');
@@ -119,11 +100,7 @@ export default function Admin() {
     enabled: !!canManageUsers,
   });
 
-  // Fetch pending proposals
-  const { data: proposals = [], isLoading: proposalsLoading } = useQuery<Proposal[]>({
-    queryKey: ['/api/proposals/pending'],
-    enabled: !!canManageUsers,
-  });
+
 
   // Update user role mutation
   const updateRoleMutation = useMutation({
@@ -194,75 +171,7 @@ export default function Admin() {
     },
   });
 
-  // Approve proposal mutation
-  const approveProposalMutation = useMutation({
-    mutationFn: async ({ proposalId, reviewComment }: { proposalId: number; reviewComment?: string }) => {
-      return await apiRequest(`/api/proposals/${proposalId}/approve`, {
-        method: 'PUT',
-        body: JSON.stringify({ reviewComment }),
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/proposals/pending'] });
-      toast({
-        title: "Success",
-        description: "Proposal approved successfully",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to approve proposal",
-        variant: "destructive",
-      });
-    },
-  });
 
-  // Reject proposal mutation
-  const rejectProposalMutation = useMutation({
-    mutationFn: async ({ proposalId, reviewComment }: { proposalId: number; reviewComment?: string }) => {
-      return await apiRequest(`/api/proposals/${proposalId}/reject`, {
-        method: 'PUT',
-        body: JSON.stringify({ reviewComment }),
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/proposals/pending'] });
-      toast({
-        title: "Success",
-        description: "Proposal rejected",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to reject proposal",
-        variant: "destructive",
-      });
-    },
-  });
 
   // Create invite link mutation
   const createInviteLinkMutation = useMutation({
@@ -393,29 +302,12 @@ export default function Admin() {
             Admin Dashboard
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Manage users and review proposals for the Tangoo Sync Summit
+            Manage users and system settings for the Tangoo Sync Summit
           </p>
         </div>
 
-        {/* Tab Navigation */}
+        {/* Quick Actions */}
         <div className="flex space-x-1 mb-8">
-          <Button
-            variant={activeTab === 'users' ? 'default' : 'outline'}
-            onClick={() => setActiveTab('users')}
-            className="flex items-center gap-2"
-          >
-            <Users className="h-4 w-4" />
-            Users
-          </Button>
-          <Button
-            variant={activeTab === 'proposals' ? 'default' : 'outline'}
-            onClick={() => setActiveTab('proposals')}
-            className="flex items-center gap-2"
-          >
-            <Clock className="h-4 w-4" />
-            Pending Proposals ({proposals.length})
-          </Button>
-
           <Link href="/admin/colors">
             <Button
               variant="outline"
@@ -427,8 +319,7 @@ export default function Admin() {
           </Link>
         </div>
 
-        {/* Users Tab */}
-        {activeTab === 'users' && (
+        {/* User Management */}
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -670,84 +561,6 @@ export default function Admin() {
               </CardContent>
             </Card>
           </div>
-        )}
-
-        {/* Proposals Tab */}
-        {activeTab === 'proposals' && (
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
-                  Pending Proposals
-                </CardTitle>
-                <CardDescription>
-                  Review and approve agenda change proposals
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {proposalsLoading ? (
-                  <div className="text-center py-8">Loading proposals...</div>
-                ) : proposals.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">No pending proposals</div>
-                ) : (
-                  <div className="space-y-4">
-                    {proposals.map((proposal) => (
-                      <div key={proposal.id} className="border rounded-lg p-4">
-                        <div className="flex items-start justify-between mb-4">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-2">
-                              <h3 className="font-semibold">Proposal #{proposal.id}</h3>
-                              <Badge variant={getStatusBadgeVariant(proposal.status)}>
-                                {proposal.proposalType}
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                              {proposal.description}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              Submitted {new Date(proposal.createdAt).toLocaleDateString()} by {proposal.proposedBy}
-                            </p>
-                          </div>
-                        </div>
-                        
-                        {/* Proposed Changes */}
-                        <div className="bg-gray-50 dark:bg-gray-800 rounded p-3 mb-4">
-                          <h4 className="font-medium mb-2">Proposed Changes:</h4>
-                          <pre className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
-                            {JSON.stringify(proposal.proposedChanges, null, 2)}
-                          </pre>
-                        </div>
-
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            onClick={() => approveProposalMutation.mutate({ proposalId: proposal.id })}
-                            disabled={approveProposalMutation.isPending}
-                            className="flex items-center gap-2"
-                          >
-                            <CheckCircle className="h-4 w-4" />
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => rejectProposalMutation.mutate({ proposalId: proposal.id })}
-                            disabled={rejectProposalMutation.isPending}
-                            className="flex items-center gap-2"
-                          >
-                            <XCircle className="h-4 w-4" />
-                            Reject
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        )}
       </div>
     </div>
   );

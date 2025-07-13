@@ -67,6 +67,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Admin Comment Deletion**: Full comment moderation capabilities with confirmation dialogs for admin users
 - **Enhanced Payload Limits**: Increased Express body parser limits to 10MB for speaker image uploads
 - **Comprehensive API Updates**: New `/api/recent-comments` endpoint for notifications and comment deletion endpoints
+- **Streamlined Admin Panel**: Removed redundant "Pending Proposals" and "Speaker Management" sections from admin panel for cleaner interface
 
 ## Recent Changes (July 2025)
 
