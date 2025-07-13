@@ -629,20 +629,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
                 className="bg-red-600 hover:bg-red-700 text-white"
               >
                 <Search className="h-4 w-4 mr-2" />
-                Search YouTube for {speaker.name}
+                Watch more videos from this speaker
               </Button>
-              
-              {speaker.video && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    window.open(speaker.video, '_blank', 'noopener,noreferrer');
-                  }}
-                >
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Watch on YouTube
-                </Button>
-              )}
             </div>
           </div>
         </DialogContent>
