@@ -432,11 +432,10 @@ export default function AgendaBoard({
       queryClient.clear();
       console.log('✅ Session updated successfully - refreshing display...');
       
-      // Force parent refresh for popover edits
-      if (onDataChange) {
-        console.log('🔄 Popover edit - triggering parent refresh');
-        onDataChange();
-      }
+      // SMOOTH popover edit strategy - background update only
+      console.log('🔄 Popover edit - background refresh');
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
       toast({
         title: "Success",
@@ -467,30 +466,20 @@ export default function AgendaBoard({
       
       console.log('✅ Successfully deleted item, refreshing UI');
       
-      // Optimistic deletion update
+      // SMOOTH deletion strategy - no visual interruption
+      console.log('🔄 Smooth deletion strategy - background update');
+      
+      // 1. Optimistic update for immediate visual feedback
       queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
         if (!oldData) return oldData;
         return oldData.filter(item => item.id !== itemId);
       });
       
-      // Trigger parent refresh for immediate UI update
-      if (onDataChange) {
-        onDataChange();
-      }
+      // 2. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // Force complete refresh and immediate data fetch
-      setForceRenderKey(Date.now());
-      queryClient.clear();
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      
-      // Multiple parent refresh calls for immediate UI update
-      if (onDataChange) {
-        onDataChange();
-        setTimeout(() => onDataChange(), 50);
-        setTimeout(() => onDataChange(), 200);
-        setTimeout(() => onDataChange(), 500);
-      }
+      // 3. NO force re-render or parent refresh to avoid visual interruption
       setEditMode(null);
       setFixedPopover(null);
       

@@ -60,26 +60,15 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
       return response;
     },
     onSuccess: async () => {
-      // CRITICAL: Trigger parent refresh immediately
-      console.log('🚀 New session created, triggering complete refresh');
+      // SMOOTH creation strategy - no visual interruption
+      console.log('🚀 New session created - smooth background update');
       
-      // Multiple refresh strategies to ensure UI updates
-      queryClient.clear();
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      // 1. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // Call parent refresh callback multiple times
-      if (onSessionCreated) {
-        onSessionCreated();
-        setTimeout(() => onSessionCreated(), 100);
-        setTimeout(() => onSessionCreated(), 500);
-        setTimeout(() => onSessionCreated(), 1000);
-      }
-      
-      // Trigger global force update if available
-      if (window.agendaBoardForceUpdate) {
-        window.agendaBoardForceUpdate();
-      }
+      // 2. NO force re-render or parent refresh to avoid visual interruption
+      // The React Query will automatically update the UI when fresh data arrives
       
       toast({
         title: "Success",
