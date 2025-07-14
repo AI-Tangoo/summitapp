@@ -59,7 +59,15 @@ export default function Speakers() {
       // CRITICAL: Trigger immediate refresh
       console.log('🚀 Speaker visibility updated, triggering immediate refresh');
       
+      // Multiple refresh strategies for immediate update
+      queryClient.clear();
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       forceRefresh();
+      
+      // Force multiple refreshes
+      setTimeout(() => forceRefresh(), 50);
+      setTimeout(() => forceRefresh(), 200);
       
       toast({ title: "Speaker visibility updated" });
     },
@@ -131,7 +139,15 @@ export default function Speakers() {
       // CRITICAL: Trigger immediate refresh
       console.log('🚀 New speaker created, triggering immediate refresh');
       
+      // Multiple refresh strategies for immediate update
+      queryClient.clear();
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       forceRefresh();
+      
+      // Force multiple refreshes for immediate update
+      setTimeout(() => forceRefresh(), 50);
+      setTimeout(() => forceRefresh(), 200);
       
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});

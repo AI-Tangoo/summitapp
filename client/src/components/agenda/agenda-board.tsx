@@ -471,15 +471,18 @@ export default function AgendaBoard({
       }
       
       // Force complete refresh and immediate data fetch
+      setForceRenderKey(Date.now());
       queryClient.clear();
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      setForceRenderKey(Date.now());
       
-      // Force parent refresh after short delay
-      setTimeout(() => {
-        if (onDataChange) onDataChange();
-      }, 200);
+      // Multiple parent refresh calls for immediate UI update
+      if (onDataChange) {
+        onDataChange();
+        setTimeout(() => onDataChange(), 50);
+        setTimeout(() => onDataChange(), 200);
+        setTimeout(() => onDataChange(), 500);
+      }
       setEditMode(null);
       setFixedPopover(null);
       
@@ -709,10 +712,17 @@ export default function AgendaBoard({
       }
       setForceRenderKey(prev => prev + 1);
     },
-    onSettled: () => {
-      // Force re-render and refetch for delete mutation
-      setForceRenderKey(prev => prev + 1);
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onSettled: async () => {
+      // Force immediate UI updates
+      setForceRenderKey(Date.now());
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // Trigger parent refresh
+      if (onDataChange) {
+        onDataChange();
+        setTimeout(() => onDataChange(), 100);
+      }
     }
   });
 
