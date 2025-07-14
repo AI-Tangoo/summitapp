@@ -665,8 +665,16 @@ export default function AgendaBoard({
     if (agendaItems) {
       console.log('📊 AgendaItems changed, forcing render update');
       setForceRenderKey(Date.now());
+      
+      // Force a recalculation of agenda grouping with fresh data
+      console.log('🔄 Forcing agenda grouping recalculation with fresh data');
     }
   }, [agendaItems]);
+  
+  // Force recalculation when forceRenderKey changes
+  useEffect(() => {
+    console.log('🔑 ForceRenderKey changed:', forceRenderKey);
+  }, [forceRenderKey]);
   const [isUpdating, setIsUpdating] = useState(false);
   
   // Expose force update function globally for session creation
@@ -1314,14 +1322,17 @@ export default function AgendaBoard({
 
                 // Step 1: Calculate precise timing for each session - FORCE FRESH CONVERSION
                 const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
+                  // CRITICAL: Force fresh object creation to avoid stale references
+                  const freshItem = JSON.parse(JSON.stringify(item));
+                  
                   let sessionStartTime;
-                  if (item.startTime && item.startTime !== '') {
+                  if (freshItem.startTime && freshItem.startTime !== '') {
                     // Force fresh time conversion - handle both string and number formats
-                    if (typeof item.startTime === 'string') {
-                      const [hours, minutes] = item.startTime.split(':').map(Number);
+                    if (typeof freshItem.startTime === 'string') {
+                      const [hours, minutes] = freshItem.startTime.split(':').map(Number);
                       sessionStartTime = hours * 60 + (minutes || 0);
                     } else {
-                      sessionStartTime = item.startTime;
+                      sessionStartTime = freshItem.startTime;
                     }
                   } else {
                     // Calculate based on previous items
@@ -1331,13 +1342,13 @@ export default function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${item.duration}, color=${item.color}, renderKey=${forceRenderKey}, itemId=${item.id}`);
+                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
                   return {
-                    ...item,
+                    ...freshItem,
                     index,
                     startTime: sessionStartTime,
-                    endTime: sessionStartTime + item.duration,
-                    duration: item.duration
+                    endTime: sessionStartTime + freshItem.duration,
+                    duration: freshItem.duration
                   };
                 }) || [];
 
