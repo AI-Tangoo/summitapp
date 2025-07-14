@@ -668,7 +668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Speaker comments routes
+  // Speaker comments routes - NO CACHING FOR REAL-TIME UPDATES
   app.get("/api/speakers/:id/comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req, res) => {
     try {
       const speakerId = parseInt(req.params.id);
@@ -676,6 +676,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Force fresh data - bypass all caching mechanisms
       const comments = await storage.getSpeakerComments(speakerId);
       console.log(`🔍 Fetched ${comments.length} comments for speaker ${speakerId} directly from database`);
+      
+      // Disable all caching for this response
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       
       res.json(comments);
     } catch (error) {

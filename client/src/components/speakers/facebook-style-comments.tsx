@@ -36,14 +36,26 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
       });
     },
     onSuccess: () => {
-      // Force complete cache refresh with multiple strategies
+      // Nuclear cache invalidation - clear everything related to comments
       queryClient.removeQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      queryClient.removeQueries({ queryKey: ['/api/speakers', speakerId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
       queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
       
-      // Trigger immediate refetch
+      // Force immediate refetch with cache busting
+      const timestamp = Date.now();
+      setTimeout(() => {
+        queryClient.refetchQueries({ 
+          queryKey: ['/api/speakers', speakerId, 'comments'],
+          exact: false 
+        });
+        queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      }, 50);
+      
+      // Additional force refresh
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
-      }, 100);
+      }, 200);
       
       setNewComment("");
       setReplyText("");
