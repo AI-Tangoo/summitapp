@@ -98,6 +98,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Return all users for backward compatibility
         const users = await storage.getAllUsers();
+        console.log(`👥 Fetched ${users.length} users for admin panel:`);
+        users.forEach(user => {
+          console.log(`  - ${user.email} (${user.status}) - Role: ${user.role} - ID: ${user.id}`);
+        });
         res.json(users);
       }
     } catch (error) {
