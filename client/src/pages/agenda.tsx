@@ -124,11 +124,18 @@ export default function Agenda() {
         </div>
       ) : (
         <AgendaBoard 
+          key={`agenda-board-${refreshKey}`}
           agendaItems={agendaItems} 
           isReadOnly={false}
           onAddSession={() => setIsModalOpen(true)}
           onDownloadPDF={handleDownloadPDF}
-          onDataChange={forceRefresh}
+          onDataChange={() => {
+            console.log('🔄 AgendaBoard data change - forcing complete refresh');
+            const newKey = Date.now();
+            setRefreshKey(newKey);
+            queryClient.clear();
+            forceRefresh();
+          }}
         />
       )}
 

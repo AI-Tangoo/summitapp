@@ -432,9 +432,15 @@ export default function AgendaBoard({
       queryClient.clear();
       console.log('✅ Session updated successfully - refreshing display...');
       
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
+      // Use the same approach as the main mutation for consistency
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      const timestamp = Date.now();
+      setForceRenderKey(timestamp);
+      
+      setTimeout(() => setForceRenderKey(timestamp + 1), 100);
+      setTimeout(() => setForceRenderKey(timestamp + 2), 200);
       
       toast({
         title: "Success",
@@ -783,10 +789,24 @@ export default function AgendaBoard({
       // Show user feedback
       console.log('✅ Session updated successfully - refreshing display...');
       
-      // Force page refresh to ensure fresh data (more reliable than state fixes)
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
+      // Immediate data refresh with forced re-render instead of page refresh
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // Force multiple render key changes to ensure fresh component mount
+      const timestamp = Date.now();
+      setForceRenderKey(timestamp);
+      
+      setTimeout(() => setForceRenderKey(timestamp + 1), 100);
+      setTimeout(() => setForceRenderKey(timestamp + 2), 200);
+      
+      // Force parent page refresh with multiple calls
+      if (onDataChange) {
+        onDataChange(); // Immediate
+        setTimeout(() => onDataChange(), 50);  // Quick follow-up
+        setTimeout(() => onDataChange(), 150); // Medium delay  
+        setTimeout(() => onDataChange(), 300); // Final refresh
+      }
     },
     onSettled: async () => {
       // Secondary refresh as backup
@@ -1283,11 +1303,17 @@ export default function AgendaBoard({
                 const viewStartMinutes = 6 * 60; // 6:00 AM in minutes
                 const minTileHeight = 40; // Minimum height for readability
 
-                // Step 1: Calculate precise timing for each session
+                // Step 1: Calculate precise timing for each session - FORCE FRESH CONVERSION
                 const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
                   let sessionStartTime;
                   if (item.startTime && item.startTime !== '') {
-                    sessionStartTime = timeToMinutes(item.startTime);
+                    // Force fresh time conversion - handle both string and number formats
+                    if (typeof item.startTime === 'string') {
+                      const [hours, minutes] = item.startTime.split(':').map(Number);
+                      sessionStartTime = hours * 60 + (minutes || 0);
+                    } else {
+                      sessionStartTime = item.startTime;
+                    }
                   } else {
                     // Calculate based on previous items
                     sessionStartTime = timeToMinutes(dayInfo.startTime);
@@ -1296,7 +1322,7 @@ export default function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, duration=${item.duration}, color=${item.color}, renderKey=${forceRenderKey}, itemId=${item.id}`);
+                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${item.duration}, color=${item.color}, renderKey=${forceRenderKey}, itemId=${item.id}`);
                   return {
                     ...item,
                     index,
@@ -1365,13 +1391,14 @@ export default function AgendaBoard({
                     
                     // Debug positioning for mindfulness session
                     if (session.title?.includes('Mindfulness')) {
-                      console.log(`🔧 POSITIONING for "${session.title}":`, {
+                      console.log(`🔧 POSITIONING for "${session.title}" (ID: ${session.id}):`, {
                         sessionStartTime: session.startTime,
                         viewStartMinutes,
                         minutesFromViewStart,
                         topPosition,
                         renderKey: forceRenderKey,
-                        actualStartTimeString: session.startTime ? `${Math.floor(session.startTime/60)}:${(session.startTime%60).toString().padStart(2, '0')}` : 'calculated'
+                        originalStartTimeFromItem: session.startTime ? `${Math.floor(session.startTime/60)}:${(session.startTime%60).toString().padStart(2, '0')}` : 'calculated',
+                        tileKey: `tile-${session.id}-${forceRenderKey}-${session.startTime}-${session.facilitator || 'no-facilitator'}`
                       });
                     }
                     
