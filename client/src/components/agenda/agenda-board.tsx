@@ -638,13 +638,12 @@ export default function AgendaBoard({
       // Optimistic update for instant visual feedback
       console.log('🚀 Applying optimistic update for instant visual feedback');
       
-      // Optimistic update for immediate visual feedback
-      queryClient.setQueryData(['/api/agenda'], (oldData: any) => {
-        if (!oldData) return oldData;
-        return oldData.map((item: any) => 
-          item.id === editMode.itemId ? { ...item, ...dataToSave } : item
-        );
-      });
+      // Force immediate cache invalidation and refetch instead of optimistic update
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      console.log('🔄 Invalidated queries, forcing fresh fetch');
+      
+      // Wait a moment for the fresh data to arrive
+      await new Promise(resolve => setTimeout(resolve, 100));
       
       // Force parent refresh for edit form save
       console.log('💾 Edit form save success - calling parent refresh');
@@ -652,6 +651,12 @@ export default function AgendaBoard({
         console.log('🔄 Calling parent data change from edit form');
         onDataChange();
         console.log('✅ Parent refresh called from edit form');
+        
+        // Additional forced refresh with delay to ensure new data is used
+        setTimeout(() => {
+          console.log('⏰ Secondary delayed refresh');
+          onDataChange();
+        }, 200);
       } else {
         console.error('❌ NO onDataChange callback in edit form!');
       }
@@ -690,8 +695,16 @@ export default function AgendaBoard({
     })
   );
 
-  // Group agenda items by day - force refresh with current timestamp
+  // Group agenda items by day - force refresh with current timestamp  
   const [forceRenderKey, setForceRenderKey] = useState(0);
+  
+  // Add dependency on agendaItems to force re-render when data changes
+  useEffect(() => {
+    if (agendaItems) {
+      console.log('📊 AgendaItems changed, forcing render update');
+      setForceRenderKey(Date.now());
+    }
+  }, [agendaItems]);
   const [isUpdating, setIsUpdating] = useState(false);
   
   // Expose force update function globally for session creation
