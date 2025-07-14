@@ -60,32 +60,37 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 Speaker updated successfully - implementing agenda-style smooth update');
+      console.log('🚀 Speaker updated successfully - FORCED IMMEDIATE UPDATE');
+      console.log('📦 Server returned speaker:', updatedSpeaker);
       
-      // 1. IMMEDIATE optimistic update - update cache instantly with server response
+      // 1. FORCE immediate cache replacement - exactly like agenda system
       queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
-        console.log('⚡ Immediate cache update with server data');
-        return oldData.map(speaker => 
+        console.log('⚡ FORCING cache update with server response');
+        const newData = oldData.map(speaker => 
           speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
         );
+        console.log('✅ Cache updated successfully');
+        return newData;
       });
       
-      // 2. Close modal instantly for immediate feedback
+      // 2. Force invalidate and refetch immediately - NUCLEAR OPTION
+      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      
+      // 3. Close modal instantly
       setIsEditModalOpen(false);
       
-      // 3. Show success message
+      // 4. Success message
       toast({
         title: "Success",
-        description: "Speaker updated successfully",
+        description: `Speaker updated to ${updatedSpeaker.status}`,
       });
       
-      // 4. Trigger immediate parent component re-render
+      // 5. Force parent refresh with updated data
       window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
-        detail: { speakerId: editForm.speakerId, updatedSpeaker } 
+        detail: { speakerId: editForm.speakerId, updatedSpeaker, forceUpdate: true } 
       }));
-      
-      // 5. No additional async operations - keep it simple like agenda system
     },
     onError: (error) => {
       toast({

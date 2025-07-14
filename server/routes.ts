@@ -487,14 +487,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const includeHidden = req.query.includeHidden === 'true';
       const { page = 1, limit = 50 } = paginationHelper(req);
       
-      const speakers = await deduplicateRequests(
-        `speakers:${includeHidden}:${page}:${limit}`,
-        createLazyLoader(
-          () => storage.getSpeakers(includeHidden),
-          `speakers:${includeHidden ? 'all' : 'visible'}`,
-          getOptimalCacheTTL('speakers')
-        )
-      );
+      console.log(`🔍 GET /api/speakers - includeHidden=${includeHidden}, page=${page}, limit=${limit}`);
+      
+      // BYPASS CACHE FOR NOW TO DEBUG - get fresh data directly
+      console.log('⚠️  BYPASSING CACHE - getting fresh speakers from database');
+      const speakers = await storage.getSpeakers(includeHidden);
+      console.log(`📋 Fresh speakers from DB: ${speakers.length} total`);
+      if (speakers.length > 0) {
+        const amySpeaker = speakers.find(s => s.speakerId === 'tez');
+        if (amySpeaker) {
+          console.log(`🎯 Amy Tez current status in DB: ${amySpeaker.status}`);
+        }
+      }
       
       // For backward compatibility, return simple array format
       const startIndex = (page - 1) * limit;
@@ -513,6 +517,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       } else {
         // Return all speakers for backward compatibility
+        console.log('📤 Returning all speakers to frontend');
         res.json(speakers);
       }
     } catch (error) {
@@ -576,6 +581,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const speaker = await storage.updateSpeaker(parseInt(id), validatedData);
       
       console.log(`✅ Speaker ${id} updated successfully:`, JSON.stringify(speaker, null, 2));
+      console.log(`🔍 Database now shows speaker status as: ${speaker.status}`);
       
       // CRITICAL: Clear ALL speaker-related cache to ensure updated data appears immediately
       console.log("🧹 Clearing server-side cache for speaker data");
