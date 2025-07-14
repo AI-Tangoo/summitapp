@@ -60,37 +60,17 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 Speaker updated successfully - FORCED IMMEDIATE UPDATE');
+      console.log('🚀 COMPLETE OVERRIDE - Using agenda system approach');
       console.log('📦 Server returned speaker:', updatedSpeaker);
       
-      // 1. FORCE immediate cache replacement - exactly like agenda system
-      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
-        if (!oldData) return oldData;
-        console.log('⚡ FORCING cache update with server response');
-        const newData = oldData.map(speaker => 
-          speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
-        );
-        console.log('✅ Cache updated successfully');
-        return newData;
-      });
-      
-      // 2. Force invalidate and refetch immediately - NUCLEAR OPTION
-      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      
-      // 3. Close modal instantly
+      // STEP 1: Close modal immediately for instant feedback
       setIsEditModalOpen(false);
       
-      // 4. Success message
-      toast({
-        title: "Success",
-        description: `Speaker updated to ${updatedSpeaker.status}`,
-      });
+      // STEP 2: Complete cache annihilation like agenda system
+      queryClient.clear(); // Nuclear option - clear everything
       
-      // 5. Force parent refresh with updated data
-      window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
-        detail: { speakerId: editForm.speakerId, updatedSpeaker, forceUpdate: true } 
-      }));
+      // STEP 3: Force complete page refresh like agenda system  
+      window.location.reload();
     },
     onError: (error) => {
       toast({

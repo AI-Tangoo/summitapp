@@ -230,15 +230,21 @@ export default function Speakers() {
       console.log('🔄 FORCE speaker refresh received - IMMEDIATE UPDATE');
       console.log('📦 Event detail:', event.detail);
       
-      // Force complete refresh like agenda system
+      // NUCLEAR OPTION: Force complete cache reset and immediate re-render
+      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       
-      // Force local state updates
+      // Force multiple state updates for immediate effect
       setRefreshKey(prev => prev + 1);
       forceRefresh();
       
-      console.log('✅ All refresh operations completed');
+      // Force immediate re-render with timeout
+      setTimeout(() => {
+        setRefreshKey(prev => prev + 1);
+        forceRefresh();
+      }, 100);
+      
+      console.log('✅ Nuclear refresh operations completed');
     };
 
     window.addEventListener('switchToSpeakerProfile', handleSwitchToProfile);
