@@ -130,7 +130,8 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
     return formatDistanceToNow(new Date(date), { addSuffix: true });
   };
 
-  const getUserInitials = (email: string) => {
+  const getUserInitials = (email: string | undefined | null) => {
+    if (!email || typeof email !== 'string') return 'U';
     return email.split('@')[0].substring(0, 2).toUpperCase();
   };
 
@@ -197,13 +198,13 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                 <div className="flex gap-2">
                   <Avatar className="h-6 w-6">
                     <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
-                      {getUserInitials(comment.userEmail)}
+                      {getUserInitials(comment.userEmail || comment.user?.email)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1">
                     <div className="bg-gray-50 rounded-lg p-2">
                       <div className="font-medium text-gray-800 text-xs mb-1">
-                        {comment.userEmail.split('@')[0]}
+                        {(comment.userEmail || comment.user?.email || 'Unknown').split('@')[0]}
                       </div>
                       <div className="text-gray-700 text-xs whitespace-pre-wrap">
                         {comment.comment}
@@ -262,13 +263,13 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                           <div key={reply.id} id={`comment-${reply.id}`} className="flex gap-2">
                             <Avatar className="h-5 w-5">
                               <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
-                                {getUserInitials(reply.userEmail)}
+                                {getUserInitials(reply.userEmail || reply.user?.email)}
                               </AvatarFallback>
                             </Avatar>
                             <div className="flex-1">
                               <div className="bg-gray-50 rounded-lg p-2">
                                 <div className="font-medium text-gray-800 text-xs mb-1">
-                                  {reply.userEmail.split('@')[0]}
+                                  {(reply.userEmail || reply.user?.email || 'Unknown').split('@')[0]}
                                 </div>
                                 <div className="text-gray-700 text-xs whitespace-pre-wrap">
                                   {reply.comment}
