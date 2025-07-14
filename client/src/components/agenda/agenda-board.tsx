@@ -565,31 +565,13 @@ export default function AgendaBoard({
 
 
 
-  // Save edit form data
+  // Save edit form data - simplified approach
   const saveEditForm = async () => {
     if (!editMode) return;
     
+    console.log('🚀 Starting simplified save...');
+    
     try {
-      console.log('🚀 Starting saveEditForm...');
-      
-      // Add navigation prevention during save
-      const originalPushState = window.history.pushState;
-      const originalReplaceState = window.history.replaceState;
-      
-      window.history.pushState = function(...args) {
-        console.log('⚠️ Preventing pushState during save:', args);
-        return;
-      };
-      
-      window.history.replaceState = function(...args) {
-        console.log('⚠️ Preventing replaceState during save:', args);
-        return;
-      };
-      
-      const cleanup = () => {
-        window.history.pushState = originalPushState;
-        window.history.replaceState = originalReplaceState;
-      };
       // Prepare the data with proper field mapping and ensure proper types
       const dataToSave = {
         title: (editFormData.title || '').trim(),
@@ -629,59 +611,39 @@ export default function AgendaBoard({
         }
 
         const responseData = await response.json();
-        console.log('✅ Successfully saved item:', responseData);
+        console.log('✅ API call successful:', responseData);
       } catch (fetchError) {
         console.error('❌ Fetch failed:', fetchError);
         throw fetchError;
       }
       
-      // Optimistic update for instant visual feedback
-      console.log('🚀 Applying optimistic update for instant visual feedback');
-      
-      // Force immediate cache invalidation and refetch instead of optimistic update
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      console.log('🔄 Invalidated queries, forcing fresh fetch');
-      
-      // Wait a moment for the fresh data to arrive
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-      // Force parent refresh for edit form save
-      console.log('💾 Edit form save success - calling parent refresh');
-      if (onDataChange) {
-        console.log('🔄 Calling parent data change from edit form');
-        onDataChange();
-        console.log('✅ Parent refresh called from edit form');
-        
-        // Additional forced refresh with delay to ensure new data is used
-        setTimeout(() => {
-          console.log('⏰ Secondary delayed refresh');
-          onDataChange();
-        }, 200);
-      } else {
-        console.error('❌ NO onDataChange callback in edit form!');
-      }
-      
+      // Simple success handling - just close edit mode and show success
       setEditMode(null);
       setEditFormData({});
       
       toast({
         title: "Success",
-        description: "Session updated and repositioned in calendar",
+        description: "Session updated successfully",
       });
       
-      cleanup();
+      // Simple cache refresh without complex logic  
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+        console.log('🔄 Cache invalidated after delay');
+      }, 50);
+      
+      console.log('✅ Save process completed');
+      
     } catch (error) {
-      console.error('Failed to save agenda item:', error);
+      console.error('❌ Save failed:', error);
       
-      cleanup();
-      
-      // Don't redirect on error, just show toast
+      // Simple error handling
       setEditMode(null);
       setEditFormData({});
       
       toast({
         title: "Error",
-        description: "Failed to save changes. Please try again.",
+        description: "Failed to save changes",
         variant: "destructive",
       });
     }
@@ -1802,11 +1764,18 @@ export default function AgendaBoard({
                   <div className="flex items-center space-x-2">
                     <button
                       type="button"
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        console.log('🖱️ Save button clicked - preventing defaults');
-                        saveEditForm();
+                        console.log('🖱️ Save button clicked - simplified approach');
+                        
+                        try {
+                          // Simple, direct approach without complex refresh logic
+                          await saveEditForm();
+                          console.log('✅ Save completed successfully');
+                        } catch (error) {
+                          console.error('❌ Save failed:', error);
+                        }
                       }}
                       className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
                     >
