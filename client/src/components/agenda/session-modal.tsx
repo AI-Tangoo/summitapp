@@ -63,12 +63,17 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
       // CRITICAL: Trigger parent refresh immediately
       console.log('🚀 New session created, triggering complete refresh');
       
-      // Invalidate cache to force fresh data
+      // Multiple refresh strategies to ensure UI updates
+      queryClient.clear();
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // Call parent refresh callback
+      // Call parent refresh callback multiple times
       if (onSessionCreated) {
         onSessionCreated();
+        setTimeout(() => onSessionCreated(), 100);
+        setTimeout(() => onSessionCreated(), 500);
+        setTimeout(() => onSessionCreated(), 1000);
       }
       
       // Trigger global force update if available

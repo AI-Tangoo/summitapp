@@ -390,9 +390,12 @@ export class DatabaseStorage implements IStorage {
     console.log('🔄 Fetching fresh agenda items directly from database');
     const { db } = await import("./db");
     const { asc } = await import("drizzle-orm");
-    const limits = getDynamicLimits();
+    
+    // Fetch ALL agenda items without artificial limits
     const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
-    return items.slice(0, limits.maxAgendaItems);
+    
+    console.log(`📋 Returning ${items.length} total agenda items`);
+    return items;
   }
 
   async getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]> {

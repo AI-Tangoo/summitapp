@@ -63,8 +63,14 @@ export default function Agenda() {
   const forceRefresh = useCallback(async () => {
     console.log('🔄 Parent force refresh triggered');
     setRefreshKey(prev => prev + 1);
+    
+    // Clear all cache and force fresh fetch
+    queryClient.clear();
     await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     await refetch();
+    
+    // Force component re-render
+    setTimeout(() => setRefreshKey(prev => prev + 1), 100);
   }, [queryClient, refetch]);
 
   const handleDownloadPDF = async () => {
