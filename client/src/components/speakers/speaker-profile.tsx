@@ -58,19 +58,21 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         body: JSON.stringify(data)
       });
     },
-    onSuccess: () => {
-      console.log('🚀 Speaker updated successfully');
+    onSuccess: (updatedSpeaker) => {
+      console.log('🚀 Speaker updated successfully, returned data:', updatedSpeaker);
       
-      // 1. Immediate optimistic update - modify current speaker data in place
-      const updatedSpeakers = speakers.map(speaker => 
-        speaker.id === editForm.id ? { ...speaker, ...editForm } : speaker
-      );
+      // 1. Update cache immediately with the server response
+      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(speaker => 
+          speaker.id === editForm.id ? updatedSpeaker : speaker
+        );
+      });
       
-      // 2. Update parent component's data immediately
-      console.log('🔄 Updating parent speakers array with new data');
-      // Trigger parent refresh by modifying the refreshKey
+      // 2. Force immediate parent refresh
+      console.log('🔄 Triggering parent refresh');
       window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
-        detail: { updatedSpeakers, speakerId: editForm.speakerId } 
+        detail: { speakerId: editForm.speakerId } 
       }));
       
       // 3. Close modal and show success
@@ -79,11 +81,6 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         title: "Success",
         description: "Speaker updated successfully",
       });
-      
-      // 4. Background sync without visual impact
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      }, 2000);
     },
     onError: (error) => {
       toast({
@@ -156,7 +153,14 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
 
   const handleEdit = (speaker: Speaker) => {
     console.log('🔧 Opening edit modal for speaker:', speaker);
-    setEditForm({ ...speaker }); // Create a fresh copy
+    
+    // Get the most current speaker data from the speakers array to avoid stale data
+    const currentSpeaker = speakersArray.find(s => s.id === speaker.id) || speaker;
+    console.log('🆚 Comparing speaker data:');
+    console.log('  Speaker prop status:', speaker.status);
+    console.log('  Current array status:', currentSpeaker.status);
+    
+    setEditForm({ ...currentSpeaker }); // Use the most current data
     setImageUploadMode('url');
     setIsEditModalOpen(true);
   };
