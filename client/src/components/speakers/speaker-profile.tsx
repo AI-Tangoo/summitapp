@@ -81,12 +81,15 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         const optimisticSpeaker = { ...currentSpeaker, ...newData };
         console.log('🎯 Optimistic speaker will be:', optimisticSpeaker.status);
         
-        // Optimistically update the cache immediately
-        queryClient.setQueryData(['/api/speakers'], (old: Speaker[] | undefined) => {
+        // Optimistically update ALL cache variations immediately
+        queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (old: Speaker[] | undefined) => {
           return old?.map(speaker => 
             speaker.id === editForm.id ? optimisticSpeaker : speaker
           ) || [];
         });
+        
+        // Also trigger a re-render by updating the speakers prop data
+        onSpeakerChange(selectedSpeaker);
       }
       
       return { previousSpeakers };
@@ -102,12 +105,15 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         description: `Speaker updated to ${updatedSpeaker.status}`,
       });
       
-      // Update with final server data (already optimistically updated)
-      queryClient.setQueryData(['/api/speakers'], (old: Speaker[] | undefined) => {
+      // Update with final server data and trigger parent refresh
+      queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (old: Speaker[] | undefined) => {
         return old?.map(speaker => 
           speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
         ) || [];
       });
+      
+      // Force parent component to refresh with new data
+      onSpeakerChange(selectedSpeaker);
     },
     onError: (err, newData, context) => {
       console.log('❌ Update failed - rolling back');
