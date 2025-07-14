@@ -43,8 +43,18 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
+    // Add cache busting timestamp to prevent browser caching
+    const url = queryKey.join("/") as string;
+    const cacheBustingUrl = url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}?_t=${Date.now()}`;
+    
+    const res = await fetch(cacheBustingUrl, {
       credentials: "include",
+      cache: "no-store", // Prevent browser caching
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      }
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
@@ -64,9 +74,11 @@ export const queryClient = new QueryClient({
       staleTime: 0, // Always consider data stale to force fresh fetches
       gcTime: 0, // Don't cache queries at all (TanStack Query v5)
       retry: false,
+      networkMode: 'always', // Always make network requests
     },
     mutations: {
       retry: false,
+      networkMode: 'always',
     },
   },
 });

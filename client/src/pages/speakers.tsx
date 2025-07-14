@@ -51,10 +51,10 @@ export default function Speakers() {
       // CRITICAL: Complete speaker cache refresh and immediate refetch
       console.log('🚀 Speaker visibility updated, forcing complete cache refresh');
       
-      // Aggressive cache clearing and immediate refetch
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      // Force complete cache clearing and fresh data retrieval  
+      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === '/api/speakers' });
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] === '/api/speakers' });
+      await queryClient.refetchQueries({ predicate: query => query.queryKey[0] === '/api/speakers' });
       
       toast({ title: "Speaker visibility updated" });
     },
@@ -126,10 +126,10 @@ export default function Speakers() {
       // CRITICAL: Complete speaker cache refresh and immediate refetch
       console.log('🚀 New speaker created, forcing complete cache refresh');
       
-      // Aggressive cache clearing and immediate refetch
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      // Force complete cache clearing and fresh data retrieval  
+      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === '/api/speakers' });
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] === '/api/speakers' });
+      await queryClient.refetchQueries({ predicate: query => query.queryKey[0] === '/api/speakers' });
       
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});

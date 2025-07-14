@@ -62,10 +62,10 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
       // CRITICAL: Complete cache invalidation and immediate fresh data fetch
       console.log('🚀 New session created, forcing complete cache refresh');
       
-      // Aggressive cache clearing and immediate refetch
-      await queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
-      queryClient.removeQueries({ queryKey: ["/api/agenda"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/agenda"] });
+      // Force complete cache clearing and fresh data retrieval
+      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === "/api/agenda" });
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] === "/api/agenda" });
+      await queryClient.refetchQueries({ predicate: query => query.queryKey[0] === "/api/agenda" });
       
       // Force immediate UI update
       if (window.agendaBoardForceUpdate) {
