@@ -616,7 +616,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       clearRequestCache('speakers:visible');
       clearRequestCache('speakers:all');
       
-      res.status(204).send();
+      res.status(204).end();
     } catch (error) {
       console.log(`Error deleting speaker: ${error}`);
       res.status(500).json({ error: "Failed to delete speaker" });
