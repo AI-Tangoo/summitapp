@@ -223,7 +223,7 @@ export default function Admin() {
       setNewUserRole('viewer');
       toast({
         title: "Success",
-        description: "User created successfully. They will be activated when they sign in.",
+        description: "User created successfully. They will be automatically activated on first sign-in.",
       });
     },
     onError: (error) => {
@@ -345,7 +345,7 @@ export default function Admin() {
                         <DialogHeader>
                           <DialogTitle>Create User Directly</DialogTitle>
                           <DialogDescription>
-                            Create a new user account with a specific role. They will be activated when they sign in.
+                            Create a new user account with a specific role. They will be automatically activated when they first sign in with their email.
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4">

@@ -343,10 +343,12 @@ export class DatabaseStorage implements IStorage {
         id: userId,
         email,
         role,
-        status: 'pending', // They need to sign in to activate
+        status: 'pending', // Will be auto-activated on first successful sign-in
         invitedBy: createdBy,
       })
       .returning();
+    
+    console.log(`✅ Created user directly: ${email} with role ${role} - will be activated on first sign-in`);
     return user;
   }
 

@@ -78,7 +78,14 @@ async function upsertUser(
     
     // If user exists, they are authorized (preserve their existing role and access)
     if (existingUser) {
-      console.log(`Existing user ${email} has role: ${existingUser.role}`);
+      console.log(`Existing user ${email} has role: ${existingUser.role}, status: ${existingUser.status}`);
+      
+      // CRITICAL FIX: Auto-activate users who were created directly but are still pending
+      if (existingUser.status === 'pending') {
+        console.log(`🔄 Auto-activating pending user ${email} on first sign-in`);
+        await storage.updateUserStatus(existingUser.id, 'active');
+      }
+      
       // Update their profile info and sync their Replit ID
       await storage.updateExistingUserWithReplitId(
         existingUser.id,
