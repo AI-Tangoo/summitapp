@@ -23,9 +23,10 @@ interface SessionModalProps {
   onClose: () => void;
   selectedDay?: string;
   startTime?: string;
+  onSessionCreated?: () => void;
 }
 
-export default function SessionModal({ isOpen, onClose, selectedDay, startTime }: SessionModalProps) {
+export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated }: SessionModalProps) {
   const [formData, setFormData] = useState({
     title: '',
     duration: '30',
@@ -59,15 +60,11 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
       return response;
     },
     onSuccess: async () => {
-      // CRITICAL: Complete cache invalidation and immediate fresh data fetch
-      console.log('🚀 New session created, forcing complete cache refresh');
+      // CRITICAL: Trigger parent refresh immediately
+      console.log('🚀 New session created, triggering parent refresh');
       
-      // Force cache invalidation and refresh
-      await queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
-      
-      // Force immediate UI update
-      if (window.agendaBoardForceUpdate) {
-        window.agendaBoardForceUpdate();
+      if (onSessionCreated) {
+        onSessionCreated();
       }
       
       toast({

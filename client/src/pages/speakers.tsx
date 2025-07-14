@@ -26,6 +26,7 @@ export default function Speakers() {
   const [isNewSpeakerModalOpen, setIsNewSpeakerModalOpen] = useState(false);
   const [newSpeakerForm, setNewSpeakerForm] = useState<Partial<Speaker>>({});
   const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
+  const [refreshKey, setRefreshKey] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
@@ -34,10 +35,17 @@ export default function Speakers() {
   const canSeeHidden = user?.role === 'super_admin' || user?.role === 'admin';
   const includeHidden = canSeeHidden && showHidden;
   
-  const { data: speakers = [], isLoading } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers', { includeHidden }],
+  const { data: speakers = [], isLoading, refetch } = useQuery<Speaker[]>({
+    queryKey: ['/api/speakers', { includeHidden }, refreshKey],
     queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
+    staleTime: 0,
+    gcTime: 0,
   });
+
+  // Force refresh function
+  const forceRefresh = () => {
+    setRefreshKey(prev => prev + 1);
+  };
 
   // Visibility toggle mutation
   const toggleVisibilityMutation = useMutation({
@@ -48,12 +56,10 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // CRITICAL: Complete speaker cache refresh and immediate refetch
-      console.log('🚀 Speaker visibility updated, forcing complete cache refresh');
+      // CRITICAL: Trigger immediate refresh
+      console.log('🚀 Speaker visibility updated, triggering immediate refresh');
       
-      // Force cache invalidation and refresh
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      forceRefresh();
       
       toast({ title: "Speaker visibility updated" });
     },
@@ -122,12 +128,10 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // CRITICAL: Complete speaker cache refresh and immediate refetch
-      console.log('🚀 New speaker created, forcing complete cache refresh');
+      // CRITICAL: Trigger immediate refresh
+      console.log('🚀 New speaker created, triggering immediate refresh');
       
-      // Force cache invalidation and refresh
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      forceRefresh();
       
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});

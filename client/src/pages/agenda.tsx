@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
 import { downloadPDF } from "@/lib/pdf-export";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
@@ -12,16 +12,23 @@ import { FileText } from "lucide-react";
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const { canEditContent, user, isProposer } = useAuth();
+  const queryClient = useQueryClient();
 
-  // Live agenda items with intelligent cache management
-  const { data: agendaItems, isLoading: agendaLoading } = useQuery({
-    queryKey: ['/api/agenda'],
+  // Live agenda items with forced refresh mechanism
+  const { data: agendaItems, isLoading: agendaLoading, refetch } = useQuery({
+    queryKey: ['/api/agenda', refreshKey],
     staleTime: 0,
-    gcTime: 0, // TanStack Query v5
+    gcTime: 0,
     refetchOnMount: true,
-    refetchOnWindowFocus: false, // Prevent excessive refetching
+    refetchOnWindowFocus: false,
   });
+
+  // Force refresh function for child components
+  const forceRefresh = useCallback(() => {
+    setRefreshKey(prev => prev + 1);
+  }, []);
 
   const handleDownloadPDF = async () => {
     try {
@@ -78,6 +85,7 @@ export default function Agenda() {
           isReadOnly={false}
           onAddSession={() => setIsModalOpen(true)}
           onDownloadPDF={handleDownloadPDF}
+          onDataChange={forceRefresh}
         />
       )}
 
@@ -85,6 +93,7 @@ export default function Agenda() {
       <SessionModal 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        onSessionCreated={forceRefresh}
       />
     </main>
   );

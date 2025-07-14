@@ -50,6 +50,7 @@ interface AgendaBoardProps {
   isReadOnly?: boolean;
   onAddSession?: () => void;
   onDownloadPDF?: () => void;
+  onDataChange?: () => void;
 }
 
 interface AgendaResource {
@@ -340,7 +341,8 @@ export default function AgendaBoard({
   agendaItems = [], 
   isReadOnly = false,
   onAddSession,
-  onDownloadPDF
+  onDownloadPDF,
+  onDataChange
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
@@ -408,16 +410,11 @@ export default function AgendaBoard({
       // CRITICAL: Complete cache invalidation and immediate fresh data fetch
       console.log('🔄 Session updated, forcing complete cache refresh');
       
-      // Force complete cache refresh with optimistic UI update
-      queryClient.setQueryData(['/api/agenda'], (oldData: any) => {
-        if (!oldData) return oldData;
-        return oldData.map((item: any) => 
-          item.id === parseInt(editingTile.itemId) ? { ...item, ...dataToSave } : item
-        );
-      });
+      // Trigger parent refresh for immediate UI update
+      if (onDataChange) {
+        onDataChange();
+      }
       
-      // Invalidate and refetch for server sync
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
       setEditingTile(null);
