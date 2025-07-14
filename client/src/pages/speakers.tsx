@@ -232,16 +232,20 @@ export default function Speakers() {
       
       const { updatedSpeaker } = event.detail;
       
-      // DIRECT approach: Force query cache to update immediately
-      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+      // DIRECT approach: Update ALL query variations immediately
+      console.log('⚡ Updating ALL speaker cache variations with server data');
+      
+      // Update all possible query key combinations
+      queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
-        console.log('⚡ Directly updating speakers cache with server data');
+        console.log('🔄 Updating cache variation with new speaker data');
         const newData = oldData.map(speaker => 
           speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
         );
-        console.log('✅ Direct cache update complete');
         return newData;
       });
+      
+      console.log('✅ All cache variations updated');
       
       // Force UI refresh
       setRefreshKey(prev => prev + 1);
