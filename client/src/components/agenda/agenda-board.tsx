@@ -415,8 +415,9 @@ export default function AgendaBoard({
         onDataChange();
       }
       
-      // Force immediate local update
+      // Force immediate local update and refresh
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
       setEditingTile(null);
@@ -463,8 +464,9 @@ export default function AgendaBoard({
         onDataChange();
       }
       
-      // Force complete refresh
+      // Force complete refresh and immediate data fetch
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       setEditMode(null);
       setFixedPopover(null);

@@ -31,6 +31,7 @@ import {
   insertSuggestionSchema
 } from "@shared/schema";
 import { getCostReport } from "./middleware/cost-monitoring";
+import { nanoid } from "nanoid";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -268,7 +269,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Request body is empty" });
       }
       
-      const validatedData = insertAgendaItemSchema.parse(req.body);
+      // Generate required fields automatically and validate data
+      const dataWithDefaults = {
+        ...req.body,
+        itemId: nanoid(),
+        position: 0, // Will be updated by position logic
+        resources: [],
+        endTime: req.body.endTime || ''
+      };
+      const validatedData = insertAgendaItemSchema.parse(dataWithDefaults);
       console.log("Validated data:", JSON.stringify(validatedData, null, 2));
       
       const item = await storage.createAgendaItem(validatedData);
@@ -339,7 +348,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`✅ Successfully deleted agenda item ${id}`);
       res.status(204).send();
     } catch (error) {
-      console.error(`❌ Error deleting agenda item ${id}:`, error);
+      console.error(`❌ Error deleting agenda item ${req.params.id}:`, error);
       res.status(500).json({ error: "Failed to delete agenda item" });
     }
   });
