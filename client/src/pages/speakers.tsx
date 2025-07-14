@@ -36,13 +36,12 @@ export default function Speakers() {
   const includeHidden = canSeeHidden && showHidden;
   
   const { data: speakers = [], isLoading, refetch } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers', { includeHidden }, refreshKey, Date.now()], // Force unique key every time
-    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}&_t=${Date.now()}`).then(res => res.json()), // Cache bust
+    queryKey: ['/api/speakers', { includeHidden }, refreshKey],
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}&_t=${Date.now()}`).then(res => res.json()),
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
   });
 
   // Force refresh function
@@ -235,19 +234,12 @@ export default function Speakers() {
       
       const { updatedSpeaker } = event.detail;
       
-      // ULTIMATE FIX: Nuclear approach - immediate page refresh
-      console.log('🚀 NUCLEAR OPTION: Immediate page refresh for guaranteed update');
+      // SIMPLE FIX: Force refresh after update
+      console.log('🎯 Forcing speakers refresh after update');
       
-      // Show success message first
-      toast({
-        title: "Speaker Updated",
-        description: `Status changed to ${updatedSpeaker.status}`,
-      });
-      
-      // Force immediate page refresh
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
+      // Force refresh immediately
+      setRefreshKey(prev => prev + 1);
+      forceRefresh();
       
       // Force UI refresh
       setRefreshKey(prev => prev + 1);
