@@ -59,33 +59,55 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         body: JSON.stringify(data)
       });
     },
+    onMutate: async (newData) => {
+      // OPTIMISTIC UPDATE - immediate visual feedback like agenda system
+      console.log('🔄 Optimistic update - immediate UI change');
+      
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/speakers'] });
+      
+      // Snapshot the previous value
+      const previousSpeakers = queryClient.getQueryData(['/api/speakers']);
+      
+      // Find current speaker and create optimistic update
+      const currentSpeaker = speakers.find(s => s.id === editForm.id);
+      if (currentSpeaker) {
+        const optimisticSpeaker = { ...currentSpeaker, ...newData };
+        
+        // Optimistically update the cache immediately
+        queryClient.setQueryData(['/api/speakers'], (old: Speaker[] | undefined) => {
+          return old?.map(speaker => 
+            speaker.id === editForm.id ? optimisticSpeaker : speaker
+          ) || [];
+        });
+      }
+      
+      return { previousSpeakers };
+    },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 DIRECT UPDATE - Bypassing all cache systems');
-      console.log('📦 Server returned speaker:', updatedSpeaker);
+      console.log('✅ Server confirmed update');
       
-      // STEP 1: Close modal immediately
+      // Close modal and show success
       setIsEditModalOpen(false);
-      
-      // STEP 2: Show success message immediately
+      setEditForm({});
       toast({
-        title: "Success",
+        title: "Success", 
         description: `Speaker updated to ${updatedSpeaker.status}`,
       });
       
-      // STEP 3: Smooth update like agenda system
-      // Clear specific cache keys and refresh data
-      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      
-      // Emit event for parent to refresh smoothly
-      window.dispatchEvent(new CustomEvent('speakerUpdated', { 
-        detail: { 
-          speakerId: updatedSpeaker.speakerId,
-          updatedSpeaker: updatedSpeaker
-        } 
-      }));
+      // Update with final server data (already optimistically updated)
+      queryClient.setQueryData(['/api/speakers'], (old: Speaker[] | undefined) => {
+        return old?.map(speaker => 
+          speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
+        ) || [];
+      });
     },
-    onError: (error) => {
+    onError: (err, newData, context) => {
+      console.log('❌ Update failed - rolling back');
+      // Rollback optimistic update on error
+      if (context?.previousSpeakers) {
+        queryClient.setQueryData(['/api/speakers'], context.previousSpeakers);
+      }
       toast({
         title: "Error",
         description: "Failed to update speaker",
