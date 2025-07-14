@@ -144,11 +144,8 @@ export default function Agenda() {
           onAddSession={() => setIsModalOpen(true)}
           onDownloadPDF={handleDownloadPDF}
           onDataChange={() => {
-            console.log('🔄 AgendaBoard data change - simple refresh');
-            const newKey = Date.now();
-            console.log('🔑 Setting new refresh key:', newKey);
-            setRefreshKey(newKey);
-            // Skip queryClient.clear() and forceRefresh() to avoid 404
+            console.log('🔄 AgendaBoard data change - background refresh only');
+            // No visual refresh - let React Query handle updates smoothly
           }}
         />
       )}

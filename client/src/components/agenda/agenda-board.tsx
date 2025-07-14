@@ -626,20 +626,15 @@ export default function AgendaBoard({
         description: "Session updated successfully",
       });
       
-      // SIMPLIFIED refresh strategy - avoid 404 navigation issues
-      console.log('🔄 Simple refresh strategy - no navigation');
+      // SMOOTH refresh strategy - no visual interruption
+      console.log('🔄 Smooth refresh strategy - background update');
       
-      // 1. Force component re-render
-      setForceRenderKey(Date.now());
+      // 1. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // 2. Invalidate cache and refetch once
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      
-      // 3. Restore parent refresh now that onDataChange is fixed
-      if (onDataChange) {
-        onDataChange();
-      }
+      // 2. NO force re-render or parent refresh to avoid visual interruption
+      // The React Query will automatically update the UI when fresh data arrives
       
       console.log('✅ Simple refresh completed');
       
@@ -672,18 +667,16 @@ export default function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
   const [forceRenderKey, setForceRenderKey] = useState(0);
   
-  // Add dependency on agendaItems to force re-render when data changes
+  // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
     if (agendaItems) {
-      console.log('📊 AgendaItems changed, forcing render update');
-      setForceRenderKey(Date.now());
+      console.log('📊 AgendaItems changed, smooth update');
       
-      // Force a recalculation of agenda grouping with fresh data
-      console.log('🔄 Forcing agenda grouping recalculation with fresh data');
+      // Allow natural React re-render without forcing keys
     }
   }, [agendaItems]);
   
-  // Force recalculation when forceRenderKey changes
+  // Track render key changes for debugging only
   useEffect(() => {
     console.log('🔑 ForceRenderKey changed:', forceRenderKey);
   }, [forceRenderKey]);
