@@ -72,7 +72,13 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         description: `Speaker updated to ${updatedSpeaker.status}`,
       });
       
-      // STEP 3: Direct parent notification with the exact updated data
+      // STEP 3: Multiple update strategies
+      // Strategy 1: Force immediate page refresh (nuclear option)
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+      
+      // Strategy 2: Also try direct parent notification
       window.dispatchEvent(new CustomEvent('directSpeakerUpdate', { 
         detail: { 
           speakerId: updatedSpeaker.speakerId,
