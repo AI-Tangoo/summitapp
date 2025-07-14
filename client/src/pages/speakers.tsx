@@ -48,12 +48,17 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // Force complete cache refresh for immediate UI update
-      console.log('🚀 Speaker visibility updated, forcing fresh data fetch');
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      // CRITICAL: Force complete speaker cache refresh
+      console.log('🚀 Speaker visibility updated, forcing complete cache refresh');
       
-      // Force immediate re-render by refetching
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      // Clear all speaker-related queries
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
+      
+      // Force immediate refetch with delay for backend processing
+      setTimeout(async () => {
+        await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      }, 100);
       
       toast({ title: "Speaker visibility updated" });
     },
@@ -121,8 +126,19 @@ export default function Speakers() {
         body: JSON.stringify(data)
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+    onSuccess: async () => {
+      // CRITICAL: Force complete speaker cache refresh
+      console.log('🚀 New speaker created, forcing complete cache refresh');
+      
+      // Clear all speaker-related queries 
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
+      
+      // Force immediate refetch with delay for backend processing
+      setTimeout(async () => {
+        await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      }, 100);
+      
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});
       setImageUploadMode('url');

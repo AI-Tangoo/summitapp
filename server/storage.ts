@@ -428,6 +428,12 @@ export class DatabaseStorage implements IStorage {
       .insert(agendaItems)
       .values(item)
       .returning();
+    
+    // CRITICAL: Clear all agenda-related cache immediately
+    appCache.delete('agenda:items:all');
+    appCache.delete('agenda:all'); 
+    appCache.delete('agenda-items');
+    
     return newItem;
   }
 
@@ -439,6 +445,12 @@ export class DatabaseStorage implements IStorage {
       .set(item)
       .where(eq(agendaItems.id, id))
       .returning();
+    
+    // CRITICAL: Clear all agenda-related cache immediately
+    appCache.delete('agenda:items:all');
+    appCache.delete('agenda:all'); 
+    appCache.delete('agenda-items');
+    
     return updatedItem;
   }
 
@@ -578,9 +590,11 @@ export class DatabaseStorage implements IStorage {
       .values(speaker)
       .returning();
     
-    // Clear speakers cache when new speaker is added
+    // CRITICAL: Clear all speaker-related cache immediately
     appCache.delete('speakers:all');
     appCache.delete('speakers:visible');
+    appCache.delete('speakers:true');
+    appCache.delete('speakers:false');
     
     return newSpeaker;
   }
@@ -593,6 +607,13 @@ export class DatabaseStorage implements IStorage {
       .set(speaker)
       .where(eq(speakers.id, id))
       .returning();
+    
+    // CRITICAL: Clear all speaker-related cache immediately
+    appCache.delete('speakers:all');
+    appCache.delete('speakers:visible');
+    appCache.delete('speakers:true');
+    appCache.delete('speakers:false');
+    
     return updatedSpeaker;
   }
 

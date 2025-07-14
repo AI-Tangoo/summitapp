@@ -285,10 +285,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const item = await storage.createAgendaItem(validatedData);
       console.log("Created item:", JSON.stringify(item, null, 2));
       
-      // CRITICAL: Clear server-side cache to ensure new item appears immediately
+      // CRITICAL: Clear ALL agenda-related cache to ensure new item appears immediately
       console.log("🧹 Clearing server-side cache for new agenda item");
       clearRequestCache('agenda-items');
       clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
       
       res.status(201).json(item);
     } catch (error) {
@@ -314,10 +315,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const item = await storage.updateAgendaItem(parseInt(id), validatedData);
       console.log("Updated item:", JSON.stringify(item, null, 2));
       
-      // CRITICAL: Clear server-side cache to force fresh data on next GET request
+      // CRITICAL: Clear ALL agenda-related cache to force fresh data on next GET request
       console.log("🧹 Clearing server-side cache for agenda data");
       clearRequestCache('agenda-items');
       clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
       
       res.json(item);
     } catch (error) {
@@ -554,7 +556,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertSpeakerSchema.partial().parse(req.body);
       const speaker = await storage.updateSpeaker(parseInt(id), validatedData);
       
-      // CRITICAL: Clear server-side cache to ensure updated data appears immediately
+      // CRITICAL: Clear ALL speaker-related cache to ensure updated data appears immediately
       console.log("🧹 Clearing server-side cache for speaker data");
       clearRequestCache('speakers:true'); // Clear includeHidden=true cache
       clearRequestCache('speakers:false'); // Clear includeHidden=false cache  

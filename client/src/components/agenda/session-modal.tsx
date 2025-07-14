@@ -59,14 +59,23 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime }
       return response;
     },
     onSuccess: async () => {
-      // Force complete cache refresh and immediate UI update
-      console.log('🚀 New session created, forcing fresh data fetch');
-      await queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
+      // CRITICAL: Force complete cache invalidation and fresh data fetch
+      console.log('🚀 New session created, forcing complete cache refresh');
       
-      // Force immediate re-render
-      if (window.agendaBoardForceUpdate) {
-        window.agendaBoardForceUpdate();
-      }
+      // Clear all agenda-related queries with exact and wildcard patterns
+      await queryClient.invalidateQueries({ queryKey: ["/api/agenda"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/agenda"] });
+      
+      // Force removal of stale cache entries
+      queryClient.removeQueries({ queryKey: ["/api/agenda"] });
+      
+      // Force immediate UI update with delay to ensure backend processing
+      setTimeout(async () => {
+        await queryClient.refetchQueries({ queryKey: ["/api/agenda"] });
+        if (window.agendaBoardForceUpdate) {
+          window.agendaBoardForceUpdate();
+        }
+      }, 100);
       
       toast({
         title: "Success",

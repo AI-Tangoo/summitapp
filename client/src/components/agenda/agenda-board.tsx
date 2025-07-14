@@ -405,10 +405,19 @@ export default function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // Server-side cache is now cleared automatically, trigger simple refetch
-      console.log('🔄 Server cache cleared, triggering fresh data fetch');
+      // CRITICAL: Force complete cache invalidation and fresh data fetch
+      console.log('🔄 Session updated, forcing complete cache refresh');
+      
+      // Clear all agenda-related queries
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      setForceRenderKey(Date.now());
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      
+      // Force immediate refetch with delay for backend processing
+      setTimeout(async () => {
+        await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+        setForceRenderKey(Date.now());
+      }, 100);
+      
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
