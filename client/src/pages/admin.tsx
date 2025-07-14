@@ -111,7 +111,15 @@ export default function Admin() {
       });
     },
     onSuccess: () => {
+      // Force complete cache refresh with multiple strategies
+      queryClient.removeQueries({ queryKey: ['/api/users'] });
       queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      
+      // Trigger immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/users'] });
+      }, 100);
+      
       toast({
         title: "Success",
         description: "User role updated successfully",
@@ -145,7 +153,15 @@ export default function Admin() {
       });
     },
     onSuccess: () => {
+      // Force complete cache refresh with multiple strategies  
+      queryClient.removeQueries({ queryKey: ['/api/users'] });
       queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      
+      // Trigger immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/users'] });
+      }, 100);
+      
       toast({
         title: "Success",
         description: "User deleted successfully",
@@ -217,7 +233,15 @@ export default function Admin() {
       });
     },
     onSuccess: () => {
+      // Force complete cache refresh with multiple strategies
+      queryClient.removeQueries({ queryKey: ['/api/users'] });
       queryClient.invalidateQueries({ queryKey: ['/api/users'] });
+      
+      // Trigger immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/users'] });
+      }, 100);
+      
       setCreateUserDialogOpen(false);
       setNewUserEmail('');
       setNewUserRole('viewer');

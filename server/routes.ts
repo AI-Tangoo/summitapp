@@ -121,6 +121,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const user = await storage.updateUserRole(id, role);
+      
+      // Clear users cache to ensure immediate UI updates
+      clearRequestCache('users');
+      clearRequestCache('users:all');
+      
       res.json(user);
     } catch (error) {
       console.error("Error updating user role:", error);
