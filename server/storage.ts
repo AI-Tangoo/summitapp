@@ -386,34 +386,13 @@ export class DatabaseStorage implements IStorage {
 
 
   async getAgendaItems(): Promise<AgendaItem[]> {
-    // Enhanced caching for agenda items
-    const cacheKey = 'agenda:items:all';
-    const cached = appCache.get<AgendaItem[]>(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    return await batchSimilarQueries(
-      'getAgendaItems',
-      async () => {
-        const items = await requestQueue.enqueue(
-          async () => {
-            const { db } = await import("./db");
-            const { asc } = await import("drizzle-orm");
-            const limits = getDynamicLimits();
-            const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
-            // Apply dynamic limits
-            return items.slice(0, limits.maxAgendaItems);
-          },
-          RequestPriority.HIGH
-        );
-        
-        // Cache for 2 minutes since agenda changes moderately
-        appCache.set(cacheKey, items, 2 * 60 * 1000);
-        return items;
-      },
-      3000 // 3 second batching window
-    );
+    // CRITICAL: Cache disabled for real-time agenda updates
+    console.log('🔄 Fetching fresh agenda items directly from database');
+    const { db } = await import("./db");
+    const { asc } = await import("drizzle-orm");
+    const limits = getDynamicLimits();
+    const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
+    return items.slice(0, limits.maxAgendaItems);
   }
 
   async getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]> {
@@ -542,38 +521,23 @@ export class DatabaseStorage implements IStorage {
 
   // Speaker management methods
   async getSpeakers(includeHidden: boolean = false): Promise<Speaker[]> {
-    // Enhanced caching for speakers
-    const cacheKey = `speakers:${includeHidden ? 'all' : 'visible'}`;
-    const cachedSpeakers = appCache.get<Speaker[]>(cacheKey);
-    if (cachedSpeakers) {
-      return cachedSpeakers;
+    // CRITICAL: Cache disabled for real-time speaker updates
+    console.log(`🔄 Fetching fresh speakers directly from database (includeHidden: ${includeHidden})`);
+    const { db } = await import("./db");
+    const { asc, eq, or, isNull } = await import("drizzle-orm");
+    
+    let speakersList: Speaker[];
+    
+    if (!includeHidden) {
+      speakersList = await db.select().from(speakers)
+        .where(or(eq(speakers.hidden, false), isNull(speakers.hidden)))
+        .orderBy(asc(speakers.name));
+    } else {
+      speakersList = await db.select().from(speakers)
+        .orderBy(asc(speakers.name));
     }
-
-    return await batchSimilarQueries(
-      `getSpeakers:${includeHidden}`,
-      async () => {
-        const { db } = await import("./db");
-        const { asc, eq, or, isNull } = await import("drizzle-orm");
-        
-        let speakersList: Speaker[];
-        
-        if (!includeHidden) {
-          // Optimized query with index usage
-          speakersList = await db.select().from(speakers)
-            .where(or(eq(speakers.hidden, false), isNull(speakers.hidden)))
-            .orderBy(asc(speakers.name));
-        } else {
-          speakersList = await db.select().from(speakers)
-            .orderBy(asc(speakers.name));
-        }
-        
-        // Extended cache for speakers since they change infrequently
-        appCache.set(cacheKey, speakersList, 15 * 60 * 1000); // 15 minutes
-        
-        return speakersList;
-      },
-      5000 // 5 second batching window
-    );
+    
+    return speakersList;
   }
 
   async getSpeaker(id: number): Promise<Speaker | undefined> {

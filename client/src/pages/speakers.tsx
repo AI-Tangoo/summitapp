@@ -48,17 +48,13 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // CRITICAL: Force complete speaker cache refresh
+      // CRITICAL: Complete speaker cache refresh and immediate refetch
       console.log('🚀 Speaker visibility updated, forcing complete cache refresh');
       
-      // Clear all speaker-related queries
+      // Aggressive cache clearing and immediate refetch
       await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
       queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      
-      // Force immediate refetch with delay for backend processing
-      setTimeout(async () => {
-        await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-      }, 100);
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       
       toast({ title: "Speaker visibility updated" });
     },
@@ -127,17 +123,13 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // CRITICAL: Force complete speaker cache refresh
+      // CRITICAL: Complete speaker cache refresh and immediate refetch
       console.log('🚀 New speaker created, forcing complete cache refresh');
       
-      // Clear all speaker-related queries 
+      // Aggressive cache clearing and immediate refetch
       await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
       queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      
-      // Force immediate refetch with delay for backend processing
-      setTimeout(async () => {
-        await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-      }, 100);
+      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});
