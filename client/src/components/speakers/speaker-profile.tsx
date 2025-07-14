@@ -58,19 +58,27 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         body: JSON.stringify(data)
       });
     },
-    onSuccess: () => {
+    onSuccess: (updatedSpeaker) => {
       // SMOOTH speaker update strategy - no visual interruption
-      console.log('🚀 Speaker updated - smooth background update');
+      console.log('🚀 Speaker updated - smooth background update', updatedSpeaker);
+      console.log('📝 EditForm data:', editForm);
       
       // 1. Optimistic update for immediate visual feedback - update ALL speaker cache variations
       queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
-        return oldData.map(speaker => speaker.id === editForm.id ? { ...speaker, ...editForm } : speaker);
+        console.log('🔄 Updating speaker cache with editForm:', editForm);
+        return oldData.map(speaker => {
+          if (speaker.id === editForm.id) {
+            const updatedSpeaker = { ...speaker, ...editForm };
+            console.log('🎯 Updated speaker in cache:', updatedSpeaker);
+            return updatedSpeaker;
+          }
+          return speaker;
+        });
       });
       
-      // 2. Silently invalidate and refetch data in background
+      // 2. Silently invalidate and refetch data in background for fresh server data
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       
       // 3. NO force re-render to avoid visual interruption
       
@@ -168,6 +176,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
   };
 
   const handleSave = () => {
+    console.log('💾 Saving speaker with editForm:', editForm);
+    console.log('🔢 EditForm ID:', editForm.id, 'Speaker ID:', speaker.id);
     updateSpeakerMutation.mutate(editForm);
   };
 
