@@ -626,46 +626,32 @@ export default function AgendaBoard({
         description: "Session updated successfully",
       });
       
-      // NUCLEAR refresh strategy - clear everything and force fresh fetch
-      console.log('💥 NUCLEAR refresh strategy - clearing all caches');
+      // SIMPLIFIED refresh strategy - avoid 404 navigation issues
+      console.log('🔄 Simple refresh strategy - no navigation');
       
-      // 1. Clear all query client data
-      queryClient.clear();
+      // 1. Force component re-render
+      setForceRenderKey(Date.now());
       
-      // 2. Force parent component refresh  
+      // 2. Invalidate cache and refetch once
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // 3. Single parent refresh without loops
       if (onDataChange) {
         onDataChange();
       }
       
-      // 3. Force component re-render with timestamp
-      setForceRenderKey(Date.now());
-      
-      // 4. Multiple delayed refreshes to ensure data propagation
-      setTimeout(async () => {
-        console.log('🔄 Wave 1: Invalidate and refetch');
-        await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-        await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-        setForceRenderKey(Date.now());
-      }, 50);
-      
-      setTimeout(async () => {
-        console.log('🔄 Wave 2: Final refresh wave');
-        if (onDataChange) {
-          onDataChange();
-        }
-        setForceRenderKey(Date.now());
-      }, 200);
-      
-      console.log('✅ Nuclear refresh sequence completed');
+      console.log('✅ Simple refresh completed');
       
       console.log('✅ Save process completed');
       
     } catch (error) {
       console.error('❌ Save failed:', error);
       
-      // Simple error handling
+      // Simple error handling - NO NAVIGATION
       setEditMode(null);
       setEditFormData({});
+      setFixedPopover(null);
       
       toast({
         title: "Error",
