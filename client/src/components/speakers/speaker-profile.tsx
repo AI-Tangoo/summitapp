@@ -59,28 +59,29 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 Speaker updated successfully, returned data:', updatedSpeaker);
+      console.log('🚀 Speaker updated successfully, server returned:', updatedSpeaker);
+      console.log('🔍 EditForm data that was sent:', editForm);
       
-      // 1. Update cache immediately with the server response
-      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
-        if (!oldData) return oldData;
-        return oldData.map(speaker => 
-          speaker.id === editForm.id ? updatedSpeaker : speaker
-        );
-      });
-      
-      // 2. Force immediate parent refresh
-      console.log('🔄 Triggering parent refresh');
-      window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
-        detail: { speakerId: editForm.speakerId } 
-      }));
-      
-      // 3. Close modal and show success
+      // Close modal immediately for instant feedback
       setIsEditModalOpen(false);
+      
+      // Show success message
       toast({
         title: "Success",
         description: "Speaker updated successfully",
       });
+      
+      // Force a complete refresh of speaker data without visual interruption
+      setTimeout(() => {
+        console.log('🔄 Forcing complete speaker data refresh');
+        queryClient.removeQueries({ queryKey: ['/api/speakers'] });
+        queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+        
+        // Also trigger parent component refresh
+        window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
+          detail: { speakerId: editForm.speakerId } 
+        }));
+      }, 100);
     },
     onError: (error) => {
       toast({

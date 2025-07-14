@@ -570,8 +570,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/speakers/:id", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
     try {
       const { id } = req.params;
+      console.log(`🔧 Updating speaker ${id} with data:`, JSON.stringify(req.body, null, 2));
+      
       const validatedData = insertSpeakerSchema.partial().parse(req.body);
       const speaker = await storage.updateSpeaker(parseInt(id), validatedData);
+      
+      console.log(`✅ Speaker ${id} updated successfully:`, JSON.stringify(speaker, null, 2));
       
       // CRITICAL: Clear ALL speaker-related cache to ensure updated data appears immediately
       console.log("🧹 Clearing server-side cache for speaker data");
@@ -579,6 +583,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       clearRequestCache('speakers:false'); // Clear includeHidden=false cache  
       clearRequestCache('speakers:visible'); // Clear legacy cache keys
       clearRequestCache('speakers:all'); // Clear all speakers cache
+      
+      // Also clear any paginated cache keys
+      for (let page = 1; page <= 10; page++) {
+        for (let limit of [25, 50, 100, 200]) {
+          clearRequestCache(`speakers:true:${page}:${limit}`);
+          clearRequestCache(`speakers:false:${page}:${limit}`);
+        }
+      }
       
       res.json(speaker);
     } catch (error) {
