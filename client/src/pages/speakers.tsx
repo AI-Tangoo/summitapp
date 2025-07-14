@@ -66,6 +66,9 @@ export default function Speakers() {
         return oldData.map(speaker => speaker.id === mutationVariables.id ? { ...speaker, visible: mutationVariables.visible } : speaker);
       });
       
+      // Force immediate UI refresh for parent component
+      forceRefresh();
+      
       // 2. Silently invalidate and refetch data in background
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
       queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
@@ -216,9 +219,20 @@ export default function Speakers() {
       setViewMode('profile');
     };
 
+    const handleSpeakerUpdated = (event: any) => {
+      console.log('🔄 Parent component received speaker update event');
+      // Force refresh of speakers data
+      forceRefresh();
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+    };
+
     window.addEventListener('switchToSpeakerProfile', handleSwitchToProfile);
-    return () => window.removeEventListener('switchToSpeakerProfile', handleSwitchToProfile);
-  }, []);
+    window.addEventListener('speakerUpdated', handleSpeakerUpdated);
+    return () => {
+      window.removeEventListener('switchToSpeakerProfile', handleSwitchToProfile);
+      window.removeEventListener('speakerUpdated', handleSpeakerUpdated);
+    };
+  }, [queryClient]);
 
   // Filter speakers by status
   const filteredSpeakers = useMemo(() => {

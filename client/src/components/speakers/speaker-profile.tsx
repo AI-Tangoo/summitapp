@@ -77,8 +77,16 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         });
       });
       
-      // 2. Silently invalidate and refetch data in background for fresh server data
+      // 2. Force immediate refresh of the component
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      
+      // 3. Force immediate parent component refresh to reflect changes
+      // This ensures the parent component re-renders with updated data
+      setTimeout(() => {
+        // Trigger a parent component refresh by dispatching a custom event
+        window.dispatchEvent(new CustomEvent('speakerUpdated', { detail: { speakerId: editForm.speakerId } }));
+        queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      }, 50);
       
       // 3. NO force re-render to avoid visual interruption
       
@@ -201,6 +209,11 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
   const speaker = speakersArray.find(s => s.speakerId === selectedSpeaker);
 
   if (!speaker) return null;
+
+  // Debug: Log the current speaker data being displayed
+  console.log('🎯 Currently displaying speaker:', speaker);
+  console.log('📊 Speaker status:', speaker.status);
+  console.log('🌍 Speaker languages:', speaker.languages);
 
   const statusColor = speaker.status === 'In Review' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
 
