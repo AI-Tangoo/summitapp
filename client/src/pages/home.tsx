@@ -56,8 +56,8 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="group w-full sm:w-auto"
                   >
-                    <div className="bg-white bg-opacity-10 backdrop-blur-sm border border-white border-opacity-20 text-white font-medium py-3 px-6 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-opacity-20 cursor-pointer">
-                      <span className="text-lg">{button.label}</span>
+                    <div className="bg-transparent border-2 border-tangoo-primary text-tangoo-primary font-bold py-4 px-8 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-tangoo-primary hover:text-white cursor-pointer">
+                      <span className="text-xl">{button.label}</span>
                     </div>
                   </a>
                 ))}
