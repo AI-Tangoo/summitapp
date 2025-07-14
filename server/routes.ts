@@ -204,6 +204,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const user = await storage.createUserDirectly(email, role, req.currentUser.id);
       
+      // Clear any cached user data to ensure fresh data on next request
+      clearRequestCache('users');
+      clearRequestCache('users:all');
+      
       res.status(201).json(user);
     } catch (error) {
       console.error("Error creating user directly:", error);
