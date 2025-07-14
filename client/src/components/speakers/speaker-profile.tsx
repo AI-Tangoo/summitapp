@@ -69,10 +69,17 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       // Snapshot the previous value
       const previousSpeakers = queryClient.getQueryData(['/api/speakers']);
       
-      // Find current speaker and create optimistic update
-      const currentSpeaker = speakers.find(s => s.id === editForm.id);
+      // Get the most current speaker data from cache first, then fallback to props
+      const cachedSpeakers = queryClient.getQueryData(['/api/speakers']) as Speaker[] | undefined;
+      const currentSpeaker = cachedSpeakers?.find(s => s.id === editForm.id) || 
+                            speakers.find(s => s.id === editForm.id);
+      
+      console.log('🔍 Current speaker for optimistic update:', currentSpeaker?.status);
+      console.log('🔍 New data for update:', newData);
+      
       if (currentSpeaker) {
         const optimisticSpeaker = { ...currentSpeaker, ...newData };
+        console.log('🎯 Optimistic speaker will be:', optimisticSpeaker.status);
         
         // Optimistically update the cache immediately
         queryClient.setQueryData(['/api/speakers'], (old: Speaker[] | undefined) => {
@@ -179,11 +186,16 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
   const handleEdit = (speaker: Speaker) => {
     console.log('🔧 Opening edit modal for speaker:', speaker);
     
-    // Get the most current speaker data from the speakers array to avoid stale data
-    const currentSpeaker = speakersArray.find(s => s.id === speaker.id) || speaker;
-    console.log('🆚 Comparing speaker data:');
+    // Get the most current speaker data from cache first, then array, then props
+    const cachedSpeakers = queryClient.getQueryData(['/api/speakers']) as Speaker[] | undefined;
+    const currentSpeaker = cachedSpeakers?.find(s => s.id === speaker.id) ||
+                          speakersArray.find(s => s.id === speaker.id) || 
+                          speaker;
+    
+    console.log('🆚 Data source comparison:');
     console.log('  Speaker prop status:', speaker.status);
-    console.log('  Current array status:', currentSpeaker.status);
+    console.log('  Cached speaker status:', cachedSpeakers?.find(s => s.id === speaker.id)?.status);
+    console.log('  Using status:', currentSpeaker.status);
     
     setEditForm({ ...currentSpeaker }); // Use the most current data
     setImageUploadMode('url');
