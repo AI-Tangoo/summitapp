@@ -60,9 +60,12 @@ export default function Agenda() {
   });
 
   // Force refresh function for child components
-  const forceRefresh = useCallback(() => {
+  const forceRefresh = useCallback(async () => {
+    console.log('🔄 Parent force refresh triggered');
     setRefreshKey(prev => prev + 1);
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+    await refetch();
+  }, [queryClient, refetch]);
 
   const handleDownloadPDF = async () => {
     try {

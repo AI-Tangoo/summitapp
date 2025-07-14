@@ -61,10 +61,19 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
     },
     onSuccess: async () => {
       // CRITICAL: Trigger parent refresh immediately
-      console.log('🚀 New session created, triggering parent refresh');
+      console.log('🚀 New session created, triggering complete refresh');
       
+      // Invalidate cache to force fresh data
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      // Call parent refresh callback
       if (onSessionCreated) {
         onSessionCreated();
+      }
+      
+      // Trigger global force update if available
+      if (window.agendaBoardForceUpdate) {
+        window.agendaBoardForceUpdate();
       }
       
       toast({

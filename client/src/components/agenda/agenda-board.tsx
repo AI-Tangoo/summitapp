@@ -415,6 +415,8 @@ export default function AgendaBoard({
         onDataChange();
       }
       
+      // Force immediate local update
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
       setEditingTile(null);
@@ -442,9 +444,13 @@ export default function AgendaBoard({
   // Delete item function
   const handleDeleteItem = async (itemId: number) => {
     try {
+      console.log(`🗑️ Deleting agenda item ${itemId}`);
+      
       await apiRequest(`/api/agenda/${itemId}`, {
         method: 'DELETE'
       });
+      
+      console.log('✅ Successfully deleted item, refreshing UI');
       
       // Optimistic deletion update
       queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
@@ -452,7 +458,14 @@ export default function AgendaBoard({
         return oldData.filter(item => item.id !== itemId);
       });
       
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      // Trigger parent refresh for immediate UI update
+      if (onDataChange) {
+        onDataChange();
+      }
+      
+      // Force complete refresh
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      setForceRenderKey(Date.now());
       setEditMode(null);
       setFixedPopover(null);
       
@@ -461,6 +474,7 @@ export default function AgendaBoard({
         description: "Session deleted successfully",
       });
     } catch (error) {
+      console.error('Failed to delete agenda item:', error);
       toast({
         title: "Error",
         description: "Failed to delete session",
