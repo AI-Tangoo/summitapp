@@ -636,7 +636,7 @@ export default function AgendaBoard({
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // 3. Single parent refresh without loops
+      // 3. Restore parent refresh now that onDataChange is fixed
       if (onDataChange) {
         onDataChange();
       }

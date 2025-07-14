@@ -144,17 +144,11 @@ export default function Agenda() {
           onAddSession={() => setIsModalOpen(true)}
           onDownloadPDF={handleDownloadPDF}
           onDataChange={() => {
-            console.log('🔄 AgendaBoard data change - forcing complete refresh');
+            console.log('🔄 AgendaBoard data change - simple refresh');
             const newKey = Date.now();
             console.log('🔑 Setting new refresh key:', newKey);
             setRefreshKey(newKey);
-            queryClient.clear();
-            
-            // Force immediate data fetch with new key
-            setTimeout(() => {
-              console.log('⚡ Calling forceRefresh after key update');
-              forceRefresh();
-            }, 50);
+            // Skip queryClient.clear() and forceRefresh() to avoid 404
           }}
         />
       )}
