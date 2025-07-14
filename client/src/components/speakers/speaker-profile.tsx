@@ -297,7 +297,9 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
               <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusColor}`}>
                 {speaker.status}
               </span>
-              <p className="text-gray-500 mt-2">{speaker.country}</p>
+              {speaker.country && speaker.country !== 'Unknown' && speaker.country !== '' && (
+                <p className="text-gray-500 mt-2">{speaker.country}</p>
+              )}
               {canEdit() && (
                 <div className="mt-3 space-y-2">
                   <Button
@@ -371,29 +373,34 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
           
           <div className="md:col-span-2">
             <div className="space-y-6">
-              {speaker.domain && (
+              {speaker.domain && speaker.domain !== 'General' && speaker.domain !== '' && (
                 <div>
                   <h4 className="text-lg font-semibold text-gray-800 mb-2">Primary Domain</h4>
                   <p className="text-gray-600">{speaker.domain}</p>
                 </div>
               )}
               
-              {speaker.signatureConcepts && (
+              {speaker.signatureConcepts && speaker.signatureConcepts !== 'To be determined' && speaker.signatureConcepts !== '' && (
                 <div>
                   <h4 className="text-lg font-semibold text-gray-800 mb-2">Signature Concepts</h4>
                   <p className="text-gray-600">{speaker.signatureConcepts}</p>
                 </div>
               )}
               
-              {(speaker.style || speaker.tone) && (
+              {((speaker.style && speaker.style !== 'Professional' && speaker.style !== '') || 
+                (speaker.tone && speaker.tone !== 'Engaging' && speaker.tone !== '')) && (
                 <div>
                   <h4 className="text-lg font-semibold text-gray-800 mb-2">Style & Tone</h4>
-                  {speaker.style && <p className="text-gray-600 mb-2"><strong>Style:</strong> {speaker.style}</p>}
-                  {speaker.tone && <p className="text-gray-600"><strong>Tone:</strong> {speaker.tone}</p>}
+                  {speaker.style && speaker.style !== 'Professional' && speaker.style !== '' && (
+                    <p className="text-gray-600 mb-2"><strong>Style:</strong> {speaker.style}</p>
+                  )}
+                  {speaker.tone && speaker.tone !== 'Engaging' && speaker.tone !== '' && (
+                    <p className="text-gray-600"><strong>Tone:</strong> {speaker.tone}</p>
+                  )}
                 </div>
               )}
               
-              {speaker.eventTypes && (
+              {speaker.eventTypes && speaker.eventTypes !== 'Conferences' && speaker.eventTypes !== '' && (
                 <div>
                   <h4 className="text-lg font-semibold text-gray-800 mb-2">Ideal Event Types</h4>
                   <p className="text-gray-600">{speaker.eventTypes}</p>
