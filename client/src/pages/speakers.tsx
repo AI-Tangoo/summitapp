@@ -59,9 +59,9 @@ export default function Speakers() {
       // SMOOTH visibility update strategy - no visual interruption
       console.log('🚀 Speaker visibility updated - smooth background update');
       
-      // 1. Optimistic update for immediate visual feedback  
+      // 1. Optimistic update for immediate visual feedback - update ALL speaker cache variations
       const mutationVariables = arguments[0] as { id: number; visible: boolean };
-      queryClient.setQueryData(['/api/speakers', { includeHidden }, refreshKey], (oldData: Speaker[] | undefined) => {
+      queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
         return oldData.map(speaker => speaker.id === mutationVariables.id ? { ...speaker, visible: mutationVariables.visible } : speaker);
       });

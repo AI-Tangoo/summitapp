@@ -62,8 +62,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       // SMOOTH speaker update strategy - no visual interruption
       console.log('🚀 Speaker updated - smooth background update');
       
-      // 1. Optimistic update for immediate visual feedback
-      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+      // 1. Optimistic update for immediate visual feedback - update ALL speaker cache variations
+      queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
         return oldData.map(speaker => speaker.id === editForm.id ? { ...speaker, ...editForm } : speaker);
       });
@@ -123,8 +123,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       // SMOOTH hide/show update strategy - no visual interruption
       console.log('🚀 Speaker hide/show updated - smooth background update');
       
-      // 1. Optimistic update for immediate visual feedback
-      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+      // 1. Optimistic update for immediate visual feedback - update ALL speaker cache variations
+      queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
         return oldData.map(s => s.id === speaker.id ? { ...s, hidden: !speaker.hidden } : s);
       });
