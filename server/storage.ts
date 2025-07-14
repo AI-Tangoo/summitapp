@@ -563,6 +563,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSpeaker(id: number): Promise<void> {
+    const { db } = await import("./db");
+    const { eq } = await import("drizzle-orm");
     // First delete all comments for this speaker
     await db.delete(speakerComments).where(eq(speakerComments.speakerId, id));
     // Then delete the speaker
@@ -595,11 +597,7 @@ export class DatabaseStorage implements IStorage {
     return newComment;
   }
 
-  async deleteSpeakerComment(commentId: number): Promise<void> {
-    await db
-      .delete(speakerComments)
-      .where(eq(speakerComments.id, commentId));
-  }
+
 
   async getRecentComments(): Promise<any[]> {
     const comments = await db
