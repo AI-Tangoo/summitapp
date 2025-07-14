@@ -82,9 +82,10 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       
       // 3. Force immediate parent component refresh to reflect changes
       // This ensures the parent component re-renders with updated data
+      console.log('🚀 Dispatching speakerUpdated event for:', editForm.speakerId);
+      window.dispatchEvent(new CustomEvent('speakerUpdated', { detail: { speakerId: editForm.speakerId } }));
+      
       setTimeout(() => {
-        // Trigger a parent component refresh by dispatching a custom event
-        window.dispatchEvent(new CustomEvent('speakerUpdated', { detail: { speakerId: editForm.speakerId } }));
         queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       }, 50);
       
