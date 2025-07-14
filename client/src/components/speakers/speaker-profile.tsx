@@ -59,8 +59,19 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 Speaker updated successfully, server returned:', updatedSpeaker);
-      console.log('🔍 EditForm data that was sent:', editForm);
+      console.log('🚀 Speaker updated successfully, server returned:', JSON.stringify(updatedSpeaker, null, 2));
+      console.log('🔍 EditForm data that was sent:', JSON.stringify(editForm, null, 2));
+      console.log('✅ Server returned status:', updatedSpeaker.status);
+      console.log('✅ EditForm sent status:', editForm.status);
+      
+      // Update the cache immediately with server response
+      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+        if (!oldData) return oldData;
+        console.log('🔄 Updating cache with server response');
+        return oldData.map(speaker => 
+          speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
+        );
+      });
       
       // Close modal immediately for instant feedback
       setIsEditModalOpen(false);
@@ -71,17 +82,11 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         description: "Speaker updated successfully",
       });
       
-      // Force a complete refresh of speaker data without visual interruption
-      setTimeout(() => {
-        console.log('🔄 Forcing complete speaker data refresh');
-        queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-        queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-        
-        // Also trigger parent component refresh
-        window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
-          detail: { speakerId: editForm.speakerId } 
-        }));
-      }, 100);
+      // Trigger parent refresh immediately
+      console.log('🔄 Triggering parent refresh');
+      window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
+        detail: { speakerId: editForm.speakerId } 
+      }));
     },
     onError: (error) => {
       toast({
@@ -183,6 +188,7 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
     console.log('🔢 EditForm ID:', editForm.id, 'Speaker ID:', speaker.id);
     console.log('📊 Current status in form:', editForm.status);
     console.log('📊 Current languages in form:', editForm.languages);
+    console.log('🎯 Full editForm object:', JSON.stringify(editForm, null, 2));
     
     // Ensure we're sending clean data
     const cleanedData = {
@@ -192,7 +198,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       hidden: Boolean(editForm.hidden),
     };
     
-    console.log('🧹 Cleaned data for mutation:', cleanedData);
+    console.log('🧹 Cleaned data for mutation:', JSON.stringify(cleanedData, null, 2));
+    console.log('🚀 About to send mutation...');
     updateSpeakerMutation.mutate(cleanedData);
   };
 
