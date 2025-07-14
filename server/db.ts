@@ -11,12 +11,15 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Optimized connection pool to reduce database costs
+// AGGRESSIVE COST OPTIMIZATION: Ultra-minimal connection pool
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 5, // Limit max connections to reduce costs
-  min: 1, // Keep minimum connections for performance
-  idleTimeoutMillis: 30000, // Close idle connections after 30s
-  connectionTimeoutMillis: 10000 // Timeout new connections after 10s
+  max: 2, // REDUCED: Maximum 2 connections to minimize costs
+  min: 0, // REDUCED: No persistent connections when idle
+  idleTimeoutMillis: 15000, // REDUCED: Close idle connections after 15s
+  connectionTimeoutMillis: 8000, // REDUCED: Faster timeout for new connections
+  // COST OPTIMIZATION: Additional pool settings
+  acquireTimeoutMillis: 5000, // Faster acquisition timeout
+  keepAlive: false, // Disable keepalive to save bandwidth
 });
 export const db = drizzle({ client: pool, schema });
