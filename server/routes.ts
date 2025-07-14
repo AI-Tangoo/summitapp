@@ -148,7 +148,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteUser(id);
-      res.status(204).send();
+      res.status(204).end();
     } catch (error) {
       console.error("Error deleting user:", error);
       res.status(500).json({ error: "Failed to delete user" });
