@@ -591,10 +591,17 @@ export default function AgendaBoard({
 
       console.log('Saving agenda item:', dataToSave);
 
-      await apiRequest(`/api/agenda/${editMode.itemId}`, {
+      const response = await fetch(`/api/agenda/${editMode.itemId}`, {
         method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(dataToSave)
       });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update item: ${response.status}`);
+      }
       
       // Optimistic update for instant visual feedback
       console.log('🚀 Applying optimistic update for instant visual feedback');
@@ -626,9 +633,14 @@ export default function AgendaBoard({
       });
     } catch (error) {
       console.error('Failed to save agenda item:', error);
+      
+      // Don't redirect on error, just show toast
+      setEditMode(null);
+      setEditFormData({});
+      
       toast({
         title: "Error",
-        description: "Failed to save changes",
+        description: "Failed to save changes. Please try again.",
         variant: "destructive",
       });
     }
