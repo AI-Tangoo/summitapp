@@ -626,11 +626,37 @@ export default function AgendaBoard({
         description: "Session updated successfully",
       });
       
-      // Simple cache refresh without complex logic  
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-        console.log('🔄 Cache invalidated after delay');
+      // NUCLEAR refresh strategy - clear everything and force fresh fetch
+      console.log('💥 NUCLEAR refresh strategy - clearing all caches');
+      
+      // 1. Clear all query client data
+      queryClient.clear();
+      
+      // 2. Force parent component refresh  
+      if (onDataChange) {
+        onDataChange();
+      }
+      
+      // 3. Force component re-render with timestamp
+      setForceRenderKey(Date.now());
+      
+      // 4. Multiple delayed refreshes to ensure data propagation
+      setTimeout(async () => {
+        console.log('🔄 Wave 1: Invalidate and refetch');
+        await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+        await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+        setForceRenderKey(Date.now());
       }, 50);
+      
+      setTimeout(async () => {
+        console.log('🔄 Wave 2: Final refresh wave');
+        if (onDataChange) {
+          onDataChange();
+        }
+        setForceRenderKey(Date.now());
+      }, 200);
+      
+      console.log('✅ Nuclear refresh sequence completed');
       
       console.log('✅ Save process completed');
       
@@ -689,6 +715,16 @@ export default function AgendaBoard({
   
   const agendaByDay = useMemo(() => {
     console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString(), 'renderKey:', forceRenderKey);
+    
+    // Debug raw agendaItems to see if UI Test Session is there
+    if (agendaItems) {
+      const testSession = agendaItems.find((item: any) => item.title === 'UI Test Session');
+      console.log('🔍 Raw agendaItems contains UI Test Session:', !!testSession);
+      if (testSession) {
+        console.log('🎯 UI Test Session raw data:', testSession);
+      }
+    }
+    
     if (!agendaItems) return {};
     
     // Force fresh object creation to prevent stale references
@@ -715,6 +751,18 @@ export default function AgendaBoard({
     
     freshItems.forEach((item: any) => {
       console.log(`📋 Processing fresh item: ${item.title} - startTime: ${item.startTime}, color: ${item.color}, objective: ${item.objective}`);
+      
+      // Debug the specific test item
+      if (item.title === 'UI Test Session') {
+        console.log('🎯 UI Test Session in agendaByDay building:', {
+          id: item.id,
+          title: item.title,
+          startTime: item.startTime,
+          dayId: item.dayId,
+          renderKey: forceRenderKey
+        });
+      }
+      
       if (!grouped[item.dayId]) {
         grouped[item.dayId] = {
           title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
@@ -1343,6 +1391,16 @@ export default function AgendaBoard({
                   }
                   
                   console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
+                  
+                  // Debug specific item we're testing
+                  if (freshItem.title === 'UI Test Session') {
+                    console.log('🎯 UI Test Session DETAILED DEBUG:', {
+                      originalStartTime: freshItem.startTime,
+                      convertedStartTime: sessionStartTime,
+                      renderKey: forceRenderKey,
+                      itemData: freshItem
+                    });
+                  }
                   return {
                     ...freshItem,
                     index,

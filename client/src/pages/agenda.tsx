@@ -20,14 +20,18 @@ export default function Agenda() {
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
     queryKey: ['/api/agenda', refreshKey],
     queryFn: async () => {
-      console.log('🔄 Custom fetch for agenda data');
-      const response = await fetch('/api/agenda', {
+      console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now());
+      const timestamp = Date.now();
+      const response = await fetch(`/api/agenda?_t=${timestamp}`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
         },
         credentials: 'include',
+        cache: 'no-cache'
       });
       
       if (!response.ok) {
@@ -41,6 +45,16 @@ export default function Agenda() {
       
       const data = await response.json();
       console.log('📋 Successfully fetched agenda:', Array.isArray(data) ? data.length : typeof data);
+      
+      // Debug UI Test Session in the raw response
+      if (Array.isArray(data)) {
+        const testSession = data.find(item => item.title === 'UI Test Session');
+        console.log('🔍 UI Test Session in fresh API response:', !!testSession);
+        if (testSession) {
+          console.log('🎯 Raw API UI Test Session data:', testSession);
+        }
+      }
+      
       return Array.isArray(data) ? data : [];
     },
     staleTime: 0,
