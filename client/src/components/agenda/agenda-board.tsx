@@ -421,14 +421,20 @@ export default function AgendaBoard({
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
-      // Force parent refresh after short delay
-      setTimeout(() => {
-        if (onDataChange) onDataChange();
-      }, 200);
+      // Force immediate UI updates
+      setForceRenderKey(Date.now());
       
+      // Close popover and clear editing states
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
+      
+      // Trigger parent refresh multiple times for immediate update
+      if (onDataChange) {
+        onDataChange();
+        setTimeout(() => onDataChange(), 50);
+        setTimeout(() => onDataChange(), 200);
+      }
       
       toast({
         title: "Success",
@@ -726,7 +732,7 @@ export default function AgendaBoard({
     }
   });
 
-  // Update mutation with optimistic updates  
+  // Update mutation with immediate UI refresh
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
       return await apiRequest('PUT', `/api/agenda/${id}`, data);
@@ -759,10 +765,23 @@ export default function AgendaBoard({
       }
       setForceRenderKey(prev => prev + 1);
     },
-    onSettled: () => {
-      // Force re-render and refetch for update mutation
-      setForceRenderKey(prev => prev + 1);
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    onSettled: async () => {
+      // Force immediate UI updates
+      setForceRenderKey(Date.now());
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // Close popover and clear editing states
+      setFixedPopover(null);
+      setEditingTile(null);
+      setEditMode(null);
+      
+      // Trigger parent refresh multiple times for immediate update
+      if (onDataChange) {
+        onDataChange();
+        setTimeout(() => onDataChange(), 50);
+        setTimeout(() => onDataChange(), 200);
+      }
     }
   });
 
