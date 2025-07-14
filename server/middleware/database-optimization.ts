@@ -43,7 +43,12 @@ export function smartQueryCache() {
       '/api/users'
     ];
     
-    if (req.method !== 'GET' || !expensiveEndpoints.some(ep => req.path.includes(ep))) {
+    // Skip caching for real-time data that needs immediate updates
+    if (req.method !== 'GET' || 
+        !expensiveEndpoints.some(ep => req.path.includes(ep)) ||
+        req.path.includes('/comments') ||
+        req.path.includes('/recent-comments') ||
+        req.path.includes('/unread-comments')) {
       return next();
     }
     

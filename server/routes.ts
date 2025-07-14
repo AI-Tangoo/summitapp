@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, requireRole, canManageUsers, canApproveProposals, canMakeProposals, canMakeSuggestions } from "./replitAuth";
+import { appCache } from "./cache";
 import { responseCacheMiddleware, queryOptimizationMiddleware } from "./middleware/cost-optimization";
 import { 
   compressionMiddleware, 
@@ -710,8 +711,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       clearRequestCache('recent_comments');
       clearRequestCache('unread_comments');
       
-      // Also clear any batching/deduplication that might cache comment data
-      console.log(`🧹 Cleared all cache for speaker ${speakerId} comments`);
+      // Clear smart query cache that might be caching comment responses
+      const smartCacheKey = `smart-query:/api/speakers/${speakerId}/comments:{}:${req.user.claims.sub}`;
+      appCache.delete(smartCacheKey);
+      
+      console.log(`🧹 Cleared all cache for speaker ${speakerId} comments including smart query cache`);
       
       // Create notification for speaker comment (appears in proposals section)
       await storage.createNotification({
