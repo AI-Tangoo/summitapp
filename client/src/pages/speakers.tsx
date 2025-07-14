@@ -66,8 +66,10 @@ export default function Speakers() {
         return oldData.map(speaker => speaker.id === mutationVariables.id ? { ...speaker, visible: mutationVariables.visible } : speaker);
       });
       
-      // Force immediate UI refresh for parent component
-      forceRefresh();
+      // Silent background refresh only
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      }, 100);
       
       // 2. Silently invalidate and refetch data in background
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
@@ -220,17 +222,23 @@ export default function Speakers() {
     };
 
     const handleSpeakerUpdated = (event: any) => {
-      console.log('🔄 Parent component received speaker update event');
-      // Force refresh of speakers data
+      console.log('🔄 Speaker update event received - no action needed');
+      // No immediate refresh to prevent visual interruption
+    };
+
+    const handleForceSpeakerRefresh = (event: any) => {
+      console.log('🔄 Force speaker refresh received');
+      // Force immediate data refresh for smooth updates
       forceRefresh();
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
     };
 
     window.addEventListener('switchToSpeakerProfile', handleSwitchToProfile);
     window.addEventListener('speakerUpdated', handleSpeakerUpdated);
+    window.addEventListener('forceSpeakerRefresh', handleForceSpeakerRefresh);
     return () => {
       window.removeEventListener('switchToSpeakerProfile', handleSwitchToProfile);
       window.removeEventListener('speakerUpdated', handleSpeakerUpdated);
+      window.removeEventListener('forceSpeakerRefresh', handleForceSpeakerRefresh);
     };
   }, [queryClient]);
 

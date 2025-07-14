@@ -58,44 +58,32 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         body: JSON.stringify(data)
       });
     },
-    onSuccess: (updatedSpeaker) => {
-      // SMOOTH speaker update strategy - no visual interruption
-      console.log('🚀 Speaker updated - smooth background update', updatedSpeaker);
-      console.log('📝 EditForm data:', editForm);
+    onSuccess: () => {
+      console.log('🚀 Speaker updated successfully');
       
-      // 1. Optimistic update for immediate visual feedback - update ALL speaker cache variations
-      queryClient.setQueriesData({ queryKey: ['/api/speakers'] }, (oldData: Speaker[] | undefined) => {
-        if (!oldData) return oldData;
-        console.log('🔄 Updating speaker cache with editForm:', editForm);
-        return oldData.map(speaker => {
-          if (speaker.id === editForm.id) {
-            const updatedSpeaker = { ...speaker, ...editForm };
-            console.log('🎯 Updated speaker in cache:', updatedSpeaker);
-            return updatedSpeaker;
-          }
-          return speaker;
-        });
-      });
+      // 1. Immediate optimistic update - modify current speaker data in place
+      const updatedSpeakers = speakers.map(speaker => 
+        speaker.id === editForm.id ? { ...speaker, ...editForm } : speaker
+      );
       
-      // 2. Force immediate refresh of the component
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      // 2. Update parent component's data immediately
+      console.log('🔄 Updating parent speakers array with new data');
+      // Trigger parent refresh by modifying the refreshKey
+      window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
+        detail: { updatedSpeakers, speakerId: editForm.speakerId } 
+      }));
       
-      // 3. Force immediate parent component refresh to reflect changes
-      // This ensures the parent component re-renders with updated data
-      console.log('🚀 Dispatching speakerUpdated event for:', editForm.speakerId);
-      window.dispatchEvent(new CustomEvent('speakerUpdated', { detail: { speakerId: editForm.speakerId } }));
-      
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-      }, 50);
-      
-      // 3. NO force re-render to avoid visual interruption
-      
+      // 3. Close modal and show success
       setIsEditModalOpen(false);
       toast({
         title: "Success",
         description: "Speaker updated successfully",
       });
+      
+      // 4. Background sync without visual impact
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      }, 2000);
     },
     onError: (error) => {
       toast({
