@@ -16,13 +16,47 @@ export default function Agenda() {
   const { canEditContent, user, isProposer } = useAuth();
   const queryClient = useQueryClient();
 
-  // Live agenda items with forced refresh mechanism
-  const { data: agendaItems, isLoading: agendaLoading, refetch } = useQuery({
+  // Live agenda items with custom fetcher to ensure JSON response
+  const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
     queryKey: ['/api/agenda', refreshKey],
+    queryFn: async () => {
+      console.log('🔄 Custom fetch for agenda data');
+      const response = await fetch('/api/agenda', {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error(`Expected JSON, got ${contentType}`);
+      }
+      
+      const data = await response.json();
+      console.log('📋 Successfully fetched agenda:', Array.isArray(data) ? data.length : typeof data);
+      return Array.isArray(data) ? data : [];
+    },
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: false,
+  });
+
+  // Debug logging
+  console.log('Agenda query state:', { 
+    isLoading: agendaLoading, 
+    itemsCount: Array.isArray(agendaItems) ? agendaItems.length : 'NOT_ARRAY',
+    hasData: !!agendaItems,
+    dataType: typeof agendaItems,
+    error: error?.message,
+    refreshKey 
   });
 
   // Force refresh function for child components
