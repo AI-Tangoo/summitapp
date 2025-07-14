@@ -570,6 +570,26 @@ export default function AgendaBoard({
     if (!editMode) return;
     
     try {
+      console.log('🚀 Starting saveEditForm...');
+      
+      // Add navigation prevention during save
+      const originalPushState = window.history.pushState;
+      const originalReplaceState = window.history.replaceState;
+      
+      window.history.pushState = function(...args) {
+        console.log('⚠️ Preventing pushState during save:', args);
+        return;
+      };
+      
+      window.history.replaceState = function(...args) {
+        console.log('⚠️ Preventing replaceState during save:', args);
+        return;
+      };
+      
+      const cleanup = () => {
+        window.history.pushState = originalPushState;
+        window.history.replaceState = originalReplaceState;
+      };
       // Prepare the data with proper field mapping and ensure proper types
       const dataToSave = {
         title: (editFormData.title || '').trim(),
@@ -591,16 +611,28 @@ export default function AgendaBoard({
 
       console.log('Saving agenda item:', dataToSave);
 
-      const response = await fetch(`/api/agenda/${editMode.itemId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(dataToSave)
-      });
+      try {
+        const response = await fetch(`/api/agenda/${editMode.itemId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(dataToSave)
+        });
 
-      if (!response.ok) {
-        throw new Error(`Failed to update item: ${response.status}`);
+        console.log('📡 Fetch response status:', response.status, response.statusText);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('❌ API Error:', response.status, errorText);
+          throw new Error(`Failed to update item: ${response.status} ${errorText}`);
+        }
+
+        const responseData = await response.json();
+        console.log('✅ Successfully saved item:', responseData);
+      } catch (fetchError) {
+        console.error('❌ Fetch failed:', fetchError);
+        throw fetchError;
       }
       
       // Optimistic update for instant visual feedback
@@ -631,8 +663,12 @@ export default function AgendaBoard({
         title: "Success",
         description: "Session updated and repositioned in calendar",
       });
+      
+      cleanup();
     } catch (error) {
       console.error('Failed to save agenda item:', error);
+      
+      cleanup();
       
       // Don't redirect on error, just show toast
       setEditMode(null);
