@@ -29,7 +29,8 @@ import {
   insertCommentSchema,
   insertNotificationSchema,
   insertSessionColorSchema,
-  insertSuggestionSchema
+  insertSuggestionSchema,
+  insertSummitButtonSchema
 } from "@shared/schema";
 import { getCostReport } from "./middleware/cost-monitoring";
 import { nanoid } from "nanoid";
@@ -1240,6 +1241,77 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     } catch (error) {
       console.error("Error marking all notifications as read:", error);
       res.status(500).json({ error: "Failed to mark all notifications as read" });
+    }
+  });
+
+  // Summit Button API routes
+  app.get('/api/summit-buttons', async (req, res) => {
+    try {
+      const buttons = await storage.getSummitButtons();
+      res.json(buttons);
+    } catch (error) {
+      console.error("Error fetching summit buttons:", error);
+      res.status(500).json({ message: "Failed to fetch summit buttons" });
+    }
+  });
+
+  app.get('/api/summit-buttons/:id', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const button = await storage.getSummitButton(parseInt(id));
+      if (!button) {
+        return res.status(404).json({ message: "Button not found" });
+      }
+      res.json(button);
+    } catch (error) {
+      console.error("Error fetching summit button:", error);
+      res.status(500).json({ message: "Failed to fetch summit button" });
+    }
+  });
+
+  app.post('/api/summit-buttons', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const validatedData = insertSummitButtonSchema.parse(req.body);
+      const button = await storage.createSummitButton(validatedData);
+      res.status(201).json(button);
+    } catch (error) {
+      console.error("Error creating summit button:", error);
+      res.status(500).json({ message: "Failed to create summit button" });
+    }
+  });
+
+  app.put('/api/summit-buttons/:id', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertSummitButtonSchema.partial().parse(req.body);
+      const button = await storage.updateSummitButton(parseInt(id), validatedData);
+      res.json(button);
+    } catch (error) {
+      console.error("Error updating summit button:", error);
+      res.status(500).json({ message: "Failed to update summit button" });
+    }
+  });
+
+  app.delete('/api/summit-buttons/:id', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteSummitButton(parseInt(id));
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting summit button:", error);
+      res.status(500).json({ message: "Failed to delete summit button" });
+    }
+  });
+
+  app.put('/api/summit-buttons/:id/position', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { position } = req.body;
+      await storage.updateSummitButtonPosition(parseInt(id), position);
+      res.status(200).json({ success: true });
+    } catch (error) {
+      console.error("Error updating summit button position:", error);
+      res.status(500).json({ message: "Failed to update summit button position" });
     }
   });
 

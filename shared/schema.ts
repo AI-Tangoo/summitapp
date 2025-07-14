@@ -71,6 +71,19 @@ export const notificationReadStatus = pgTable("notification_read_status", {
   index("idx_notification_user_comment").on(table.userId, table.commentId),
 ]);
 
+// Dynamic summit buttons for homepage
+export const summitButtons = pgTable("summit_buttons", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull(),
+  url: text("url").notNull(),
+  position: integer("position").notNull().default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_summit_buttons_position").on(table.position),
+]);
+
 export const insertAgendaItemSchema = createInsertSchema(agendaItems).omit({
   id: true,
   createdAt: true,
@@ -302,7 +315,18 @@ export const insertSessionColorSchema = createInsertSchema(sessionColors).omit({
   updatedAt: true,
 });
 
+export const insertSummitButtonSchema = createInsertSchema(summitButtons).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  url: z.string().url("Please enter a valid URL"),
+  label: z.string().min(1, "Button label is required"),
+});
+
 export type InsertInvite = z.infer<typeof insertInviteSchema>;
 export type Invite = typeof invites.$inferSelect;
 export type InsertSessionColor = z.infer<typeof insertSessionColorSchema>;
 export type SessionColor = typeof sessionColors.$inferSelect;
+export type InsertSummitButton = z.infer<typeof insertSummitButtonSchema>;
+export type SummitButton = typeof summitButtons.$inferSelect;

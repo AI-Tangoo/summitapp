@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
-import { Shield, Users, Trash2, UserPlus, Mail, Palette } from "lucide-react";
+import { Shield, Users, Trash2, UserPlus, Mail, Palette, MousePointer2, Plus, Edit, GripVertical } from "lucide-react";
 import { Link } from "wouter";
 
 interface User {
@@ -24,6 +24,16 @@ interface User {
   role: string;
   status: string;
   createdAt: string;
+}
+
+interface SummitButton {
+  id: number;
+  label: string;
+  url: string;
+  position: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 
@@ -55,13 +65,19 @@ const getRoleBadgeVariant = (role: string) => {
 export default function Admin() {
   const { toast } = useToast();
   const { user, isAuthenticated, canManageUsers, isLoading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<'users'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'buttons'>('users');
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
   const [inviteRole, setInviteRole] = useState('viewer');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserRole, setNewUserRole] = useState('viewer');
   const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
+  
+  // Summit Button states
+  const [buttonDialogOpen, setButtonDialogOpen] = useState(false);
+  const [editingButton, setEditingButton] = useState<SummitButton | null>(null);
+  const [buttonLabel, setButtonLabel] = useState('');
+  const [buttonUrl, setButtonUrl] = useState('');
 
   // Add safety checks for user data
   if (authLoading) {
@@ -343,7 +359,28 @@ export default function Admin() {
           </Link>
         </div>
 
-        {/* User Management */}
+        {/* Tab Navigation */}
+        <div className="flex space-x-1 mb-8">
+          <Button
+            variant={activeTab === 'users' ? 'default' : 'outline'}
+            onClick={() => setActiveTab('users')}
+            className="flex items-center gap-2"
+          >
+            <Users className="h-4 w-4" />
+            User Management
+          </Button>
+          <Button
+            variant={activeTab === 'buttons' ? 'default' : 'outline'}
+            onClick={() => setActiveTab('buttons')}
+            className="flex items-center gap-2"
+          >
+            <MousePointer2 className="h-4 w-4" />
+            Summit Buttons
+          </Button>
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === 'users' && (
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -585,7 +622,284 @@ export default function Admin() {
               </CardContent>
             </Card>
           </div>
+        )}
+
+        {/* Summit Buttons Tab */}
+        {activeTab === 'buttons' && (
+          <SummitButtonsManagement />
+        )}
       </div>
+    </div>
+  );
+}
+
+// Summit Buttons Management Component
+function SummitButtonsManagement() {
+  const { toast } = useToast();
+  const [buttonDialogOpen, setButtonDialogOpen] = useState(false);
+  const [editingButton, setEditingButton] = useState<SummitButton | null>(null);
+  const [buttonLabel, setButtonLabel] = useState('');
+  const [buttonUrl, setButtonUrl] = useState('');
+
+  // Fetch summit buttons
+  const { data: buttons = [], isLoading: buttonsLoading } = useQuery<SummitButton[]>({
+    queryKey: ['/api/summit-buttons'],
+  });
+
+  // Create button mutation
+  const createButtonMutation = useMutation({
+    mutationFn: async (buttonData: { label: string; url: string }) => {
+      return await apiRequest('/api/summit-buttons', {
+        method: 'POST',
+        body: JSON.stringify(buttonData),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/summit-buttons'] });
+      handleCloseDialog();
+      toast({
+        title: "Success",
+        description: "Summit button created successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create summit button",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update button mutation
+  const updateButtonMutation = useMutation({
+    mutationFn: async ({ id, buttonData }: { id: number; buttonData: { label: string; url: string } }) => {
+      return await apiRequest(`/api/summit-buttons/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(buttonData),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/summit-buttons'] });
+      handleCloseDialog();
+      toast({
+        title: "Success",
+        description: "Summit button updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update summit button",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete button mutation
+  const deleteButtonMutation = useMutation({
+    mutationFn: async (buttonId: number) => {
+      return await apiRequest(`/api/summit-buttons/${buttonId}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/summit-buttons'] });
+      toast({
+        title: "Success",
+        description: "Summit button deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete summit button",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleOpenDialog = (button?: SummitButton) => {
+    if (button) {
+      setEditingButton(button);
+      setButtonLabel(button.label);
+      setButtonUrl(button.url);
+    } else {
+      setEditingButton(null);
+      setButtonLabel('');
+      setButtonUrl('');
+    }
+    setButtonDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setButtonDialogOpen(false);
+    setEditingButton(null);
+    setButtonLabel('');
+    setButtonUrl('');
+  };
+
+  const handleSubmit = () => {
+    if (!buttonLabel.trim() || !buttonUrl.trim()) {
+      toast({
+        title: "Error",
+        description: "Please fill in all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      new URL(buttonUrl);
+    } catch {
+      toast({
+        title: "Error",
+        description: "Please enter a valid URL",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const buttonData = { label: buttonLabel.trim(), url: buttonUrl.trim() };
+
+    if (editingButton) {
+      updateButtonMutation.mutate({ id: editingButton.id, buttonData });
+    } else {
+      createButtonMutation.mutate(buttonData);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <MousePointer2 className="h-5 w-5" />
+                Summit Buttons Management
+              </CardTitle>
+              <CardDescription>
+                Manage the dynamic buttons displayed on the homepage below the main navigation buttons
+              </CardDescription>
+            </div>
+            <Button onClick={() => handleOpenDialog()} className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Add Button
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {buttonsLoading ? (
+            <div className="text-center py-8">Loading buttons...</div>
+          ) : buttons.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              No summit buttons configured. Add your first button to get started.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {buttons.map((button) => (
+                <div key={button.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-semibold">{button.label}</h3>
+                      <Badge variant="outline">Position {button.position}</Badge>
+                    </div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">{button.url}</p>
+                    <p className="text-xs text-gray-500">
+                      Created {new Date(button.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenDialog(button)}
+                      className="flex items-center gap-2"
+                    >
+                      <Edit className="h-4 w-4" />
+                      Edit
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm" disabled={deleteButtonMutation.isPending}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete Button</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to delete the "{button.label}" button? This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => deleteButtonMutation.mutate(button.id)}
+                            className="bg-red-600 hover:bg-red-700"
+                          >
+                            Delete Button
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Button Dialog */}
+      <Dialog open={buttonDialogOpen} onOpenChange={setButtonDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingButton ? 'Edit Summit Button' : 'Add Summit Button'}</DialogTitle>
+            <DialogDescription>
+              {editingButton 
+                ? 'Update the button label and URL.'
+                : 'Create a new button that will appear on the homepage below the main navigation buttons.'
+              }
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="button-label">Button Label</Label>
+              <Input
+                id="button-label"
+                placeholder="e.g., View Speaker Profiles"
+                value={buttonLabel}
+                onChange={(e) => setButtonLabel(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="button-url">Button URL</Label>
+              <Input
+                id="button-url"
+                placeholder="e.g., https://example.com/speakers"
+                value={buttonUrl}
+                onChange={(e) => setButtonUrl(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseDialog}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit}
+              disabled={createButtonMutation.isPending || updateButtonMutation.isPending}
+            >
+              {createButtonMutation.isPending || updateButtonMutation.isPending 
+                ? 'Saving...' 
+                : editingButton ? 'Update Button' : 'Create Button'
+              }
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

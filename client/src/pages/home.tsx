@@ -1,6 +1,20 @@
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+
+interface SummitButton {
+  id: number;
+  label: string;
+  url: string;
+  position: number;
+  isActive: boolean;
+}
 
 export default function Home() {
+  // Fetch summit buttons
+  const { data: summitButtons = [] } = useQuery<SummitButton[]>({
+    queryKey: ['/api/summit-buttons'],
+  });
+
   return (
     <div>
       {/* Hero Section */}
@@ -29,6 +43,27 @@ export default function Home() {
               </div>
             </Link>
           </div>
+          
+          {/* Dynamic Summit Buttons */}
+          {summitButtons.length > 0 && (
+            <div className="mt-8">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
+                {summitButtons.map((button) => (
+                  <a
+                    key={button.id}
+                    href={button.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group w-full sm:w-auto"
+                  >
+                    <div className="bg-white bg-opacity-10 backdrop-blur-sm border border-white border-opacity-20 text-white font-medium py-3 px-6 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-opacity-20 cursor-pointer">
+                      <span className="text-lg">{button.label}</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

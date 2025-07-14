@@ -12,6 +12,7 @@ import {
   suggestions,
   statusFilterConfig,
   notificationReadStatus,
+  summitButtons,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -36,6 +37,8 @@ import {
   type InsertSuggestion,
   type StatusFilterConfig,
   type InsertStatusFilterConfig,
+  type SummitButton,
+  type InsertSummitButton,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull } from "drizzle-orm";
@@ -130,6 +133,14 @@ export interface IStorage {
   getStatusFilterConfig(role: string): Promise<StatusFilterConfig | undefined>;
   upsertStatusFilterConfig(config: InsertStatusFilterConfig): Promise<StatusFilterConfig>;
   deleteStatusFilterConfig(role: string): Promise<void>;
+  
+  // Summit Button management
+  getSummitButtons(): Promise<SummitButton[]>;
+  getSummitButton(id: number): Promise<SummitButton | undefined>;
+  createSummitButton(button: InsertSummitButton): Promise<SummitButton>;
+  updateSummitButton(id: number, button: Partial<InsertSummitButton>): Promise<SummitButton>;
+  deleteSummitButton(id: number): Promise<void>;
+  updateSummitButtonPosition(id: number, position: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -943,6 +954,72 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(statusFilterConfig)
       .where(eq(statusFilterConfig.role, role));
+  }
+
+  // Summit Button management
+  async getSummitButtons(): Promise<SummitButton[]> {
+    const buttons = await db
+      .select()
+      .from(summitButtons)
+      .where(eq(summitButtons.isActive, true))
+      .orderBy(asc(summitButtons.position));
+    return buttons;
+  }
+
+  async getSummitButton(id: number): Promise<SummitButton | undefined> {
+    const [button] = await db
+      .select()
+      .from(summitButtons)
+      .where(eq(summitButtons.id, id));
+    return button;
+  }
+
+  async createSummitButton(buttonData: InsertSummitButton): Promise<SummitButton> {
+    // Get the next position
+    const lastButton = await db
+      .select()
+      .from(summitButtons)
+      .orderBy(desc(summitButtons.position))
+      .limit(1);
+    
+    const nextPosition = lastButton.length > 0 ? (lastButton[0].position || 0) + 1 : 0;
+    
+    const [button] = await db
+      .insert(summitButtons)
+      .values({
+        ...buttonData,
+        position: nextPosition,
+      })
+      .returning();
+    
+    return button;
+  }
+
+  async updateSummitButton(id: number, buttonData: Partial<InsertSummitButton>): Promise<SummitButton> {
+    const [button] = await db
+      .update(summitButtons)
+      .set({
+        ...buttonData,
+        updatedAt: new Date(),
+      })
+      .where(eq(summitButtons.id, id))
+      .returning();
+    
+    return button;
+  }
+
+  async deleteSummitButton(id: number): Promise<void> {
+    await db
+      .update(summitButtons)
+      .set({ isActive: false })
+      .where(eq(summitButtons.id, id));
+  }
+
+  async updateSummitButtonPosition(id: number, position: number): Promise<void> {
+    await db
+      .update(summitButtons)
+      .set({ position, updatedAt: new Date() })
+      .where(eq(summitButtons.id, id));
   }
 }
 
