@@ -148,6 +148,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteUser(id);
+      
+      // Clear users cache to ensure immediate UI updates
+      clearRequestCache('users');
+      clearRequestCache('users:all');
+      
       res.status(204).end();
     } catch (error) {
       console.error("Error deleting user:", error);

@@ -230,6 +230,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUser(id: string): Promise<void> {
+    // Get user data before deletion to clear email cache
+    const userToDelete = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    const userEmail = userToDelete[0]?.email;
+    
     // Delete all related records first to avoid foreign key constraint violations
     
     // Delete user's notifications
@@ -269,6 +273,13 @@ export class DatabaseStorage implements IStorage {
     
     // Finally delete the user
     await db.delete(users).where(eq(users.id, id));
+    
+    // Clear all user-related cache entries
+    appCache.delete(`user:${id}`);
+    if (userEmail) {
+      appCache.delete(`user:email:${userEmail}`);
+      console.log(`🗑️ Cleared cache for user email: ${userEmail}`);
+    }
   }
 
   async inviteUser(email: string, role: string, invitedBy: string): Promise<User> {
