@@ -60,17 +60,26 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 COMPLETE OVERRIDE - Using agenda system approach');
+      console.log('🚀 DIRECT UPDATE - Bypassing all cache systems');
       console.log('📦 Server returned speaker:', updatedSpeaker);
       
-      // STEP 1: Close modal immediately for instant feedback
+      // STEP 1: Close modal immediately
       setIsEditModalOpen(false);
       
-      // STEP 2: Complete cache annihilation like agenda system
-      queryClient.clear(); // Nuclear option - clear everything
+      // STEP 2: Show success message immediately
+      toast({
+        title: "Success",
+        description: `Speaker updated to ${updatedSpeaker.status}`,
+      });
       
-      // STEP 3: Force complete page refresh like agenda system  
-      window.location.reload();
+      // STEP 3: Direct parent notification with the exact updated data
+      window.dispatchEvent(new CustomEvent('directSpeakerUpdate', { 
+        detail: { 
+          speakerId: updatedSpeaker.speakerId,
+          updatedSpeaker: updatedSpeaker,
+          timestamp: Date.now()
+        } 
+      }));
     },
     onError: (error) => {
       toast({

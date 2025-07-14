@@ -226,34 +226,35 @@ export default function Speakers() {
       // No immediate refresh to prevent visual interruption
     };
 
-    const handleForceSpeakerRefresh = (event: any) => {
-      console.log('🔄 FORCE speaker refresh received - IMMEDIATE UPDATE');
+    const handleDirectSpeakerUpdate = (event: any) => {
+      console.log('🎯 DIRECT speaker update received');
       console.log('📦 Event detail:', event.detail);
       
-      // NUCLEAR OPTION: Force complete cache reset and immediate re-render
-      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      const { updatedSpeaker } = event.detail;
       
-      // Force multiple state updates for immediate effect
+      // DIRECT approach: Force speakers data state to update immediately
+      setSpeakers(prevSpeakers => {
+        if (!prevSpeakers) return prevSpeakers;
+        console.log('⚡ Directly updating speakers array');
+        const newSpeakers = prevSpeakers.map(speaker => 
+          speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
+        );
+        console.log('✅ Direct speakers update complete');
+        return newSpeakers;
+      });
+      
+      // Force UI refresh
       setRefreshKey(prev => prev + 1);
       forceRefresh();
-      
-      // Force immediate re-render with timeout
-      setTimeout(() => {
-        setRefreshKey(prev => prev + 1);
-        forceRefresh();
-      }, 100);
-      
-      console.log('✅ Nuclear refresh operations completed');
     };
 
     window.addEventListener('switchToSpeakerProfile', handleSwitchToProfile);
     window.addEventListener('speakerUpdated', handleSpeakerUpdated);
-    window.addEventListener('forceSpeakerRefresh', handleForceSpeakerRefresh);
+    window.addEventListener('directSpeakerUpdate', handleDirectSpeakerUpdate);
     return () => {
       window.removeEventListener('switchToSpeakerProfile', handleSwitchToProfile);
       window.removeEventListener('speakerUpdated', handleSpeakerUpdated);
-      window.removeEventListener('forceSpeakerRefresh', handleForceSpeakerRefresh);
+      window.removeEventListener('directSpeakerUpdate', handleDirectSpeakerUpdate);
     };
   }, [queryClient]);
 
