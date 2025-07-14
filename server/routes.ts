@@ -752,7 +752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const commentId = parseInt(req.params.commentId);
       await storage.deleteSpeakerComment(commentId);
-      res.status(204).send();
+      res.status(204).end();
     } catch (error) {
       console.error("Error deleting speaker comment:", error);
       res.status(500).json({ message: "Failed to delete comment" });
@@ -764,7 +764,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const commentId = parseInt(req.params.commentId);
       await storage.deleteSpeakerComment(commentId);
-      res.status(204).send();
+      res.status(204).end();
     } catch (error) {
       console.error("Error deleting comment:", error);
       res.status(500).json({ message: "Failed to delete comment" });
