@@ -563,10 +563,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSpeaker(id: number): Promise<void> {
-    // First delete all comments for this speaker
-    await db.delete(speakerComments).where(eq(speakerComments.speakerId, id));
-    // Then delete the speaker
-    await db.delete(speakers).where(eq(speakers.id, id));
+    console.log(`🗑️ Deleting speaker with ID: ${id}`);
+    try {
+      // First delete all comments for this speaker
+      console.log(`🗑️ Deleting comments for speaker ${id}`);
+      await db.delete(speakerComments).where(eq(speakerComments.speakerId, id));
+      console.log(`🗑️ Comments deleted for speaker ${id}`);
+      
+      // Then delete the speaker
+      console.log(`🗑️ Deleting speaker ${id}`);
+      await db.delete(speakers).where(eq(speakers.id, id));
+      console.log(`✅ Speaker ${id} deleted successfully`);
+    } catch (error) {
+      console.error(`❌ Error in deleteSpeaker for ID ${id}:`, error);
+      throw error;
+    }
   }
 
   async updateSpeakerVisibility(id: number, hidden: boolean): Promise<void> {
