@@ -227,13 +227,10 @@ export default function Speakers() {
     };
 
     const handleForceSpeakerRefresh = (event: any) => {
-      console.log('🔄 Force speaker refresh received');
-      // Force immediate complete data refresh
-      setTimeout(() => {
-        queryClient.removeQueries({ queryKey: ['/api/speakers'] });
-        queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-        forceRefresh();
-      }, 50);
+      console.log('🔄 Force speaker refresh received - agenda-style instant update');
+      // Immediate local state refresh without async operations
+      setRefreshKey(prev => prev + 1);
+      forceRefresh();
     };
 
     window.addEventListener('switchToSpeakerProfile', handleSwitchToProfile);

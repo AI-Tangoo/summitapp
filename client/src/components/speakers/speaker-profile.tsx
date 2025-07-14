@@ -53,40 +53,39 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
 
   const updateSpeakerMutation = useMutation({
     mutationFn: async (data: Partial<Speaker>) => {
+      console.log('🚀 Sending speaker update request');
       return await apiRequest(`/api/speakers/${editForm.id}`, {
         method: 'PUT',
         body: JSON.stringify(data)
       });
     },
     onSuccess: (updatedSpeaker) => {
-      console.log('🚀 Speaker updated successfully, server returned:', JSON.stringify(updatedSpeaker, null, 2));
-      console.log('🔍 EditForm data that was sent:', JSON.stringify(editForm, null, 2));
-      console.log('✅ Server returned status:', updatedSpeaker.status);
-      console.log('✅ EditForm sent status:', editForm.status);
+      console.log('🚀 Speaker updated successfully - implementing agenda-style smooth update');
       
-      // Update the cache immediately with server response
+      // 1. IMMEDIATE optimistic update - update cache instantly with server response
       queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
         if (!oldData) return oldData;
-        console.log('🔄 Updating cache with server response');
+        console.log('⚡ Immediate cache update with server data');
         return oldData.map(speaker => 
           speaker.id === updatedSpeaker.id ? updatedSpeaker : speaker
         );
       });
       
-      // Close modal immediately for instant feedback
+      // 2. Close modal instantly for immediate feedback
       setIsEditModalOpen(false);
       
-      // Show success message
+      // 3. Show success message
       toast({
         title: "Success",
         description: "Speaker updated successfully",
       });
       
-      // Trigger parent refresh immediately
-      console.log('🔄 Triggering parent refresh');
+      // 4. Trigger immediate parent component re-render
       window.dispatchEvent(new CustomEvent('forceSpeakerRefresh', { 
-        detail: { speakerId: editForm.speakerId } 
+        detail: { speakerId: editForm.speakerId, updatedSpeaker } 
       }));
+      
+      // 5. No additional async operations - keep it simple like agenda system
     },
     onError: (error) => {
       toast({
