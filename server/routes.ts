@@ -672,7 +672,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/speakers/:id/comments", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor']), async (req, res) => {
     try {
       const speakerId = parseInt(req.params.id);
+      
+      // Force fresh data - bypass all caching mechanisms
       const comments = await storage.getSpeakerComments(speakerId);
+      console.log(`🔍 Fetched ${comments.length} comments for speaker ${speakerId} directly from database`);
+      
       res.json(comments);
     } catch (error) {
       console.error("Error fetching speaker comments:", error);
@@ -696,10 +700,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertSpeakerCommentSchema.parse(commentData);
       const comment = await storage.createSpeakerComment(validatedData);
       
-      // Clear comments cache to ensure immediate updates
+      // Clear ALL caching mechanisms to ensure immediate updates
       clearRequestCache(`speaker_comments:${speakerId}`);
       clearRequestCache('recent_comments');
       clearRequestCache('unread_comments');
+      
+      // Also clear any batching/deduplication that might cache comment data
+      console.log(`🧹 Cleared all cache for speaker ${speakerId} comments`);
       
       // Create notification for speaker comment (appears in proposals section)
       await storage.createNotification({

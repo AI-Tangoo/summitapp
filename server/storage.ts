@@ -604,11 +604,17 @@ export class DatabaseStorage implements IStorage {
 
   // Speaker comment management
   async getSpeakerComments(speakerId: number): Promise<SpeakerComment[]> {
-    return await db
+    console.log(`🔍 getSpeakerComments() - Fetching fresh comments from database for speaker ${speakerId}`);
+    const comments = await db
       .select()
       .from(speakerComments)
       .where(eq(speakerComments.speakerId, speakerId))
       .orderBy(desc(speakerComments.createdAt));
+    console.log(`📋 Found ${comments.length} comments in database for speaker ${speakerId}`);
+    if (comments.length > 0) {
+      console.log(`📝 Latest comment: ID ${comments[0].id} - "${comments[0].comment.substring(0, 50)}..."`);
+    }
+    return comments;
   }
 
   async createSpeakerComment(comment: InsertSpeakerComment): Promise<SpeakerComment> {
