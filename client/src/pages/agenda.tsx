@@ -132,9 +132,15 @@ export default function Agenda() {
           onDataChange={() => {
             console.log('🔄 AgendaBoard data change - forcing complete refresh');
             const newKey = Date.now();
+            console.log('🔑 Setting new refresh key:', newKey);
             setRefreshKey(newKey);
             queryClient.clear();
-            forceRefresh();
+            
+            // Force immediate data fetch with new key
+            setTimeout(() => {
+              console.log('⚡ Calling forceRefresh after key update');
+              forceRefresh();
+            }, 50);
           }}
         />
       )}

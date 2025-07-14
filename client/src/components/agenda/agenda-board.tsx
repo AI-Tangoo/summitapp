@@ -432,15 +432,11 @@ export default function AgendaBoard({
       queryClient.clear();
       console.log('✅ Session updated successfully - refreshing display...');
       
-      // Use the same approach as the main mutation for consistency
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      
-      const timestamp = Date.now();
-      setForceRenderKey(timestamp);
-      
-      setTimeout(() => setForceRenderKey(timestamp + 1), 100);
-      setTimeout(() => setForceRenderKey(timestamp + 2), 200);
+      // Force parent refresh for popover edits
+      if (onDataChange) {
+        console.log('🔄 Popover edit - triggering parent refresh');
+        onDataChange();
+      }
       
       toast({
         title: "Success",
@@ -611,10 +607,15 @@ export default function AgendaBoard({
         );
       });
       
-      // Server-side cache is now cleared automatically, trigger simple refetch
-      console.log('🔄 Server cache cleared, triggering fresh data fetch');
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      setForceRenderKey(Date.now());
+      // Force parent refresh for edit form save
+      console.log('💾 Edit form save success - calling parent refresh');
+      if (onDataChange) {
+        console.log('🔄 Calling parent data change from edit form');
+        onDataChange();
+        console.log('✅ Parent refresh called from edit form');
+      } else {
+        console.error('❌ NO onDataChange callback in edit form!');
+      }
       
       setEditMode(null);
       setEditFormData({});
@@ -776,36 +777,21 @@ export default function AgendaBoard({
       setForceRenderKey(prev => prev + 1);
     },
     onSuccess: async () => {
-      console.log('🚀 Update mutation success - implementing page refresh approach');
+      console.log('🚀 Update mutation success - forcing parent refresh');
       
       // Close editing states immediately
       setFixedPopover(null);
       setEditingTile(null);
       setEditMode(null);
       
-      // Clear all caches
-      queryClient.clear();
-      
-      // Show user feedback
-      console.log('✅ Session updated successfully - refreshing display...');
-      
-      // Immediate data refresh with forced re-render instead of page refresh
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      
-      // Force multiple render key changes to ensure fresh component mount
-      const timestamp = Date.now();
-      setForceRenderKey(timestamp);
-      
-      setTimeout(() => setForceRenderKey(timestamp + 1), 100);
-      setTimeout(() => setForceRenderKey(timestamp + 2), 200);
-      
-      // Force parent page refresh with multiple calls
+      // CRITICAL: Force parent refresh FIRST before any other operations
+      console.log('✅ Mutation success - checking for onDataChange callback:', !!onDataChange);
       if (onDataChange) {
-        onDataChange(); // Immediate
-        setTimeout(() => onDataChange(), 50);  // Quick follow-up
-        setTimeout(() => onDataChange(), 150); // Medium delay  
-        setTimeout(() => onDataChange(), 300); // Final refresh
+        console.log('🔄 Calling parent data change callback NOW');
+        onDataChange();
+        console.log('✅ Parent data change callback completed');
+      } else {
+        console.error('❌ NO onDataChange callback available!');
       }
     },
     onSettled: async () => {
