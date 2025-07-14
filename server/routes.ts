@@ -255,7 +255,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log("Request body keys:", Object.keys(req.body));
     console.log("Content-Type:", req.get('Content-Type'));
     next();
-  }, isAuthenticated, async (req, res) => {
+  }, isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
     try {
       console.log("=== CREATE AGENDA ITEM DEBUG ===");
       console.log("Raw request body:", JSON.stringify(req.body, null, 2));

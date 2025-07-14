@@ -311,8 +311,8 @@ export function requireRole(roles: string[]) {
     const userId = req.user.claims.sub;
     const user = await storage.getUser(userId);
     
-    if (!user || !roles.includes(user.role)) {
-      return res.status(403).json({ message: "Forbidden: Insufficient permissions" });
+    if (!user || !roles.includes(user.role) || user.status !== 'active') {
+      return res.status(403).json({ message: "Forbidden: Insufficient permissions or account not active" });
     }
 
     req.currentUser = user;
