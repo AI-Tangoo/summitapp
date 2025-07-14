@@ -41,6 +41,7 @@ import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull } from "drizzle-orm";
 import { appCache } from "./cache";
 import { getDynamicLimits, requestQueue, RequestPriority } from "./middleware/autoscale-optimization";
+import { batchSimilarQueries } from "./middleware/database-optimization";
 
 export interface IStorage {
   // User management for Replit Auth
@@ -134,21 +135,29 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   // User management for Replit Auth
   async getUser(id: string): Promise<User | undefined> {
-    // Check cache first to reduce database calls
+    // Enhanced caching with batch operations
     const cacheKey = `user:${id}`;
     const cachedUser = appCache.get<User>(cacheKey);
     if (cachedUser) {
       return cachedUser;
     }
 
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    
-    // Cache for 5 minutes to reduce future database calls
-    if (user) {
-      appCache.set(cacheKey, user, 5 * 60 * 1000);
-    }
-    
-    return user;
+    // Use batch operation to prevent duplicate queries
+    return await batchSimilarQueries(
+      `getUser:${id}`,
+      async () => {
+        const [user] = await db.select().from(users).where(eq(users.id, id));
+        // Extended cache for user data since it changes infrequently
+        if (user) {
+          appCache.set(cacheKey, user, 10 * 60 * 1000); // 10 minutes
+          // Also cache by email for faster lookups
+          if (user.email) {
+            appCache.set(`user:email:${user.email}`, user, 10 * 60 * 1000);
+          }
+        }
+        return user;
+      }
+    );
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -278,23 +287,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    // Check cache first to reduce database calls
+    // Enhanced caching with batch operations
     const cacheKey = `user:email:${email}`;
     const cachedUser = appCache.get<User>(cacheKey);
     if (cachedUser) {
       return cachedUser;
     }
 
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    
-    // Cache for 5 minutes to reduce future database calls
-    if (user) {
-      appCache.set(cacheKey, user, 5 * 60 * 1000);
-      // Also cache by ID for consistency
-      appCache.set(`user:${user.id}`, user, 5 * 60 * 1000);
-    }
-    
-    return user;
+    // Use batch operation to prevent duplicate queries
+    return await batchSimilarQueries(
+      `getUserByEmail:${email}`,
+      async () => {
+        const [user] = await db.select().from(users).where(eq(users.email, email));
+        // Extended cache for user data since it changes infrequently
+        if (user) {
+          appCache.set(cacheKey, user, 10 * 60 * 1000); // 10 minutes
+          // Also cache by ID for consistency
+          appCache.set(`user:${user.id}`, user, 10 * 60 * 1000);
+        }
+        return user;
+      }
+    );
   }
 
   async updateExistingUserWithReplitId(
@@ -373,16 +386,33 @@ export class DatabaseStorage implements IStorage {
 
 
   async getAgendaItems(): Promise<AgendaItem[]> {
-    return await requestQueue.enqueue(
+    // Enhanced caching for agenda items
+    const cacheKey = 'agenda:items:all';
+    const cached = appCache.get<AgendaItem[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    return await batchSimilarQueries(
+      'getAgendaItems',
       async () => {
-        const { db } = await import("./db");
-        const { asc } = await import("drizzle-orm");
-        const limits = getDynamicLimits();
-        const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
-        // Apply dynamic limits
-        return items.slice(0, limits.maxAgendaItems);
+        const items = await requestQueue.enqueue(
+          async () => {
+            const { db } = await import("./db");
+            const { asc } = await import("drizzle-orm");
+            const limits = getDynamicLimits();
+            const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
+            // Apply dynamic limits
+            return items.slice(0, limits.maxAgendaItems);
+          },
+          RequestPriority.HIGH
+        );
+        
+        // Cache for 2 minutes since agenda changes moderately
+        appCache.set(cacheKey, items, 2 * 60 * 1000);
+        return items;
       },
-      RequestPriority.HIGH
+      3000 // 3 second batching window
     );
   }
 
@@ -500,33 +530,38 @@ export class DatabaseStorage implements IStorage {
 
   // Speaker management methods
   async getSpeakers(includeHidden: boolean = false): Promise<Speaker[]> {
-    // Cache speakers list to reduce expensive queries
+    // Enhanced caching for speakers
     const cacheKey = `speakers:${includeHidden ? 'all' : 'visible'}`;
     const cachedSpeakers = appCache.get<Speaker[]>(cacheKey);
     if (cachedSpeakers) {
       return cachedSpeakers;
     }
 
-    const { db } = await import("./db");
-    const { asc, eq, or, isNull } = await import("drizzle-orm");
-    
-    let speakersList: Speaker[];
-    
-    if (!includeHidden) {
-      // Show speakers where hidden is false OR null (default visible)
-      speakersList = await db.select().from(speakers)
-        .where(or(eq(speakers.hidden, false), isNull(speakers.hidden)))
-        .orderBy(asc(speakers.name));
-    } else {
-      // Show all speakers
-      speakersList = await db.select().from(speakers)
-        .orderBy(asc(speakers.name));
-    }
-    
-    // Cache for 10 minutes since speakers don't change frequently
-    appCache.set(cacheKey, speakersList, 10 * 60 * 1000);
-    
-    return speakersList;
+    return await batchSimilarQueries(
+      `getSpeakers:${includeHidden}`,
+      async () => {
+        const { db } = await import("./db");
+        const { asc, eq, or, isNull } = await import("drizzle-orm");
+        
+        let speakersList: Speaker[];
+        
+        if (!includeHidden) {
+          // Optimized query with index usage
+          speakersList = await db.select().from(speakers)
+            .where(or(eq(speakers.hidden, false), isNull(speakers.hidden)))
+            .orderBy(asc(speakers.name));
+        } else {
+          speakersList = await db.select().from(speakers)
+            .orderBy(asc(speakers.name));
+        }
+        
+        // Extended cache for speakers since they change infrequently
+        appCache.set(cacheKey, speakersList, 15 * 60 * 1000); // 15 minutes
+        
+        return speakersList;
+      },
+      5000 // 5 second batching window
+    );
   }
 
   async getSpeaker(id: number): Promise<Speaker | undefined> {

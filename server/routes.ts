@@ -30,6 +30,7 @@ import {
   insertSessionColorSchema,
   insertSuggestionSchema
 } from "@shared/schema";
+import { getCostReport } from "./middleware/cost-monitoring";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -48,6 +49,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Health check endpoint for autoscale monitoring
   app.get('/health', healthCheckEndpoint());
+
+  // Cost optimization monitoring endpoint (Admin only)
+  app.get('/api/cost-report', isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const report = getCostReport();
+      res.json(report);
+    } catch (error) {
+      console.error("Error generating cost report:", error);
+      res.status(500).json({ error: "Failed to generate cost report" });
+    }
+  });
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {

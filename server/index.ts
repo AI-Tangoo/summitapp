@@ -2,9 +2,10 @@ import express, { type Request, Response, NextFunction } from "express";
 import compression from "compression";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { monitorDatabaseConnections, setupGracefulShutdown } from "./middleware/database-optimization";
+import { monitorDatabaseConnections, setupGracefulShutdown, smartQueryCache, trackQueryPerformance, autoDataPruning } from "./middleware/database-optimization";
 import { warmDatabaseConnections } from "./middleware/aggressive-optimization";
 import { initializeAutoscaleOptimizations } from "./middleware/autoscale-optimization";
+import { costTrackingMiddleware, cachingMetricsMiddleware, startCostMonitoring } from "./middleware/cost-monitoring";
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
@@ -51,11 +52,19 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize aggressive cost optimization
+  // Initialize comprehensive cost optimization
   monitorDatabaseConnections();
   setupGracefulShutdown();
   warmDatabaseConnections(); // Keep connections warm for autoscale
   initializeAutoscaleOptimizations(); // Autoscale-specific optimizations
+  autoDataPruning(); // Automatic data cleanup
+  startCostMonitoring(); // Advanced cost monitoring
+  
+  // Add comprehensive optimization middleware
+  app.use(costTrackingMiddleware());
+  app.use(cachingMetricsMiddleware());
+  app.use(trackQueryPerformance());
+  app.use(smartQueryCache());
   
   const server = await registerRoutes(app);
 
