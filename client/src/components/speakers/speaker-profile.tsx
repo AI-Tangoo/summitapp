@@ -59,7 +59,21 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: () => {
+      // SMOOTH speaker update strategy - no visual interruption
+      console.log('🚀 Speaker updated - smooth background update');
+      
+      // 1. Optimistic update for immediate visual feedback
+      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(speaker => speaker.id === editForm.id ? { ...speaker, ...editForm } : speaker);
+      });
+      
+      // 2. Silently invalidate and refetch data in background
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      
+      // 3. NO force re-render to avoid visual interruption
+      
       setIsEditModalOpen(false);
       toast({
         title: "Success",
@@ -106,7 +120,21 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
       });
     },
     onSuccess: () => {
+      // SMOOTH hide/show update strategy - no visual interruption
+      console.log('🚀 Speaker hide/show updated - smooth background update');
+      
+      // 1. Optimistic update for immediate visual feedback
+      queryClient.setQueryData(['/api/speakers'], (oldData: Speaker[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(s => s.id === speaker.id ? { ...s, hidden: !speaker.hidden } : s);
+      });
+      
+      // 2. Silently invalidate and refetch data in background
       queryClient.invalidateQueries({ queryKey: ["/api/speakers"] });
+      queryClient.refetchQueries({ queryKey: ["/api/speakers"] });
+      
+      // 3. NO force re-render to avoid visual interruption
+      
       toast({
         title: speaker.hidden ? "Speaker shown" : "Speaker hidden",
         description: speaker.hidden ? "Speaker is now visible to all users." : "Speaker is now hidden from public view.",

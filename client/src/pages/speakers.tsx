@@ -56,18 +56,21 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // CRITICAL: Trigger immediate refresh
-      console.log('🚀 Speaker visibility updated, triggering immediate refresh');
+      // SMOOTH visibility update strategy - no visual interruption
+      console.log('🚀 Speaker visibility updated - smooth background update');
       
-      // Multiple refresh strategies for immediate update
-      queryClient.clear();
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-      forceRefresh();
+      // 1. Optimistic update for immediate visual feedback  
+      const mutationVariables = arguments[0] as { id: number; visible: boolean };
+      queryClient.setQueryData(['/api/speakers', { includeHidden }, refreshKey], (oldData: Speaker[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(speaker => speaker.id === mutationVariables.id ? { ...speaker, visible: mutationVariables.visible } : speaker);
+      });
       
-      // Force multiple refreshes
-      setTimeout(() => forceRefresh(), 50);
-      setTimeout(() => forceRefresh(), 200);
+      // 2. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
+      
+      // 3. NO force re-render to avoid visual interruption
       
       toast({ title: "Speaker visibility updated" });
     },
@@ -136,18 +139,15 @@ export default function Speakers() {
       });
     },
     onSuccess: async () => {
-      // CRITICAL: Trigger immediate refresh
-      console.log('🚀 New speaker created, triggering immediate refresh');
+      // SMOOTH speaker creation strategy - no visual interruption
+      console.log('🚀 New speaker created - smooth background update');
       
-      // Multiple refresh strategies for immediate update
-      queryClient.clear();
-      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-      forceRefresh();
+      // 1. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
       
-      // Force multiple refreshes for immediate update
-      setTimeout(() => forceRefresh(), 50);
-      setTimeout(() => forceRefresh(), 200);
+      // 2. NO force re-render to avoid visual interruption
+      // The React Query will automatically update the UI when fresh data arrives
       
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});
