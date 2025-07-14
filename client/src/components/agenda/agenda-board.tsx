@@ -421,24 +421,20 @@ export default function AgendaBoard({
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
-      // CRITICAL: Complete refresh sequence for immediate UI update
-      console.log('🔄 Tile edit saved - triggering immediate UI refresh');
-      
-      // Force new render BEFORE data refetch to clear stale state
-      setForceRenderKey(Date.now());
+      console.log('🔄 Tile edit saved - implementing page refresh for consistency');
       
       // Close popover and clear editing states immediately
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
       
-      // Progressive parent refresh for immediate visual update
-      if (onDataChange) {
-        onDataChange(); // Immediate
-        setTimeout(() => onDataChange(), 10);  // Quick follow-up
-        setTimeout(() => onDataChange(), 50);  // Short delay
-        setTimeout(() => onDataChange(), 200); // Final update
-      }
+      // Clear cache and refresh page for fresh data
+      queryClient.clear();
+      console.log('✅ Session updated successfully - refreshing display...');
+      
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
       
       toast({
         title: "Success",
@@ -654,8 +650,12 @@ export default function AgendaBoard({
   }, []);
   
   const agendaByDay = useMemo(() => {
-    console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString());
+    console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString(), 'renderKey:', forceRenderKey);
     if (!agendaItems) return {};
+    
+    // Force fresh object creation to prevent stale references
+    const freshItems = JSON.parse(JSON.stringify(agendaItems));
+    console.log('🔄 Using fresh items copy to prevent stale data');
     
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
@@ -675,8 +675,8 @@ export default function AgendaBoard({
       'day-5': '09:30'
     };
     
-    agendaItems.forEach(item => {
-      console.log(`📋 Processing item: ${item.title} - startTime: ${item.startTime}, color: ${item.color}, objective: ${item.objective}`);
+    freshItems.forEach((item: any) => {
+      console.log(`📋 Processing fresh item: ${item.title} - startTime: ${item.startTime}, color: ${item.color}, objective: ${item.objective}`);
       if (!grouped[item.dayId]) {
         grouped[item.dayId] = {
           title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
@@ -770,32 +770,23 @@ export default function AgendaBoard({
       setForceRenderKey(prev => prev + 1);
     },
     onSuccess: async () => {
-      // CRITICAL: Force complete UI refresh with fresh data
-      console.log('🚀 Update mutation success - forcing complete refresh');
+      console.log('🚀 Update mutation success - implementing page refresh approach');
       
-      // Step 1: Clear all caches
-      queryClient.clear();
-      
-      // Step 2: Force new render key BEFORE refetch
-      setForceRenderKey(Date.now());
-      
-      // Step 3: Get fresh data
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      
-      // Step 4: Close editing states
+      // Close editing states immediately
       setFixedPopover(null);
       setEditingTile(null);
       setEditMode(null);
       
-      // Step 5: Trigger parent refresh immediately and progressively
-      if (onDataChange) {
-        onDataChange();
-        setTimeout(() => onDataChange(), 10);
-        setTimeout(() => onDataChange(), 50);
-        setTimeout(() => onDataChange(), 100);
-        setTimeout(() => onDataChange(), 200);
-      }
+      // Clear all caches
+      queryClient.clear();
+      
+      // Show user feedback
+      console.log('✅ Session updated successfully - refreshing display...');
+      
+      // Force page refresh to ensure fresh data (more reliable than state fixes)
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
     },
     onSettled: async () => {
       // Secondary refresh as backup
@@ -1136,7 +1127,7 @@ export default function AgendaBoard({
     : dayDurations;
 
   return (
-    <div key={`agenda-board-main-${forceRenderKey}`} className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
+    <div key={`agenda-board-complete-${forceRenderKey}-${JSON.stringify(agendaItems?.slice(0, 3)?.map(i => i.startTime))}`} className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Unified Sticky Header Container */}
       <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
         {/* Premium Executive Header */}
@@ -1305,7 +1296,7 @@ export default function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, duration=${item.duration}, color=${item.color}, renderKey=${forceRenderKey}`);
+                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, duration=${item.duration}, color=${item.color}, renderKey=${forceRenderKey}, itemId=${item.id}`);
                   return {
                     ...item,
                     index,
