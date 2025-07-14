@@ -36,7 +36,15 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
       });
     },
     onSuccess: () => {
+      // Force complete cache refresh with multiple strategies
+      queryClient.removeQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
       queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      
+      // Trigger immediate refetch
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      }, 100);
+      
       setNewComment("");
       setReplyText("");
       setReplyTo(null);

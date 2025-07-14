@@ -696,6 +696,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertSpeakerCommentSchema.parse(commentData);
       const comment = await storage.createSpeakerComment(validatedData);
       
+      // Clear comments cache to ensure immediate updates
+      clearRequestCache(`speaker_comments:${speakerId}`);
+      clearRequestCache('recent_comments');
+      clearRequestCache('unread_comments');
+      
       // Create notification for speaker comment (appears in proposals section)
       await storage.createNotification({
         userId: req.user.claims.sub,
