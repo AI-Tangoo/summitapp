@@ -421,19 +421,23 @@ export default function AgendaBoard({
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
-      // Force immediate UI updates
+      // CRITICAL: Complete refresh sequence for immediate UI update
+      console.log('🔄 Tile edit saved - triggering immediate UI refresh');
+      
+      // Force new render BEFORE data refetch to clear stale state
       setForceRenderKey(Date.now());
       
-      // Close popover and clear editing states
+      // Close popover and clear editing states immediately
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
       
-      // Trigger parent refresh multiple times for immediate update
+      // Progressive parent refresh for immediate visual update
       if (onDataChange) {
-        onDataChange();
-        setTimeout(() => onDataChange(), 50);
-        setTimeout(() => onDataChange(), 200);
+        onDataChange(); // Immediate
+        setTimeout(() => onDataChange(), 10);  // Quick follow-up
+        setTimeout(() => onDataChange(), 50);  // Short delay
+        setTimeout(() => onDataChange(), 200); // Final update
       }
       
       toast({
@@ -765,23 +769,38 @@ export default function AgendaBoard({
       }
       setForceRenderKey(prev => prev + 1);
     },
-    onSettled: async () => {
-      // Force immediate UI updates
+    onSuccess: async () => {
+      // CRITICAL: Force complete UI refresh with fresh data
+      console.log('🚀 Update mutation success - forcing complete refresh');
+      
+      // Step 1: Clear all caches
+      queryClient.clear();
+      
+      // Step 2: Force new render key BEFORE refetch
       setForceRenderKey(Date.now());
+      
+      // Step 3: Get fresh data
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // Close popover and clear editing states
+      // Step 4: Close editing states
       setFixedPopover(null);
       setEditingTile(null);
       setEditMode(null);
       
-      // Trigger parent refresh multiple times for immediate update
+      // Step 5: Trigger parent refresh immediately and progressively
       if (onDataChange) {
         onDataChange();
+        setTimeout(() => onDataChange(), 10);
         setTimeout(() => onDataChange(), 50);
+        setTimeout(() => onDataChange(), 100);
         setTimeout(() => onDataChange(), 200);
       }
+    },
+    onSettled: async () => {
+      // Secondary refresh as backup
+      setForceRenderKey(Date.now());
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -1286,7 +1305,7 @@ export default function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, duration=${item.duration}, color=${item.color}`);
+                  console.log(`📍 Session "${item.title}": startTime=${item.startTime}, duration=${item.duration}, color=${item.color}, renderKey=${forceRenderKey}`);
                   return {
                     ...item,
                     index,
@@ -1348,10 +1367,22 @@ export default function AgendaBoard({
 
                   // Render each session in the group
                   return group.map((session: any, groupIndex: number) => {
-                    // Calculate precise positioning
+                    // Calculate precise positioning with forced recalculation
                     const minutesFromViewStart = Math.max(0, session.startTime - viewStartMinutes);
                     const topPosition = minutesFromViewStart * pixelsPerMinute;
                     const calculatedHeight = session.duration * pixelsPerMinute;
+                    
+                    // Debug positioning for mindfulness session
+                    if (session.title?.includes('Mindfulness')) {
+                      console.log(`🔧 POSITIONING for "${session.title}":`, {
+                        sessionStartTime: session.startTime,
+                        viewStartMinutes,
+                        minutesFromViewStart,
+                        topPosition,
+                        renderKey: forceRenderKey,
+                        actualStartTimeString: session.startTime ? `${Math.floor(session.startTime/60)}:${(session.startTime%60).toString().padStart(2, '0')}` : 'calculated'
+                      });
+                    }
                     
                     // Special handling for 15-minute sessions - make them minimal
                     const is15MinSession = session.duration === 15;
