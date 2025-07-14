@@ -408,10 +408,16 @@ export default function AgendaBoard({
       // CRITICAL: Complete cache invalidation and immediate fresh data fetch
       console.log('🔄 Session updated, forcing complete cache refresh');
       
-      // Force complete cache clearing and fresh data retrieval
-      await queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === '/api/agenda' });
-      queryClient.removeQueries({ predicate: query => query.queryKey[0] === '/api/agenda' });
-      await queryClient.refetchQueries({ predicate: query => query.queryKey[0] === '/api/agenda' });
+      // Force complete cache refresh with optimistic UI update
+      queryClient.setQueryData(['/api/agenda'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((item: any) => 
+          item.id === parseInt(editingTile.itemId) ? { ...item, ...dataToSave } : item
+        );
+      });
+      
+      // Invalidate and refetch for server sync
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       setForceRenderKey(Date.now());
       
       setEditingTile(null);
@@ -556,6 +562,14 @@ export default function AgendaBoard({
       
       // Optimistic update for instant visual feedback
       console.log('🚀 Applying optimistic update for instant visual feedback');
+      
+      // Optimistic update for immediate visual feedback
+      queryClient.setQueryData(['/api/agenda'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((item: any) => 
+          item.id === editMode.itemId ? { ...item, ...dataToSave } : item
+        );
+      });
       
       // Server-side cache is now cleared automatically, trigger simple refetch
       console.log('🔄 Server cache cleared, triggering fresh data fetch');

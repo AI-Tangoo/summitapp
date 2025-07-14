@@ -14,14 +14,13 @@ export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { canEditContent, user, isProposer } = useAuth();
 
-  // Live agenda items with complete cache bypass
+  // Live agenda items with intelligent cache management
   const { data: agendaItems, isLoading: agendaLoading } = useQuery({
-    queryKey: ['/api/agenda', Date.now()], // Force unique key for every render
+    queryKey: ['/api/agenda'],
     staleTime: 0,
     gcTime: 0, // TanStack Query v5
     refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    networkMode: 'always', // Always make network requests
+    refetchOnWindowFocus: false, // Prevent excessive refetching
   });
 
   const handleDownloadPDF = async () => {
