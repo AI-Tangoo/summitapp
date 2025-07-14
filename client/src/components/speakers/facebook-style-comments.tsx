@@ -35,35 +35,47 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
         body: JSON.stringify(data),
       });
     },
+    onMutate: async (data) => {
+      // Cancel outgoing refetches (so they don't overwrite our optimistic update)
+      await queryClient.cancelQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+
+      // Snapshot the previous value
+      const previousComments = queryClient.getQueryData(['/api/speakers', speakerId, 'comments']);
+
+      // Optimistically update to the new value
+      const optimisticComment = {
+        id: Date.now(), // Temporary ID
+        speakerId,
+        userId: user?.id || '',
+        comment: data.comment,
+        parentId: data.parentId || null,
+        createdAt: new Date().toISOString(),
+        user: {
+          email: user?.email || '',
+          firstName: user?.firstName || '',
+          lastName: user?.lastName || ''
+        }
+      };
+
+      queryClient.setQueryData(['/api/speakers', speakerId, 'comments'], (old: any) => 
+        old ? [optimisticComment, ...old] : [optimisticComment]
+      );
+
+      return { previousComments };
+    },
+    onError: (err, data, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      queryClient.setQueryData(['/api/speakers', speakerId, 'comments'], context?.previousComments);
+      toast({ title: "Failed to add comment", variant: "destructive" });
+    },
     onSuccess: () => {
-      // Nuclear cache invalidation - clear everything related to comments
-      queryClient.removeQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
-      queryClient.removeQueries({ queryKey: ['/api/speakers', speakerId] });
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      // Just invalidate and refetch to get the real data with correct IDs
       queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
-      
-      // Force immediate refetch with cache busting
-      const timestamp = Date.now();
-      setTimeout(() => {
-        queryClient.refetchQueries({ 
-          queryKey: ['/api/speakers', speakerId, 'comments'],
-          exact: false 
-        });
-        queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
-      }, 50);
-      
-      // Additional force refresh
-      setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
-      }, 200);
       
       setNewComment("");
       setReplyText("");
       setReplyTo(null);
       toast({ title: "Comment added successfully" });
-    },
-    onError: () => {
-      toast({ title: "Failed to add comment", variant: "destructive" });
     },
   });
 
@@ -74,7 +86,11 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
       });
     },
     onSuccess: () => {
+      // Smooth refresh for deletion
       queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      }, 100);
       toast({ title: "Comment deleted successfully" });
     },
     onError: () => {

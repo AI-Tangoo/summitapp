@@ -715,7 +715,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const smartCacheKey = `smart-query:/api/speakers/${speakerId}/comments:{}:${req.user.claims.sub}`;
       appCache.delete(smartCacheKey);
       
-      console.log(`🧹 Cleared all cache for speaker ${speakerId} comments including smart query cache`);
+      console.log(`🧹 Cleared cache for speaker ${speakerId} comments`);
       
       // Create notification for speaker comment (appears in proposals section)
       await storage.createNotification({
