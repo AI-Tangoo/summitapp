@@ -158,7 +158,8 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
   });
 
   const handleEdit = (speaker: Speaker) => {
-    setEditForm(speaker);
+    console.log('🔧 Opening edit modal for speaker:', speaker);
+    setEditForm({ ...speaker }); // Create a fresh copy
     setImageUploadMode('url');
     setIsEditModalOpen(true);
   };
@@ -178,7 +179,19 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
   const handleSave = () => {
     console.log('💾 Saving speaker with editForm:', editForm);
     console.log('🔢 EditForm ID:', editForm.id, 'Speaker ID:', speaker.id);
-    updateSpeakerMutation.mutate(editForm);
+    console.log('📊 Current status in form:', editForm.status);
+    console.log('📊 Current languages in form:', editForm.languages);
+    
+    // Ensure we're sending clean data
+    const cleanedData = {
+      ...editForm,
+      // Ensure proper data types
+      id: Number(editForm.id),
+      hidden: Boolean(editForm.hidden),
+    };
+    
+    console.log('🧹 Cleaned data for mutation:', cleanedData);
+    updateSpeakerMutation.mutate(cleanedData);
   };
 
   if (isLoading) {
@@ -427,7 +440,14 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
               </div>
               <div>
                 <Label htmlFor="status">Status</Label>
-                <Select value={editForm.status || ''} onValueChange={(value) => setEditForm({ ...editForm, status: value })}>
+                <Select 
+                  value={editForm.status || ''} 
+                  onValueChange={(value) => {
+                    console.log('🔄 Status changing from', editForm.status, 'to', value);
+                    setEditForm({ ...editForm, status: value });
+                    console.log('✅ New editForm will be:', { ...editForm, status: value });
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
@@ -512,7 +532,11 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
               <Input
                 id="languages"
                 value={editForm.languages || ''}
-                onChange={(e) => setEditForm({ ...editForm, languages: e.target.value })}
+                onChange={(e) => {
+                  console.log('🔄 Languages changing from', editForm.languages, 'to', e.target.value);
+                  setEditForm({ ...editForm, languages: e.target.value });
+                  console.log('✅ New editForm will be:', { ...editForm, languages: e.target.value });
+                }}
               />
             </div>
 
