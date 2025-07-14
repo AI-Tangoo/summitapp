@@ -36,10 +36,13 @@ export default function Speakers() {
   const includeHidden = canSeeHidden && showHidden;
   
   const { data: speakers = [], isLoading, refetch } = useQuery<Speaker[]>({
-    queryKey: ['/api/speakers', { includeHidden }, refreshKey],
-    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}`).then(res => res.json()),
+    queryKey: ['/api/speakers', { includeHidden }, refreshKey, Date.now()], // Force unique key every time
+    queryFn: () => fetch(`/api/speakers?includeHidden=${includeHidden}&_t=${Date.now()}`).then(res => res.json()), // Cache bust
     staleTime: 0,
     gcTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // Force refresh function

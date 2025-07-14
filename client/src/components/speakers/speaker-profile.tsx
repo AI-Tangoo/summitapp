@@ -72,20 +72,11 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         description: `Speaker updated to ${updatedSpeaker.status}`,
       });
       
-      // STEP 3: Multiple update strategies
-      // Strategy 1: Force immediate page refresh (nuclear option)
+      // STEP 3: Clear all cache and force hard refresh
+      queryClient.clear(); // Nuclear cache clear
       setTimeout(() => {
-        window.location.reload();
-      }, 1000);
-      
-      // Strategy 2: Also try direct parent notification
-      window.dispatchEvent(new CustomEvent('directSpeakerUpdate', { 
-        detail: { 
-          speakerId: updatedSpeaker.speakerId,
-          updatedSpeaker: updatedSpeaker,
-          timestamp: Date.now()
-        } 
-      }));
+        window.location.href = window.location.href; // Hard refresh with cache bypass
+      }, 500);
     },
     onError: (error) => {
       toast({
