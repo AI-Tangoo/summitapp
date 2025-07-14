@@ -224,8 +224,12 @@ export default function Speakers() {
     };
 
     const handleSpeakerUpdated = (event: any) => {
-      console.log('🔄 Speaker update event received - no action needed');
-      // No immediate refresh to prevent visual interruption
+      console.log('🔄 Speaker update event received - refreshing data smoothly');
+      
+      // Force refresh with cache invalidation like agenda system
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      setRefreshKey(prev => prev + 1);
+      forceRefresh();
     };
 
     const handleDirectSpeakerUpdate = (event: any) => {
@@ -234,12 +238,8 @@ export default function Speakers() {
       
       const { updatedSpeaker } = event.detail;
       
-      // SIMPLE FIX: Force refresh after update
-      console.log('🎯 Forcing speakers refresh after update');
-      
-      // Force refresh immediately
-      setRefreshKey(prev => prev + 1);
-      forceRefresh();
+      // Remove this handler since we're using the speakerUpdated event now
+      console.log('🎯 Direct update event received - delegating to speakerUpdated handler');
       
       // Force UI refresh
       setRefreshKey(prev => prev + 1);

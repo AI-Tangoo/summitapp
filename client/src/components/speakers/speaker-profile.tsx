@@ -72,11 +72,18 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         description: `Speaker updated to ${updatedSpeaker.status}`,
       });
       
-      // STEP 3: Clear all cache and force hard refresh
-      queryClient.clear(); // Nuclear cache clear
-      setTimeout(() => {
-        window.location.href = window.location.href; // Hard refresh with cache bypass
-      }, 500);
+      // STEP 3: Smooth update like agenda system
+      // Clear specific cache keys and refresh data
+      queryClient.removeQueries({ queryKey: ['/api/speakers'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      
+      // Emit event for parent to refresh smoothly
+      window.dispatchEvent(new CustomEvent('speakerUpdated', { 
+        detail: { 
+          speakerId: updatedSpeaker.speakerId,
+          updatedSpeaker: updatedSpeaker
+        } 
+      }));
     },
     onError: (error) => {
       toast({
