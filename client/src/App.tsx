@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { useScrollDirection } from "@/hooks/useScrollDirection";
 import Header from "@/components/layout/header";
+import { ProtectedRoute } from "@/components/protected-route";
 import Home from "@/pages/home";
 import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
@@ -27,19 +28,55 @@ function Router() {
     <Switch>
       <Route path="/join" component={Join} />
       <Route path="/access-denied" component={AccessDenied} />
-      {isLoading || !isAuthenticated ? (
+      
+      {/* Always show landing page for unauthenticated users on root path */}
+      {(isLoading || !isAuthenticated) && (
         <Route path="/" component={Landing} />
-      ) : (
-        <>
-          <Route path="/" component={Home} />
-          <Route path="/agenda" component={Agenda} />
-          <Route path="/speakers" component={Speakers} />
-          <Route path="/speakers/:speakerId" component={SpeakerDetail} />
-          <Route path="/notifications" component={Notifications} />
-          <Route path="/admin" component={Admin} />
-          <Route path="/admin/colors" component={ColorManagement} />
-        </>
       )}
+      
+      {/* Protected routes - available when authenticated */}
+      <Route path="/">
+        <ProtectedRoute>
+          <Home />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/agenda">
+        <ProtectedRoute>
+          <Agenda />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/speakers">
+        <ProtectedRoute>
+          <Speakers />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/speakers/:speakerId">
+        <ProtectedRoute>
+          <SpeakerDetail />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/notifications">
+        <ProtectedRoute>
+          <Notifications />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/admin">
+        <ProtectedRoute requiredRole="admin">
+          <Admin />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/admin/colors">
+        <ProtectedRoute requiredRole="admin">
+          <ColorManagement />
+        </ProtectedRoute>
+      </Route>
+      
       <Route component={NotFound} />
     </Switch>
   );

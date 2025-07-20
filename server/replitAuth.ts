@@ -201,6 +201,11 @@ export async function setupAuth(app: Express) {
       req.session.invite_token = req.query.invite_token;
     }
     
+    // Store return URL for redirect after authentication
+    if (req.query.returnTo) {
+      req.session.returnTo = req.query.returnTo;
+    }
+    
     console.log('Login attempt for hostname:', req.hostname);
     console.log('Available strategies:', passport._strategies ? Object.keys(passport._strategies) : 'none');
     
@@ -261,6 +266,16 @@ export async function setupAuth(app: Express) {
           console.log('Login error:', loginErr);
           return res.redirect("/access-denied?reason=login_error");
         }
+        
+        // Check for stored return URL
+        const returnTo = req.session.returnTo;
+        if (returnTo) {
+          // Clear the return URL from session
+          delete req.session.returnTo;
+          console.log('Login successful, redirecting to:', returnTo);
+          return res.redirect(returnTo);
+        }
+        
         console.log('Login successful, redirecting to home');
         return res.redirect("/");
       });
