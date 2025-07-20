@@ -225,15 +225,37 @@ export async function setupAuth(app: Express) {
       }
     }
     
+    // Create state parameter that includes returnTo information
+    const state = req.query.returnTo ? JSON.stringify({ returnTo: req.query.returnTo }) : undefined;
+    
     passport.authenticate(strategyName, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
+      state: state,
     })(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
     console.log('Callback hit for hostname:', req.hostname);
     console.log('Available strategies:', passport._strategies ? Object.keys(passport._strategies) : 'none');
+    
+    // Extract returnTo from state parameter
+    let returnTo = null;
+    if (req.query.state) {
+      try {
+        const state = JSON.parse(req.query.state as string);
+        returnTo = state.returnTo;
+        console.log('Extracted returnTo from state:', returnTo);
+      } catch (e) {
+        console.log('Could not parse state parameter:', req.query.state);
+      }
+    }
+    
+    // Also check session as fallback
+    if (!returnTo && req.session.returnTo) {
+      returnTo = req.session.returnTo;
+      console.log('Using returnTo from session as fallback:', returnTo);
+    }
     
     // DEPLOYMENT FIX: Try to find matching strategy more flexibly
     let strategyName = `replitauth:${req.hostname}`;
@@ -268,14 +290,12 @@ export async function setupAuth(app: Express) {
           return res.redirect("/access-denied?reason=login_error");
         }
         
-        // Check for stored return URL
-        const returnTo = req.session.returnTo;
-        console.log('Checking session for returnTo:', returnTo);
-        console.log('Full session data:', req.session);
+        // Clear any returnTo from session
+        if (req.session.returnTo) {
+          delete req.session.returnTo;
+        }
         
         if (returnTo) {
-          // Clear the return URL from session
-          delete req.session.returnTo;
           console.log('Login successful, redirecting to:', returnTo);
           return res.redirect(returnTo);
         }
