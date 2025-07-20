@@ -33,31 +33,7 @@ export default function Speakers() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Check for highlight parameter in URL
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const highlightParam = urlParams.get('highlight');
-    if (highlightParam) {
-      const speakerId = parseInt(highlightParam);
-      if (!isNaN(speakerId)) {
-        setHighlightedSpeakerId(speakerId);
-        // Clear the URL parameter after processing
-        urlParams.delete('highlight');
-        const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-        window.history.replaceState({}, '', newUrl);
-        
-        // Scroll to the highlighted speaker after speakers load
-        setTimeout(() => {
-          const speakerElement = document.getElementById(`speaker-${speakerId}`);
-          if (speakerElement) {
-            speakerElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            // Temporarily highlight the speaker
-            setTimeout(() => setHighlightedSpeakerId(null), 3000);
-          }
-        }, 500);
-      }
-    }
-  }, []);
+
 
   const canSeeHidden = user?.role === 'super_admin' || user?.role === 'admin';
   const includeHidden = canSeeHidden && showHidden;
@@ -70,6 +46,41 @@ export default function Speakers() {
     refetchOnMount: true,
     refetchOnWindowFocus: true,
   });
+
+  // Handle highlight parameter after speakers have loaded
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const highlightParam = urlParams.get('highlight');
+    if (highlightParam && speakers && speakers.length > 0) {
+      const speakerId = parseInt(highlightParam);
+      if (!isNaN(speakerId)) {
+        setHighlightedSpeakerId(speakerId);
+        
+        // Find the speaker by ID and select them
+        const speaker = speakers.find(s => s.id === speakerId);
+        if (speaker) {
+          setSelectedSpeaker(speaker.speakerId);
+          setViewMode('profile'); // Ensure we're in profile mode
+          
+          // Clear the URL parameter after processing
+          urlParams.delete('highlight');
+          const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+          window.history.replaceState({}, '', newUrl);
+          
+          // Scroll to the highlighted speaker after a short delay
+          setTimeout(() => {
+            const speakerElement = document.getElementById(`speaker-${speakerId}`);
+            if (speakerElement) {
+              speakerElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 300);
+          
+          // Remove highlight after 3 seconds
+          setTimeout(() => setHighlightedSpeakerId(null), 3000);
+        }
+      }
+    }
+  }, [speakers]); // Run when speakers data is available
 
   // Force refresh function
   const forceRefresh = () => {
