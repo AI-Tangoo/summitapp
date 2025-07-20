@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
 
 interface SummitButton {
   id: number;
@@ -10,6 +11,8 @@ interface SummitButton {
 }
 
 export default function Home() {
+  const { user } = useAuth();
+  
   // Fetch summit buttons
   const { data: summitButtons = [] } = useQuery<SummitButton[]>({
     queryKey: ['/api/summit-buttons'],
@@ -35,17 +38,20 @@ export default function Home() {
                 </div>
               </div>
             </Link>
-            <Link href="/speakers">
-              <div className="group w-full sm:w-auto">
-                <div className="bg-transparent border-2 border-tangoo-primary text-tangoo-primary font-bold py-4 px-8 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-tangoo-primary hover:text-white cursor-pointer">
-                  <span className="text-xl">View Keynote Speakers</span>
+            {/* Only show View Keynote Speakers button for non-viewer roles */}
+            {user?.role !== 'viewer' && (
+              <Link href="/speakers">
+                <div className="group w-full sm:w-auto">
+                  <div className="bg-transparent border-2 border-tangoo-primary text-tangoo-primary font-bold py-4 px-8 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out hover:scale-105 hover:bg-tangoo-primary hover:text-white cursor-pointer">
+                    <span className="text-xl">View Keynote Speakers</span>
+                  </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+            )}
           </div>
           
-          {/* Dynamic Summit Buttons */}
-          {summitButtons.length > 0 && (
+          {/* Dynamic Summit Buttons - Only show for non-viewer roles */}
+          {summitButtons.length > 0 && user?.role !== 'viewer' && (
             <div className="mt-8">
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
                 {summitButtons.map((button) => (
