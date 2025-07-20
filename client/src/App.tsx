@@ -48,13 +48,13 @@ function Router() {
       </Route>
       
       <Route path="/speakers">
-        <ProtectedRoute>
+        <ProtectedRoute requiredRole="contributor">
           <Speakers />
         </ProtectedRoute>
       </Route>
       
       <Route path="/speakers/:speakerId">
-        <ProtectedRoute>
+        <ProtectedRoute requiredRole="contributor">
           <SpeakerDetail />
         </ProtectedRoute>
       </Route>

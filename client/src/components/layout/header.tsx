@@ -15,7 +15,7 @@ export default function Header() {
   const navItems = [
     { path: "/", label: "Home", requireAuth: true },
     { path: "/agenda", label: "Agenda Planner", requireAuth: true },
-    { path: "/speakers", label: "Speakers", requireAuth: true },
+    { path: "/speakers", label: "Speakers", requireAuth: true, requireRole: 'contributor' },
     { path: "/notifications", label: "Notifications", requireAuth: true, requireRole: 'approver' },
     { path: "/admin", label: "Admin", requireAuth: true, requireRole: 'admin' },
   ];
@@ -24,6 +24,7 @@ export default function Header() {
     if (item.requireAuth && !isAuthenticated) return false;
     if (item.requireRole === 'admin' && !canManageUsers) return false;
     if (item.requireRole === 'approver' && !canApproveProposals) return false;
+    if (item.requireRole === 'contributor' && user?.role === 'viewer') return false;
     return true;
   });
 

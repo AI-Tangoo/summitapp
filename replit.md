@@ -66,6 +66,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Enhanced Notification Navigation**: Fixed notification comment click-through functionality to redirect directly to specific speaker detail pages (/speakers/:speakerId)
 - **Fallback Session Storage**: Maintained backward compatibility with session-based returnTo storage as fallback mechanism
 - **Production-Ready Authentication**: System now properly handles unauthenticated users accessing any protected route by redirecting to login and back to original destination
+- **Viewer Role Access Control**: Implemented role-based restrictions preventing viewer role users from accessing speakers page and speaker detail pages, with navigation menu links hidden for viewer users
 
 ### Notifications Hub & Comment System Overhaul (July 13, 2025)
 - **Page Transformation**: Renamed "Proposals" page to "Notifications" for centralized activity management
