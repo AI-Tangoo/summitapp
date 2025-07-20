@@ -826,10 +826,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user?.claims?.sub;
       const commentId = parseInt(req.params.commentId);
       await storage.markCommentAsRead(userId, commentId);
-      res.status(204).send();
+      res.status(204).end();
     } catch (error) {
       console.error("Error marking comment as read:", error);
       res.status(500).json({ message: "Failed to mark comment as read" });
+    }
+  });
+
+  // Find agenda sessions by speaker name
+  app.get("/api/sessions/by-speaker/:speakerName", isAuthenticated, async (req, res) => {
+    try {
+      const { speakerName } = req.params;
+      const sessions = await storage.findSessionsBySpeakerName(speakerName);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error finding sessions by speaker:", error);
+      res.status(500).json({ message: "Failed to find sessions" });
     }
   });
 

@@ -41,7 +41,7 @@ import {
   type InsertSummitButton,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, gt, asc, isNull } from "drizzle-orm";
+import { eq, and, or, desc, gt, asc, isNull, sql } from "drizzle-orm";
 import { appCache } from "./cache";
 import { getDynamicLimits, requestQueue, RequestPriority } from "./middleware/autoscale-optimization";
 import { batchSimilarQueries } from "./middleware/database-optimization";
@@ -711,6 +711,20 @@ export class DatabaseStorage implements IStorage {
         commentId,
       })
       .onConflictDoNothing();
+  }
+
+  // Find agenda sessions where a speaker is the facilitator
+  async findSessionsBySpeakerName(speakerName: string): Promise<AgendaItem[]> {
+    try {
+      const sessions = await db.select()
+        .from(agendaItems)
+        .where(sql`LOWER(${agendaItems.facilitator}) LIKE LOWER(${'%' + speakerName + '%'})`);
+      
+      return sessions;
+    } catch (error) {
+      console.error("Error finding sessions by speaker name:", error);
+      return [];
+    }
   }
 
   async updateSpeakerComment(id: number, comment: Partial<InsertSpeakerComment>): Promise<SpeakerComment> {

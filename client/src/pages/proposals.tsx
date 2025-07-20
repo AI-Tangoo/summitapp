@@ -180,18 +180,40 @@ export default function Notifications() {
     );
   }
 
-  const navigateToComment = (speakerId: number, commentId: number) => {
-    // Mark comment as read and navigate to speakers page
-    apiRequest(`/api/comments/${commentId}/mark-read`, { method: 'POST' })
-      .then(() => {
-        // Invalidate queries to refresh the read/unread status
-        queryClient.invalidateQueries({ queryKey: ['/api/unread-comments'] });
-        queryClient.invalidateQueries({ queryKey: ['/api/read-comments'] });
-      })
-      .catch(console.error);
-    
-    // Navigate to the main speakers page
-    window.location.href = `/speakers`;
+  const navigateToComment = async (speakerId: number, commentId: number) => {
+    // Mark comment as read
+    try {
+      await apiRequest(`/api/comments/${commentId}/mark-read`, { method: 'POST' });
+      // Invalidate queries to refresh the read/unread status
+      queryClient.invalidateQueries({ queryKey: ['/api/unread-comments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/read-comments'] });
+    } catch (error) {
+      console.error('Error marking comment as read:', error);
+    }
+
+    // First get the speaker details to find their name
+    try {
+      const speaker = await apiRequest(`/api/speakers/${speakerId}`);
+      if (speaker && speaker.name) {
+        // Then find agenda sessions where this speaker is the facilitator
+        const sessions = await apiRequest(`/api/sessions/by-speaker/${encodeURIComponent(speaker.name)}`);
+        
+        if (sessions && sessions.length > 0) {
+          // Navigate to the agenda page showing the session where this speaker appears
+          window.location.href = `/agenda`;
+        } else {
+          // Fallback: navigate to the speaker's detail page if no sessions found
+          window.location.href = `/speakers/${speakerId}`;
+        }
+      } else {
+        // Fallback: navigate to the speaker's detail page if speaker not found
+        window.location.href = `/speakers/${speakerId}`;
+      }
+    } catch (error) {
+      console.error('Error finding speaker sessions:', error);
+      // Fallback: navigate to the speaker's detail page
+      window.location.href = `/speakers/${speakerId}`;
+    }
   };
 
   // Filter suggestions by status
