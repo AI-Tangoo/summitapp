@@ -21,9 +21,10 @@ interface SpeakerProfileProps {
   includeHidden?: boolean;
   speakers: Speaker[]; // Make speakers required since we always want to use parent data
   isLoading?: boolean;
+  highlightedSpeakerId?: number | null;
 }
 
-export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false, speakers, isLoading = false }: SpeakerProfileProps) {
+export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false, speakers, isLoading = false, highlightedSpeakerId = null }: SpeakerProfileProps) {
   const { user } = useAuth();
   
   // Ensure speakers is always an array
@@ -267,10 +268,13 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         {speakersArray.map((speakerInfo) => (
           <button
             key={speakerInfo.speakerId}
+            id={`speaker-${speakerInfo.id}`}
             onClick={() => onSpeakerChange(speakerInfo.speakerId)}
-            className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+            className={`px-3 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${
               selectedSpeaker === speakerInfo.speakerId
                 ? 'bg-gray-700 text-white'
+                : highlightedSpeakerId === speakerInfo.id
+                ? 'bg-orange-100 text-orange-800 border-2 border-orange-400 shadow-lg scale-105'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >

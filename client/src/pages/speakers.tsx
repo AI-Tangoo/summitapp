@@ -27,10 +27,37 @@ export default function Speakers() {
   const [newSpeakerForm, setNewSpeakerForm] = useState<Partial<Speaker>>({});
   const [imageUploadMode, setImageUploadMode] = useState<'url' | 'upload'>('url');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [highlightedSpeakerId, setHighlightedSpeakerId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Check for highlight parameter in URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const highlightParam = urlParams.get('highlight');
+    if (highlightParam) {
+      const speakerId = parseInt(highlightParam);
+      if (!isNaN(speakerId)) {
+        setHighlightedSpeakerId(speakerId);
+        // Clear the URL parameter after processing
+        urlParams.delete('highlight');
+        const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+        window.history.replaceState({}, '', newUrl);
+        
+        // Scroll to the highlighted speaker after speakers load
+        setTimeout(() => {
+          const speakerElement = document.getElementById(`speaker-${speakerId}`);
+          if (speakerElement) {
+            speakerElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Temporarily highlight the speaker
+            setTimeout(() => setHighlightedSpeakerId(null), 3000);
+          }
+        }, 500);
+      }
+    }
+  }, []);
 
   const canSeeHidden = user?.role === 'super_admin' || user?.role === 'admin';
   const includeHidden = canSeeHidden && showHidden;
@@ -738,6 +765,7 @@ export default function Speakers() {
             includeHidden={includeHidden}
             speakers={filteredSpeakers}
             isLoading={isLoading}
+            highlightedSpeakerId={highlightedSpeakerId}
           />
         ) : (
           <SpeakerComparison speakers={filteredSpeakers} isLoading={isLoading} />

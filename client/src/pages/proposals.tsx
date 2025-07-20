@@ -191,29 +191,9 @@ export default function Notifications() {
       console.error('Error marking comment as read:', error);
     }
 
-    // First get the speaker details to find their name
-    try {
-      const speaker = await apiRequest(`/api/speakers/${speakerId}`);
-      if (speaker && speaker.name) {
-        // Then find agenda sessions where this speaker is the facilitator
-        const sessions = await apiRequest(`/api/sessions/by-speaker/${encodeURIComponent(speaker.name)}`);
-        
-        if (sessions && sessions.length > 0) {
-          // Navigate to the agenda page showing the session where this speaker appears
-          window.location.href = `/agenda`;
-        } else {
-          // Fallback: navigate to the speaker's detail page if no sessions found
-          window.location.href = `/speakers/${speakerId}`;
-        }
-      } else {
-        // Fallback: navigate to the speaker's detail page if speaker not found
-        window.location.href = `/speakers/${speakerId}`;
-      }
-    } catch (error) {
-      console.error('Error finding speaker sessions:', error);
-      // Fallback: navigate to the speaker's detail page
-      window.location.href = `/speakers/${speakerId}`;
-    }
+    // Navigate to the main speakers page with the speaker ID as a URL parameter
+    // This will allow the speakers page to automatically scroll to or highlight the specific speaker
+    window.location.href = `/speakers?highlight=${speakerId}`;
   };
 
   // Filter suggestions by status
