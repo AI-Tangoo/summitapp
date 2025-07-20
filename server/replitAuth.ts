@@ -204,6 +204,7 @@ export async function setupAuth(app: Express) {
     // Store return URL for redirect after authentication
     if (req.query.returnTo) {
       req.session.returnTo = req.query.returnTo;
+      console.log('Storing returnTo in session:', req.query.returnTo);
     }
     
     console.log('Login attempt for hostname:', req.hostname);
@@ -269,6 +270,9 @@ export async function setupAuth(app: Express) {
         
         // Check for stored return URL
         const returnTo = req.session.returnTo;
+        console.log('Checking session for returnTo:', returnTo);
+        console.log('Full session data:', req.session);
+        
         if (returnTo) {
           // Clear the return URL from session
           delete req.session.returnTo;

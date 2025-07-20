@@ -15,12 +15,16 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     if (!isLoading && !isAuthenticated) {
       // Store the current URL for redirect after login
       const currentPath = window.location.pathname + window.location.search;
+      console.log('ProtectedRoute: User not authenticated, current path:', currentPath);
+      
       if (currentPath !== "/") {
         // Pass the current URL as returnTo parameter
         const loginUrl = `/api/login?returnTo=${encodeURIComponent(currentPath)}`;
+        console.log('ProtectedRoute: Redirecting to login with returnTo:', loginUrl);
         window.location.href = loginUrl;
       } else {
         // For home page, just redirect to login without returnTo
+        console.log('ProtectedRoute: Redirecting to login for home page');
         window.location.href = "/api/login";
       }
     }
