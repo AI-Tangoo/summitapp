@@ -1885,7 +1885,7 @@ export default function AgendaBoard({
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
-                    <span>Edit{(currentVersion === 'v1' || currentVersion === 'v2') ? ` ${currentVersion.toUpperCase()}` : ''}</span>
+                    <span>Edit</span>
                   </button>
                 )}
                 {isInEditMode && (
@@ -1954,11 +1954,26 @@ export default function AgendaBoard({
               </div>
             </div>
             {isInEditMode ? (
-              // Edit Form
+              // Edit Form - Version-aware editing
               <div className="space-y-4">
+                {/* Version indicator when editing specific version */}
+                {editMode?.version && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
+                      <span className="text-sm font-medium text-amber-800">
+                        Editing {editMode.version.toUpperCase()} timing - other session info remains shared
+                      </span>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Timing fields - version-specific when editing v1/v2 */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Time</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Start Time{editMode?.version ? ` (${editMode.version.toUpperCase()})` : ''}
+                    </label>
                     <input
                       type="time"
                       value={editFormData.startTime || ''}
@@ -1967,7 +1982,9 @@ export default function AgendaBoard({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Duration (min)</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Duration (min){editMode?.version ? ` (${editMode.version.toUpperCase()})` : ''}
+                    </label>
                     <input
                       type="number"
                       value={editFormData.duration || ''}
@@ -1977,7 +1994,9 @@ export default function AgendaBoard({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Time</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      End Time{editMode?.version ? ` (${editMode.version.toUpperCase()})` : ''}
+                    </label>
                     <input
                       type="time"
                       value={editFormData.endTime || ''}
@@ -1986,18 +2005,49 @@ export default function AgendaBoard({
                     />
                   </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
-                  <input
-                    type="text"
-                    value={editFormData.facilitator || ''}
-                    onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Facilitator name"
-                  />
-                </div>
-
-
+                
+                {/* Day selector - only when not in version-specific mode */}
+                {!editMode?.version && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Day</label>
+                    <select
+                      value={editFormData.dayId || ''}
+                      onChange={(e) => handleEditFormChange('dayId', e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="day-1">Day 1</option>
+                      <option value="day-2">Day 2</option>
+                      <option value="day-3">Day 3</option>
+                    </select>
+                  </div>
+                )}
+                
+                {/* Shared session info - always editable */}
+                {!editMode?.version && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
+                      <input
+                        type="text"
+                        value={editFormData.facilitator || ''}
+                        onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Facilitator name"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Objective</label>
+                      <textarea
+                        value={editFormData.objective || ''}
+                        onChange={(e) => handleEditFormChange('objective', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Session objective"
+                        rows={2}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
               // Display Mode - Comprehensive Information Display
