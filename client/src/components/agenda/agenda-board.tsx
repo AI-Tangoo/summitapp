@@ -2108,35 +2108,53 @@ export default function AgendaBoard({
               <div className="space-y-4 text-sm">
                 {/* Timing Information */}
                 <div className="grid grid-cols-2 gap-4">
-                  {/* Start Time - Always show */}
-                  {item.startTime && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                  {/* Start Time - Use version-specific time */}
+                  {(() => {
+                    let displayStartTime = item.startTime;
+                    if (currentVersion === 'v1' && item.startTimeV1) {
+                      displayStartTime = item.startTimeV1;
+                    } else if (currentVersion === 'v2' && item.startTimeV2) {
+                      displayStartTime = item.startTimeV2;
+                    }
+                    
+                    return displayStartTime && (
+                      <div className="flex items-center space-x-2 text-slate-600">
+                        <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
+                          <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                        <div>
+                          <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
+                          <div className="font-semibold">{displayStartTime}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
-                        <div className="font-semibold">{item.startTime}</div>
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                   
-                  {/* End Time - Only show if exists */}
-                  {item.endTime && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                  {/* End Time - Use version-specific time */}
+                  {(() => {
+                    let displayEndTime = item.endTime;
+                    if (currentVersion === 'v1' && item.endTimeV1) {
+                      displayEndTime = item.endTimeV1;
+                    } else if (currentVersion === 'v2' && item.endTimeV2) {
+                      displayEndTime = item.endTimeV2;
+                    }
+                    
+                    return displayEndTime && (
+                      <div className="flex items-center space-x-2 text-slate-600">
+                        <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
+                          <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                        <div>
+                          <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
+                          <div className="font-semibold">{displayEndTime}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
-                        <div className="font-semibold">{item.endTime}</div>
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
 
                 {/* Duration and Facilitator */}
