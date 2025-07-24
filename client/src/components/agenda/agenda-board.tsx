@@ -675,10 +675,16 @@ export default function AgendaBoard({
       if (editMode.version) {
         queryClient.invalidateQueries({ queryKey: [`/api/agenda/version/${editMode.version}`] });
         queryClient.refetchQueries({ queryKey: [`/api/agenda/version/${editMode.version}`] });
+        
+        // 3. Force calendar grid repositioning for version-specific timing changes
+        console.log('🎯 Version-specific timing change - forcing calendar repositioning');
+        setForceRenderKey(Date.now());
+        
+        // Trigger parent refresh for immediate visual update
+        if (onDataChange) {
+          onDataChange();
+        }
       }
-      
-      // 3. NO force re-render or parent refresh to avoid visual interruption
-      // The React Query will automatically update the UI when fresh data arrives
       
       console.log('✅ Simple refresh completed');
       
@@ -2022,9 +2028,28 @@ export default function AgendaBoard({
                   </div>
                 )}
                 
-                {/* Shared session info - always editable */}
-                {!editMode?.version && (
+                {/* Shared session info - show but make read-only in version mode */}
+                {editMode?.version ? (
                   <>
+                    {/* Read-only shared info when editing version-specific timing */}
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                      <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Session Information (Shared)</div>
+                      <div className="space-y-2 text-sm">
+                        {editFormData.facilitator && (
+                          <div><span className="font-medium">Facilitator:</span> {editFormData.facilitator}</div>
+                        )}
+                        {editFormData.objective && (
+                          <div><span className="font-medium">Objective:</span> {editFormData.objective}</div>
+                        )}
+                        <div className="text-xs text-slate-500 italic">
+                          To edit shared information, switch to "All Versions" view
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Editable shared info in general mode */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
                       <input
