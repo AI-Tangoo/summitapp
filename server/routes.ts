@@ -402,48 +402,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update version-specific timing for agenda item
-  app.put("/api/agenda/:id/timing", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
-    try {
-      const { id } = req.params;
-      const { version, timing } = req.body;
-      
-      console.log(`=== UPDATE VERSION TIMING for ${id} ===`);
-      console.log("Version:", version);
-      console.log("Timing data:", timing);
-      
-      // Build update data based on version
-      const updateData: any = {};
-      if (version === 'v1') {
-        updateData.dayIdV1 = timing.day;
-        updateData.startTimeV1 = timing.startTime;
-        updateData.endTimeV1 = timing.endTime;
-      } else if (version === 'v2') {
-        updateData.dayIdV2 = timing.day;
-        updateData.startTimeV2 = timing.startTime;
-        updateData.endTimeV2 = timing.endTime;
-      }
-      
-      // Also update duration if provided
-      if (timing.duration) {
-        updateData.duration = parseInt(timing.duration);
-      }
-      
-      const updatedItem = await storage.updateAgendaItem(parseInt(id), updateData);
-      
-      // Clear cache after timing update
-      clearRequestCache('agenda-items');
-      clearRequestCache('agenda:all');
-      clearRequestCache('agenda:items:all');
-      
-      console.log("Updated timing successfully:", updatedItem.id);
-      res.json(updatedItem);
-    } catch (error) {
-      console.error("Error updating version-specific timing:", error);
-      res.status(500).json({ message: "Failed to update timing" });
-    }
-  });
-
   app.post("/api/agenda/reorder", async (req, res) => {
     try {
       const { updates } = req.body;
@@ -460,66 +418,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.log(`Error reordering agenda items: ${error}`);
       res.status(500).json({ error: "Failed to reorder agenda items" });
-    }
-  });
-
-  // Agenda versioning API routes
-  app.get("/api/agenda/version/:version", isAuthenticated, async (req, res) => {
-    try {
-      const { version } = req.params;
-      
-      if (!version || !['v1', 'v2'].includes(version)) {
-        return res.status(400).json({ error: "Version must be v1 or v2" });
-      }
-      
-      const items = await storage.getAgendaItemsByVersion(version);
-      res.json(items);
-    } catch (error) {
-      console.error(`Error getting agenda items for version ${req.params.version}:`, error);
-      res.status(500).json({ error: "Failed to get agenda items for version" });
-    }
-  });
-
-  app.post("/api/agenda/finalize", isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
-    try {
-      const { version } = req.body;
-      const userId = req.user.claims.sub;
-      
-      if (!version || !['v1', 'v2'].includes(version)) {
-        return res.status(400).json({ error: "Version must be v1 or v2" });
-      }
-      
-      const finalization = await storage.finalizeAgenda(version, userId);
-      
-      // Clear cache after finalization
-      clearRequestCache('agenda-items');
-      clearRequestCache('agenda:all');
-      clearRequestCache('agenda-finalization');
-      
-      res.json(finalization);
-    } catch (error) {
-      console.error("Error finalizing agenda:", error);
-      res.status(500).json({ error: "Failed to finalize agenda" });
-    }
-  });
-
-  app.get("/api/agenda/finalization", isAuthenticated, async (req, res) => {
-    try {
-      const finalization = await storage.getAgendaFinalization();
-      res.json(finalization || null);
-    } catch (error) {
-      console.error("Error getting agenda finalization:", error);
-      res.status(500).json({ error: "Failed to get agenda finalization status" });
-    }
-  });
-
-  app.get("/api/agenda/is-finalized", isAuthenticated, async (req, res) => {
-    try {
-      const isFinalized = await storage.isAgendaFinalized();
-      res.json({ isFinalized });
-    } catch (error) {
-      console.error("Error checking if agenda is finalized:", error);
-      res.status(500).json({ error: "Failed to check finalization status" });
     }
   });
 

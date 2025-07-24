@@ -24,34 +24,22 @@ interface SessionModalProps {
   selectedDay?: string;
   startTime?: string;
   onSessionCreated?: () => void;
-  editSession?: any; // Session data when editing
-  currentVersion?: 'all' | 'v1' | 'v2'; // Current version context
 }
 
-export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated, editSession, currentVersion = 'all' }: SessionModalProps) {
+export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated }: SessionModalProps) {
   const [formData, setFormData] = useState({
-    title: editSession?.title || '',
-    duration: editSession?.duration?.toString() || '30',
-    day: editSession?.dayId || selectedDay || '',
-    startTime: editSession?.startTime || startTime || '',
-    endTime: editSession?.endTime || '',
-    objective: editSession?.objective || '',
-    description: editSession?.description || '',
-    facilitator: editSession?.facilitator || '',
-    clickupUrl: editSession?.clickupUrl || '',
-    notesUrl: editSession?.notesUrl || '',
-    slidesUrl: editSession?.slidesUrl || '',
-    color: editSession?.color || 'blue',
-    // Version-specific fields
-    versionSelection: editSession?.versionIds?.join(',') || 'both', // 'v1', 'v2', 'both'
-    // Version 1 specific
-    dayV1: editSession?.dayIdV1 || editSession?.dayId || selectedDay || '',
-    startTimeV1: editSession?.startTimeV1 || editSession?.startTime || startTime || '',
-    endTimeV1: editSession?.endTimeV1 || editSession?.endTime || '',
-    // Version 2 specific
-    dayV2: editSession?.dayIdV2 || editSession?.dayId || selectedDay || '',
-    startTimeV2: editSession?.startTimeV2 || editSession?.startTime || startTime || '',
-    endTimeV2: editSession?.endTimeV2 || editSession?.endTime || '',
+    title: '',
+    duration: '30',
+    day: selectedDay || '',
+    startTime: startTime || '',
+    endTime: '',
+    objective: '',
+    description: '',
+    facilitator: '',
+    clickupUrl: '',
+    notesUrl: '',
+    slidesUrl: '',
+    color: 'blue'
   });
 
   const queryClient = useQueryClient();
@@ -65,8 +53,8 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
   const createAgendaItemMutation = useMutation({
     mutationFn: async (newItem: any) => {
       console.log("Sending request with data:", newItem);
-      const response = await apiRequest(editSession ? `/api/agenda/${editSession.id}` : "/api/agenda", {
-        method: editSession ? "PUT" : "POST",
+      const response = await apiRequest("/api/agenda", {
+        method: "POST",
         body: JSON.stringify(newItem)
       });
       return response;
@@ -100,29 +88,20 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
   });
 
   const resetForm = () => {
-    if (!editSession) {
-      setFormData({
-        title: '',
-        duration: '30',
-        day: selectedDay || '',
-        startTime: startTime || '',
-        endTime: '',
-        objective: '',
-        description: '',
-        facilitator: '',
-        clickupUrl: '',
-        notesUrl: '',
-        slidesUrl: '',
-        color: 'blue',
-        versionSelection: 'both',
-        dayV1: selectedDay || '',
-        startTimeV1: startTime || '',
-        endTimeV1: '',
-        dayV2: selectedDay || '',
-        startTimeV2: startTime || '',
-        endTimeV2: '',
-      });
-    }
+    setFormData({
+      title: '',
+      duration: '30',
+      day: selectedDay || '',
+      startTime: startTime || '',
+      endTime: '',
+      objective: '',
+      description: '',
+      facilitator: '',
+      clickupUrl: '',
+      notesUrl: '',
+      slidesUrl: '',
+      color: 'blue'
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -142,18 +121,8 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
     const dayItems = agendaItems.filter((item: any) => item.dayId === formData.day);
     const maxPosition = dayItems.length > 0 ? Math.max(...dayItems.map((item: any) => item.position)) : 0;
 
-    // Build version IDs based on selection
-    let versionIds: string[] = [];
-    if (formData.versionSelection === 'both') {
-      versionIds = ['v1', 'v2'];
-    } else if (formData.versionSelection === 'v1') {
-      versionIds = ['v1'];
-    } else if (formData.versionSelection === 'v2') {
-      versionIds = ['v2'];
-    }
-
     const newItem = {
-      itemId: editSession?.itemId || nanoid(),
+      itemId: nanoid(),
       title: formData.title,
       duration: parseInt(formData.duration),
       startTime: formData.startTime,
@@ -162,20 +131,12 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
       description: formData.description || '',
       facilitator: formData.facilitator || '',
       dayId: formData.day,
-      position: editSession?.position || maxPosition + 1,
-      resources: editSession?.resources || [],
+      position: maxPosition + 1,
+      resources: [],
       clickupUrl: formData.clickupUrl || '',
       notesUrl: formData.notesUrl || '',
       slidesUrl: formData.slidesUrl || '',
-      color: formData.color || 'blue',
-      // Version-specific fields
-      versionIds,
-      dayIdV1: formData.versionSelection === 'both' ? formData.dayV1 : null,
-      dayIdV2: formData.versionSelection === 'both' ? formData.dayV2 : null,
-      startTimeV1: formData.versionSelection === 'both' ? formData.startTimeV1 : null,
-      startTimeV2: formData.versionSelection === 'both' ? formData.startTimeV2 : null,
-      endTimeV1: formData.versionSelection === 'both' ? formData.endTimeV1 : null,
-      endTimeV2: formData.versionSelection === 'both' ? formData.endTimeV2 : null,
+      color: formData.color || 'blue'
     };
 
     createAgendaItemMutation.mutate(newItem);
@@ -194,7 +155,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
             <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
             </svg>
-            <span>{editSession ? 'Edit Session' : 'Add New Session'}</span>
+            <span>Add New Session</span>
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -272,113 +233,6 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
               </Select>
             </div>
           </div>
-
-          {/* Version Selection */}
-          <div className="space-y-3">
-            <Label className="text-sm font-medium">Version Assignment *</Label>
-            <Select value={formData.versionSelection} onValueChange={(value) => setFormData({ ...formData, versionSelection: value })}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select version assignment" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="both">Both Versions</SelectItem>
-                <SelectItem value="v1">Version 1 Only</SelectItem>
-                <SelectItem value="v2">Version 2 Only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Version-Specific Timing (Only for "Both Versions") */}
-          {formData.versionSelection === 'both' && (
-            <div className="space-y-4 p-4 border rounded-lg bg-gray-50">
-              <Label className="text-sm font-medium text-gray-700">Version-Specific Timing</Label>
-              <p className="text-xs text-gray-600">Set different day/time for each version. Other details (title, description, etc.) will be shared.</p>
-              
-              {/* Version 1 Timing */}
-              <div className="space-y-3">
-                <Label className="text-sm font-semibold text-blue-600">Version 1</Label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <Label htmlFor="dayV1" className="text-xs font-medium">Day</Label>
-                    <Select value={formData.dayV1} onValueChange={(value) => setFormData({ ...formData, dayV1: value })}>
-                      <SelectTrigger className="text-sm">
-                        <SelectValue placeholder="Select day" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="day-1">Day 1: Sep 9</SelectItem>
-                        <SelectItem value="day-2">Day 2: Sep 10</SelectItem>
-                        <SelectItem value="day-3">Day 3: Sep 11</SelectItem>
-                        <SelectItem value="day-4">Day 4: Sep 12</SelectItem>
-                        <SelectItem value="day-5">Day 5: Sep 13</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="startTimeV1" className="text-xs font-medium">Start Time</Label>
-                    <Input
-                      id="startTimeV1"
-                      type="time"
-                      value={formData.startTimeV1}
-                      onChange={(e) => setFormData({ ...formData, startTimeV1: e.target.value })}
-                      className="text-sm"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="endTimeV1" className="text-xs font-medium">End Time</Label>
-                    <Input
-                      id="endTimeV1"
-                      type="time"
-                      value={formData.endTimeV1}
-                      onChange={(e) => setFormData({ ...formData, endTimeV1: e.target.value })}
-                      className="text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Version 2 Timing */}
-              <div className="space-y-3">
-                <Label className="text-sm font-semibold text-green-600">Version 2</Label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <Label htmlFor="dayV2" className="text-xs font-medium">Day</Label>
-                    <Select value={formData.dayV2} onValueChange={(value) => setFormData({ ...formData, dayV2: value })}>
-                      <SelectTrigger className="text-sm">
-                        <SelectValue placeholder="Select day" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="day-1">Day 1: Sep 9</SelectItem>
-                        <SelectItem value="day-2">Day 2: Sep 10</SelectItem>
-                        <SelectItem value="day-3">Day 3: Sep 11</SelectItem>
-                        <SelectItem value="day-4">Day 4: Sep 12</SelectItem>
-                        <SelectItem value="day-5">Day 5: Sep 13</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="startTimeV2" className="text-xs font-medium">Start Time</Label>
-                    <Input
-                      id="startTimeV2"
-                      type="time"
-                      value={formData.startTimeV2}
-                      onChange={(e) => setFormData({ ...formData, startTimeV2: e.target.value })}
-                      className="text-sm"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="endTimeV2" className="text-xs font-medium">End Time</Label>
-                    <Input
-                      id="endTimeV2"
-                      type="time"
-                      value={formData.endTimeV2}
-                      onChange={(e) => setFormData({ ...formData, endTimeV2: e.target.value })}
-                      className="text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Content */}
           <div>

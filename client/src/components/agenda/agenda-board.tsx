@@ -49,9 +49,6 @@ interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
   onAddSession?: () => void;
-  onEditSession?: (session: AgendaItem) => void;
-  onContextualTimeEdit?: (session: AgendaItem, activeVersion: 'v1' | 'v2') => void;
-  currentVersion?: 'all' | 'v1' | 'v2';
   onDownloadPDF?: () => void;
   onDataChange?: () => void;
 }
@@ -344,9 +341,6 @@ export default function AgendaBoard({
   agendaItems = [], 
   isReadOnly = false,
   onAddSession,
-  onEditSession,
-  onContextualTimeEdit,
-  currentVersion = 'all',
   onDownloadPDF,
   onDataChange
 }: AgendaBoardProps) {
@@ -560,138 +554,56 @@ export default function AgendaBoard({
 
 
 
-  // Save edit form data - supports both standard and version-specific editing
+  // Save edit form data - simplified approach
   const saveEditForm = async () => {
     if (!editMode) return;
     
-    console.log('🚀 Starting save with edit mode:', editMode);
+    console.log('🚀 Starting simplified save...');
     
     try {
-      // Check if this is version-specific editing
-      if (editMode.version && (editMode.version === 'v1' || editMode.version === 'v2')) {
-        console.log(`🎯 Version-specific save for ${editMode.version}`);
-        
-        // 1. First, save timing data using timing API
-        const timingData = {
-          day: editFormData.dayId || '',
-          startTime: editFormData.startTime || '',
-          endTime: editFormData.endTime || '',
-          duration: editFormData.duration || '30'
-        };
-        
-        console.log('📋 Timing data to save:', timingData);
-        
-        try {
-          const timingResponse = await fetch(`/api/agenda/${editMode.itemId}/timing`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              version: editMode.version,
-              timing: timingData
-            })
-          });
+      // Prepare the data with proper field mapping and ensure proper types
+      const dataToSave = {
+        title: (editFormData.title || '').trim(),
+        duration: Number(editFormData.duration) || 0,
+        startTime: editFormData.startTime || '',
+        endTime: editFormData.endTime || '',
+        objective: (editFormData.objective || '').trim(),
+        description: (editFormData.description || '').trim(),
+        facilitator: (editFormData.facilitator || '').trim(),
+        location: (editFormData.location || '').trim(),
+        dayId: editFormData.dayId || '',
+        // Add URL fields
+        clickupUrl: editFormData.clickupUrl || '',
+        notesUrl: editFormData.notesUrl || '',
+        slidesUrl: editFormData.slidesUrl || '',
+        // Add color field
+        color: editFormData.color || 'blue',
+      };
 
-          console.log('📡 Timing API response status:', timingResponse.status, timingResponse.statusText);
+      console.log('Saving agenda item:', dataToSave);
 
-          if (!timingResponse.ok) {
-            const errorText = await timingResponse.text();
-            console.error('❌ Timing API Error:', timingResponse.status, errorText);
-            throw new Error(`Failed to update timing: ${timingResponse.status} ${errorText}`);
-          }
+      try {
+        const response = await fetch(`/api/agenda/${editMode.itemId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(dataToSave)
+        });
 
-          const timingResponseData = await timingResponse.json();
-          console.log('✅ Timing API call successful:', timingResponseData);
-        } catch (fetchError) {
-          console.error('❌ Timing fetch failed:', fetchError);
-          throw fetchError;
+        console.log('📡 Fetch response status:', response.status, response.statusText);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('❌ API Error:', response.status, errorText);
+          throw new Error(`Failed to update item: ${response.status} ${errorText}`);
         }
-        
-        // 2. Then, save shared information using standard API
-        const sharedData = {
-          title: (editFormData.title || '').trim(),
-          objective: (editFormData.objective || '').trim(),
-          description: (editFormData.description || '').trim(),
-          facilitator: (editFormData.facilitator || '').trim(),
-          location: (editFormData.location || '').trim(),
-          clickupUrl: editFormData.clickupUrl || '',
-          notesUrl: editFormData.notesUrl || '',
-          slidesUrl: editFormData.slidesUrl || '',
-          color: editFormData.color || 'blue',
-        };
-        
-        console.log('📋 Shared data to save:', sharedData);
-        
-        try {
-          const sharedResponse = await fetch(`/api/agenda/${editMode.itemId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(sharedData)
-          });
 
-          console.log('📡 Shared API response status:', sharedResponse.status, sharedResponse.statusText);
-
-          if (!sharedResponse.ok) {
-            const errorText = await sharedResponse.text();
-            console.error('❌ Shared API Error:', sharedResponse.status, errorText);
-            throw new Error(`Failed to update shared info: ${sharedResponse.status} ${errorText}`);
-          }
-
-          const sharedResponseData = await sharedResponse.json();
-          console.log('✅ Shared API call successful:', sharedResponseData);
-        } catch (fetchError) {
-          console.error('❌ Shared fetch failed:', fetchError);
-          throw fetchError;
-        }
-        
-      } else {
-        console.log('🔄 Standard save for general editing');
-        
-        // Prepare the data with proper field mapping and ensure proper types
-        const dataToSave = {
-          title: (editFormData.title || '').trim(),
-          duration: Number(editFormData.duration) || 0,
-          startTime: editFormData.startTime || '',
-          endTime: editFormData.endTime || '',
-          objective: (editFormData.objective || '').trim(),
-          description: (editFormData.description || '').trim(),
-          facilitator: (editFormData.facilitator || '').trim(),
-          location: (editFormData.location || '').trim(),
-          dayId: editFormData.dayId || '',
-          clickupUrl: editFormData.clickupUrl || '',
-          notesUrl: editFormData.notesUrl || '',
-          slidesUrl: editFormData.slidesUrl || '',
-          color: editFormData.color || 'blue',
-        };
-
-        console.log('Saving agenda item:', dataToSave);
-
-        try {
-          const response = await fetch(`/api/agenda/${editMode.itemId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(dataToSave)
-          });
-
-          console.log('📡 Fetch response status:', response.status, response.statusText);
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error('❌ API Error:', response.status, errorText);
-            throw new Error(`Failed to update item: ${response.status} ${errorText}`);
-          }
-
-          const responseData = await response.json();
-          console.log('✅ API call successful:', responseData);
-        } catch (fetchError) {
-          console.error('❌ Fetch failed:', fetchError);
-          throw fetchError;
-        }
+        const responseData = await response.json();
+        console.log('✅ API call successful:', responseData);
+      } catch (fetchError) {
+        console.error('❌ Fetch failed:', fetchError);
+        throw fetchError;
       }
       
       // Simple success handling - just close edit mode and show success
@@ -710,20 +622,8 @@ export default function AgendaBoard({
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // 2. Also invalidate version-specific caches if this was version editing
-      if (editMode.version) {
-        queryClient.invalidateQueries({ queryKey: [`/api/agenda/version/${editMode.version}`] });
-        queryClient.refetchQueries({ queryKey: [`/api/agenda/version/${editMode.version}`] });
-        
-        // 3. Force calendar grid repositioning for version-specific timing changes
-        console.log('🎯 Version-specific timing change - forcing calendar repositioning');
-        setForceRenderKey(Date.now());
-        
-        // Trigger parent refresh for immediate visual update
-        if (onDataChange) {
-          onDataChange();
-        }
-      }
+      // 2. NO force re-render or parent refresh to avoid visual interruption
+      // The React Query will automatically update the UI when fresh data arrives
       
       console.log('✅ Simple refresh completed');
       
@@ -820,39 +720,25 @@ export default function AgendaBoard({
     freshItems.forEach((item: any) => {
       console.log(`📋 Processing fresh item: ${item.title} - startTime: ${item.startTime}, color: ${item.color}, objective: ${item.objective}`);
       
-      // Use version-specific dayId if available and viewing that version
-      let dayIdToUse = item.dayId; // Default to base dayId
-      if (currentVersion === 'v1' && item.dayIdV1) {
-        dayIdToUse = item.dayIdV1;
-      } else if (currentVersion === 'v2' && item.dayIdV2) {
-        dayIdToUse = item.dayIdV2;
-      }
-      
       // Debug the specific test item
-      if (item.title === 'TEST') {
-        console.log('🎯 TEST session in agendaByDay building:', {
+      if (item.title === 'UI Test Session') {
+        console.log('🎯 UI Test Session in agendaByDay building:', {
           id: item.id,
           title: item.title,
           startTime: item.startTime,
-          startTimeV1: item.startTimeV1,
-          startTimeV2: item.startTimeV2,
           dayId: item.dayId,
-          dayIdV1: item.dayIdV1,
-          dayIdV2: item.dayIdV2,
-          dayIdToUse: dayIdToUse,
-          currentVersion: currentVersion,
           renderKey: forceRenderKey
         });
       }
       
-      if (!grouped[dayIdToUse]) {
-        grouped[dayIdToUse] = {
-          title: dayTitles[dayIdToUse as keyof typeof dayTitles] || dayIdToUse,
-          startTime: dayStartTimes[dayIdToUse as keyof typeof dayStartTimes] || '09:00',
+      if (!grouped[item.dayId]) {
+        grouped[item.dayId] = {
+          title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
+          startTime: dayStartTimes[item.dayId as keyof typeof dayStartTimes] || '09:00',
           items: []
         };
       }
-      grouped[dayIdToUse].items.push(item);
+      grouped[item.dayId].items.push(item);
     });
     
     // Sort items by position within each day
@@ -1456,22 +1342,13 @@ export default function AgendaBoard({
                   const freshItem = JSON.parse(JSON.stringify(item));
                   
                   let sessionStartTime;
-                  let startTimeToUse = freshItem.startTime; // Default to base startTime
-                  
-                  // Use version-specific timing if available and viewing that version
-                  if (currentVersion === 'v1' && freshItem.startTimeV1) {
-                    startTimeToUse = freshItem.startTimeV1;
-                  } else if (currentVersion === 'v2' && freshItem.startTimeV2) {
-                    startTimeToUse = freshItem.startTimeV2;
-                  }
-                  
-                  if (startTimeToUse && startTimeToUse !== '') {
+                  if (freshItem.startTime && freshItem.startTime !== '') {
                     // Force fresh time conversion - handle both string and number formats
-                    if (typeof startTimeToUse === 'string') {
-                      const [hours, minutes] = startTimeToUse.split(':').map(Number);
+                    if (typeof freshItem.startTime === 'string') {
+                      const [hours, minutes] = freshItem.startTime.split(':').map(Number);
                       sessionStartTime = hours * 60 + (minutes || 0);
                     } else {
-                      sessionStartTime = startTimeToUse;
+                      sessionStartTime = freshItem.startTime;
                     }
                   } else {
                     // Calculate based on previous items
@@ -1481,7 +1358,7 @@ export default function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, startTimeToUse=${startTimeToUse}, currentVersion=${currentVersion}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
+                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
                   
                   // Debug specific item we're testing
                   if (freshItem.title === 'UI Test Session') {
@@ -1617,13 +1494,6 @@ export default function AgendaBoard({
                           // Show popover only on click
                           const rect = e.currentTarget.getBoundingClientRect();
                           setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                        }}
-                        onDoubleClick={(e) => {
-                          e.stopPropagation();
-                          // Open edit modal on double-click
-                          if (onEditSession && canEditContent) {
-                            onEditSession(session);
-                          }
                         }}
                         onDragStart={(e) => {
                           if (!isReadOnly) {
@@ -1893,61 +1763,31 @@ export default function AgendaBoard({
                 </h3>
               )}
               <div className="flex items-center space-x-2">
-                {!isInEditMode && canEditContent && currentVersion !== 'compare' && (
+                {!isInEditMode && canEditContent && (
                   <button
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       console.log('Edit button clicked for item:', item.id);
                       
-                      // If viewing specific version (v1 or v2), enter inline edit mode
-                      if (currentVersion === 'v1' || currentVersion === 'v2') {
-                        console.log(`Entering inline edit mode for ${currentVersion}`);
-                        setEditMode({ 
-                          itemId: item.id.toString(), 
-                          dayId: popoverData.dayId,
-                          version: currentVersion 
-                        });
-                        
-                        // Prepare form data for version-specific editing
-                        const getCurrentVersionData = () => {
-                          if (currentVersion === 'v1') {
-                            return {
-                              startTime: item.startTimeV1 || item.startTime || '',
-                              endTime: item.endTimeV1 || item.endTime || '',
-                              dayId: item.dayIdV1 || item.dayId || '',
-                              duration: item.duration?.toString() || '30',
-                            };
-                          } else {
-                            return {
-                              startTime: item.startTimeV2 || item.startTime || '',
-                              endTime: item.endTimeV2 || item.endTime || '',
-                              dayId: item.dayIdV2 || item.dayId || '',
-                              duration: item.duration?.toString() || '30',
-                            };
-                          }
-                        };
-                        
-                        const versionData = getCurrentVersionData();
-                        setEditFormData({
-                          title: item.title || '',
-                          startTime: versionData.startTime,
-                          endTime: versionData.endTime,
-                          dayId: versionData.dayId,
-                          duration: versionData.duration,
-                          facilitator: item.facilitator || '',
-                          objective: item.objective || '',
-                          description: item.description || '',
-                          color: item.color || 'blue'
-                        });
-                      } else {
-                        // For "Compare" view, open the session modal for full editing
-                        // Note: Compare view is read-only, but this provides fallback behavior
-                        setFixedPopover(null);
-                        if (onEditSession) {
-                          onEditSession(item);
-                        }
-                      }
+                      // Force update edit mode state
+                      setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
+                      
+                      // Set form data with all required fields
+                      setEditFormData({
+                        ...item,
+                        startTime: item.startTime || '',
+                        endTime: item.endTime || '',
+                        facilitator: item.facilitator || '',
+                        objective: item.objective || '',
+                        description: item.description || '',
+                        clickupUrl: item.clickupUrl || '',
+                        notesUrl: item.notesUrl || '',
+                        slidesUrl: item.slidesUrl || '',
+                        color: item.color || 'blue'
+                      });
+                      
+                      console.log('Edit mode set, form data:', item);
                     }}
                     className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
                   >
@@ -2023,26 +1863,11 @@ export default function AgendaBoard({
               </div>
             </div>
             {isInEditMode ? (
-              // Edit Form - Version-aware editing
+              // Edit Form
               <div className="space-y-4">
-                {/* Version indicator when editing specific version */}
-                {editMode?.version && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
-                      <span className="text-sm font-medium text-amber-800">
-                        Editing {editMode.version.toUpperCase()} timing - other session info remains shared
-                      </span>
-                    </div>
-                  </div>
-                )}
-                
-                {/* Timing fields - version-specific when editing v1/v2 */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Start Time{editMode?.version ? ` (${editMode.version.toUpperCase()})` : ''}
-                    </label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Time</label>
                     <input
                       type="time"
                       value={editFormData.startTime || ''}
@@ -2051,9 +1876,7 @@ export default function AgendaBoard({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Duration (min){editMode?.version ? ` (${editMode.version.toUpperCase()})` : ''}
-                    </label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Duration (min)</label>
                     <input
                       type="number"
                       value={editFormData.duration || ''}
@@ -2063,9 +1886,7 @@ export default function AgendaBoard({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      End Time{editMode?.version ? ` (${editMode.version.toUpperCase()})` : ''}
-                    </label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Time</label>
                     <input
                       type="time"
                       value={editFormData.endTime || ''}
@@ -2074,24 +1895,6 @@ export default function AgendaBoard({
                     />
                   </div>
                 </div>
-                
-                {/* Day selector - only when not in version-specific mode */}
-                {!editMode?.version && (
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Day</label>
-                    <select
-                      value={editFormData.dayId || ''}
-                      onChange={(e) => handleEditFormChange('dayId', e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="day-1">Day 1</option>
-                      <option value="day-2">Day 2</option>
-                      <option value="day-3">Day 3</option>
-                    </select>
-                  </div>
-                )}
-                
-                {/* Editable shared info - now available in all modes */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
                   <input
@@ -2102,59 +1905,43 @@ export default function AgendaBoard({
                     placeholder="Facilitator name"
                   />
                 </div>
+
+
               </div>
             ) : (
               // Display Mode - Comprehensive Information Display
               <div className="space-y-4 text-sm">
                 {/* Timing Information */}
                 <div className="grid grid-cols-2 gap-4">
-                  {/* Start Time - Use version-specific time */}
-                  {(() => {
-                    let displayStartTime = item.startTime;
-                    if (currentVersion === 'v1' && item.startTimeV1) {
-                      displayStartTime = item.startTimeV1;
-                    } else if (currentVersion === 'v2' && item.startTimeV2) {
-                      displayStartTime = item.startTimeV2;
-                    }
-                    
-                    return displayStartTime && (
-                      <div className="flex items-center space-x-2 text-slate-600">
-                        <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
-                          <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                        </div>
-                        <div>
-                          <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
-                          <div className="font-semibold">{displayStartTime}</div>
-                        </div>
+                  {/* Start Time - Always show */}
+                  {item.startTime && (
+                    <div className="flex items-center space-x-2 text-slate-600">
+                      <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
                       </div>
-                    );
-                  })()}
+                      <div>
+                        <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
+                        <div className="font-semibold">{item.startTime}</div>
+                      </div>
+                    </div>
+                  )}
                   
-                  {/* End Time - Use version-specific time */}
-                  {(() => {
-                    let displayEndTime = item.endTime;
-                    if (currentVersion === 'v1' && item.endTimeV1) {
-                      displayEndTime = item.endTimeV1;
-                    } else if (currentVersion === 'v2' && item.endTimeV2) {
-                      displayEndTime = item.endTimeV2;
-                    }
-                    
-                    return displayEndTime && (
-                      <div className="flex items-center space-x-2 text-slate-600">
-                        <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
-                          <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                        </div>
-                        <div>
-                          <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
-                          <div className="font-semibold">{displayEndTime}</div>
-                        </div>
+                  {/* End Time - Only show if exists */}
+                  {item.endTime && (
+                    <div className="flex items-center space-x-2 text-slate-600">
+                      <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
                       </div>
-                    );
-                  })()}
+                      <div>
+                        <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
+                        <div className="font-semibold">{item.endTime}</div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Duration and Facilitator */}
