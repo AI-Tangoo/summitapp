@@ -560,56 +560,99 @@ export default function AgendaBoard({
 
 
 
-  // Save edit form data - simplified approach
+  // Save edit form data - supports both standard and version-specific editing
   const saveEditForm = async () => {
     if (!editMode) return;
     
-    console.log('🚀 Starting simplified save...');
+    console.log('🚀 Starting save with edit mode:', editMode);
     
     try {
-      // Prepare the data with proper field mapping and ensure proper types
-      const dataToSave = {
-        title: (editFormData.title || '').trim(),
-        duration: Number(editFormData.duration) || 0,
-        startTime: editFormData.startTime || '',
-        endTime: editFormData.endTime || '',
-        objective: (editFormData.objective || '').trim(),
-        description: (editFormData.description || '').trim(),
-        facilitator: (editFormData.facilitator || '').trim(),
-        location: (editFormData.location || '').trim(),
-        dayId: editFormData.dayId || '',
-        // Add URL fields
-        clickupUrl: editFormData.clickupUrl || '',
-        notesUrl: editFormData.notesUrl || '',
-        slidesUrl: editFormData.slidesUrl || '',
-        // Add color field
-        color: editFormData.color || 'blue',
-      };
+      // Check if this is version-specific editing
+      if (editMode.version && (editMode.version === 'v1' || editMode.version === 'v2')) {
+        console.log(`🎯 Version-specific save for ${editMode.version}`);
+        
+        // Use timing API for version-specific updates
+        const timingData = {
+          day: editFormData.dayId || '',
+          startTime: editFormData.startTime || '',
+          endTime: editFormData.endTime || '',
+          duration: editFormData.duration || '30'
+        };
+        
+        console.log('📋 Timing data to save:', timingData);
+        
+        try {
+          const response = await fetch(`/api/agenda/${editMode.itemId}/timing`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              version: editMode.version,
+              timing: timingData
+            })
+          });
 
-      console.log('Saving agenda item:', dataToSave);
+          console.log('📡 Timing API response status:', response.status, response.statusText);
 
-      try {
-        const response = await fetch(`/api/agenda/${editMode.itemId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(dataToSave)
-        });
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error('❌ Timing API Error:', response.status, errorText);
+            throw new Error(`Failed to update timing: ${response.status} ${errorText}`);
+          }
 
-        console.log('📡 Fetch response status:', response.status, response.statusText);
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ API Error:', response.status, errorText);
-          throw new Error(`Failed to update item: ${response.status} ${errorText}`);
+          const responseData = await response.json();
+          console.log('✅ Timing API call successful:', responseData);
+        } catch (fetchError) {
+          console.error('❌ Timing fetch failed:', fetchError);
+          throw fetchError;
         }
+        
+      } else {
+        console.log('🔄 Standard save for general editing');
+        
+        // Prepare the data with proper field mapping and ensure proper types
+        const dataToSave = {
+          title: (editFormData.title || '').trim(),
+          duration: Number(editFormData.duration) || 0,
+          startTime: editFormData.startTime || '',
+          endTime: editFormData.endTime || '',
+          objective: (editFormData.objective || '').trim(),
+          description: (editFormData.description || '').trim(),
+          facilitator: (editFormData.facilitator || '').trim(),
+          location: (editFormData.location || '').trim(),
+          dayId: editFormData.dayId || '',
+          clickupUrl: editFormData.clickupUrl || '',
+          notesUrl: editFormData.notesUrl || '',
+          slidesUrl: editFormData.slidesUrl || '',
+          color: editFormData.color || 'blue',
+        };
 
-        const responseData = await response.json();
-        console.log('✅ API call successful:', responseData);
-      } catch (fetchError) {
-        console.error('❌ Fetch failed:', fetchError);
-        throw fetchError;
+        console.log('Saving agenda item:', dataToSave);
+
+        try {
+          const response = await fetch(`/api/agenda/${editMode.itemId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(dataToSave)
+          });
+
+          console.log('📡 Fetch response status:', response.status, response.statusText);
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error('❌ API Error:', response.status, errorText);
+            throw new Error(`Failed to update item: ${response.status} ${errorText}`);
+          }
+
+          const responseData = await response.json();
+          console.log('✅ API call successful:', responseData);
+        } catch (fetchError) {
+          console.error('❌ Fetch failed:', fetchError);
+          throw fetchError;
+        }
       }
       
       // Simple success handling - just close edit mode and show success
@@ -628,7 +671,13 @@ export default function AgendaBoard({
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
-      // 2. NO force re-render or parent refresh to avoid visual interruption
+      // 2. Also invalidate version-specific caches if this was version editing
+      if (editMode.version) {
+        queryClient.invalidateQueries({ queryKey: [`/api/agenda/version/${editMode.version}`] });
+        queryClient.refetchQueries({ queryKey: [`/api/agenda/version/${editMode.version}`] });
+      }
+      
+      // 3. NO force re-render or parent refresh to avoid visual interruption
       // The React Query will automatically update the UI when fresh data arrives
       
       console.log('✅ Simple refresh completed');
@@ -1777,52 +1826,67 @@ export default function AgendaBoard({
               )}
               <div className="flex items-center space-x-2">
                 {!isInEditMode && canEditContent && (
-                  <>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        console.log('Edit button clicked for item:', item.id);
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      console.log('Edit button clicked for item:', item.id);
+                      
+                      // If viewing specific version (v1 or v2), enter inline edit mode
+                      if (currentVersion === 'v1' || currentVersion === 'v2') {
+                        console.log(`Entering inline edit mode for ${currentVersion}`);
+                        setEditMode({ 
+                          itemId: item.id.toString(), 
+                          dayId: popoverData.dayId,
+                          version: currentVersion 
+                        });
                         
-                        // Close the popover
+                        // Prepare form data for version-specific editing
+                        const getCurrentVersionData = () => {
+                          if (currentVersion === 'v1') {
+                            return {
+                              startTime: item.startTimeV1 || item.startTime || '',
+                              endTime: item.endTimeV1 || item.endTime || '',
+                              dayId: item.dayIdV1 || item.dayId || '',
+                              duration: item.duration?.toString() || '30',
+                            };
+                          } else {
+                            return {
+                              startTime: item.startTimeV2 || item.startTime || '',
+                              endTime: item.endTimeV2 || item.endTime || '',
+                              dayId: item.dayIdV2 || item.dayId || '',
+                              duration: item.duration?.toString() || '30',
+                            };
+                          }
+                        };
+                        
+                        const versionData = getCurrentVersionData();
+                        setEditFormData({
+                          title: item.title || '',
+                          startTime: versionData.startTime,
+                          endTime: versionData.endTime,
+                          dayId: versionData.dayId,
+                          duration: versionData.duration,
+                          facilitator: item.facilitator || '',
+                          objective: item.objective || '',
+                          description: item.description || '',
+                          color: item.color || 'blue'
+                        });
+                      } else {
+                        // For "All" view, open the session modal for full editing
                         setFixedPopover(null);
-                        
-                        // Open the session modal for editing
                         if (onEditSession) {
                           onEditSession(item);
                         }
-                      }}
-                      className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                      <span>Edit</span>
-                    </button>
-                    
-                    {/* Contextual Time Edit Button - Only show when viewing specific versions */}
-                    {(currentVersion === 'v1' || currentVersion === 'v2') && onContextualTimeEdit && (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          console.log(`Contextual time edit clicked for ${currentVersion}:`, item.title);
-                          
-                          // Close the popover
-                          setFixedPopover(null);
-                          
-                          // Open contextual time editor
-                          onContextualTimeEdit(item, currentVersion);
-                        }}
-                        className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Edit {currentVersion.toUpperCase()} Time</span>
-                      </button>
-                    )}
-                  </>
+                      }
+                    }}
+                    className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>Edit{(currentVersion === 'v1' || currentVersion === 'v2') ? ` ${currentVersion.toUpperCase()}` : ''}</span>
+                  </button>
                 )}
                 {isInEditMode && (
                   <div className="flex items-center space-x-2">
