@@ -1,0 +1,166 @@
+Product Requirements Document (PRD): Agenda Versioning Feature
+1. Introduction
+
+This document outlines the requirements for adding a versioning feature to the Tango Sync Summit 2025 agenda planning tool. The goal is to allow users to create and manage multiple versions of the agenda, select which sessions belong to each version, and ultimately finalize one version for the official schedule.
+
+2. Goals
+
+Enable flexible agenda planning by supporting multiple concurrent versions.
+
+Allow easy comparison and iteration between different agenda drafts.
+
+Provide a clear mechanism for selecting and finalizing the definitive agenda.
+
+Maintain the existing intuitive user interface and workflow as much as possible.
+
+3. User Stories
+
+As an Admin, I want to create a "Version 1" of the agenda so I can share an initial draft.
+
+As an Admin, I want to create a "Version 2" of the agenda (e.g., "Alternative Agenda") so I can explore different session timings or content.
+
+As an Admin, I want to add a new session and specify whether it belongs to Version 1, Version 2, or both, so I can control its visibility in different drafts.
+
+As an Admin, I want to edit an existing session and change its version assignment (Version 1, Version 2, or Both) so I can adjust its inclusion in different drafts.
+
+As an Admin, I want to view either Version 1 or Version 2 of the agenda so I can easily compare them.
+
+As an Admin, I want to finalize one version of the agenda (e.g., Version 1) so that only the sessions from that version are displayed and become the official schedule.
+
+As an Admin, I want both Version 1 and Version 2 of the agenda to be viewable by all users (not just editors) before finalization, so that stakeholders can provide feedback.
+
+4. Functional Requirements
+
+4.1. Agenda Version Management
+
+FR.1.1. Version Creation: The system shall implicitly create a default "Version 1" when an agenda is started.
+
+FR.1.2. Multiple Versions: The system shall support at least two distinct agenda versions concurrently (e.g., "Version 1" and "Version 2").
+
+FR.1.3. Version Naming (Future Enhancement): Consider allowing users to name versions (e.g., "Draft for Review," "Final Proposal"). (Out of scope for initial release but worth noting).
+
+4.2. Session Assignment to Versions
+
+FR.2.1. New Session Assignment: When adding a new session (via the "Add Session" button), the system shall prompt the user to select which version(s) the session belongs to:
+
+"Version 1 Only"
+
+"Version 2 Only"
+
+"Both Versions"
+
+FR.2.2. Edit Session Assignment: In the "Edit Session" modal (when a user clicks on an existing session), there shall be an option to modify the session's version assignment:
+
+A dropdown or checkboxes for "Version 1," "Version 2," or "Both."
+
+FR.2.3. Default Assignment: New sessions should default to "Both Versions" to ensure backward compatibility and ease of use.
+
+FR.2.4. Cross-Version Session Data Consistency: For sessions assigned to "Both Versions," all information (e.g., Title, Description, Speakers, etc.) except for the Day and Time (Start Time, End Time) must remain identical and be synchronized across both versions. Changes to these common attributes in one version will automatically reflect in the other. The Day and Time attributes for such sessions, however, can be independently set for Version 1 and Version 2.
+
+4.3. Agenda View and Filtering
+
+FR.3.1. Version Selector: A prominent UI element (e.g., a dropdown or toggle buttons) shall be added near the "Complete View • 5 Days" / "Core Summit (3 Days)" filters to allow all users to switch between viewing "Version 1," "Version 2," or potentially "All Versions" (for comparison).
+
+FR.3.2. Dynamic Display: The agenda display shall dynamically update to show only the sessions assigned to the currently selected version.
+
+FR.3.3. Visual Cues (Optional but Recommended): Consider subtle visual cues (e.g., a light border or background color difference) for sessions that are only in one version when viewing "All Versions" (if implemented).
+
+4.4. Finalizing a Version
+
+FR.4.1. Finalize Action: A clear action button (e.g., "Finalize Agenda") shall be provided.
+
+FR.4.2. Version Selection for Finalization: Upon clicking "Finalize Agenda," the system shall prompt the user to select which version they wish to finalize.
+
+FR.4.3. Post-Finalization State: Once a version is finalized:
+
+All sessions not belonging to the finalized version will be archived or hidden (not deleted).
+
+The "Add Session" and "Edit Session" functionalities will default to adding/editing sessions for the finalized version only.
+
+The version selection UI will disappear, and the agenda will consistently display the finalized version.
+
+A clear visual indicator (e.g., "Final Agenda") should be displayed.
+
+The ability to revert to an earlier version should be considered for a future release.
+
+5. Non-Functional Requirements
+
+Performance: The addition of versioning should not negatively impact the loading time or responsiveness of the agenda display.
+
+Usability: The version selection and assignment process must be intuitive and easy to understand for users.
+
+Data Integrity: Session assignments to versions must be robust and prevent data corruption. Cross-version data consistency for common attributes must be maintained.
+
+Security: Access control for editing and finalizing agendas must remain secure. Only Admins should have the ability to add, edit, or finalize agenda versions. Viewing of different versions should be accessible to all users without requiring specific edit permissions.
+
+Scalability: The system should be able to handle a reasonable number of sessions and versions without performance degradation.
+
+6. User Interface (UI) / User Experience (UX) - Design Considerations
+
+Version Selector:
+
+Placement: Near existing filters like "Complete View • 5 Days."
+
+Interaction: Dropdown menu or two distinct toggle buttons for "Version 1" and "Version 2."
+
+Visibility: This selector should be visible and functional for all users viewing the agenda, regardless of their editing permissions.
+
+Add Session Modal:
+
+A new section with radio buttons or checkboxes for "Belongs to:" [ ] Version 1 [ ] Version 2 [ ] Both.
+
+Visibility: This modal and its functionality should only be accessible to users with Admin permissions.
+
+Edit Session Modal:
+
+Similar to the Add Session modal, a section to modify version assignment.
+
+For sessions in "Both Versions": separate input fields for "Version 1 Day/Time" and "Version 2 Day/Time." Other fields (Title, Description, Speakers) should be single inputs that apply to both.
+
+Visibility: This modal and its functionality should only be accessible to users with Admin permissions.
+
+Finalize Button:
+
+Prominent placement, perhaps next to "Add Session" and "Download PDF."
+
+Confirmation modal before finalization.
+
+Visibility: This button and its functionality should only be accessible to users with Admin permissions.
+
+7. Technical Considerations (High-Level)
+
+Database Schema: A new field (e.g., version_ids as an array ['v1'], ['v2'], or ['v1', 'v2']) will need to be added to the sessions table. For sessions in "Both Versions", the session record will need distinct fields for time and day, e.g., day_v1, time_start_v1, time_end_v1, and day_v2, time_start_v2, time_end_v2. Other core session attributes (title, description, speakers) would be stored once per session.
+
+API Endpoints: Modification to existing API endpoints for add_session, edit_session, and get_sessions to incorporate versioning and handle the conditional time/day fields. New endpoints for finalize_version. API endpoints for editing and finalizing must enforce Admin-level authentication and authorization.
+
+Frontend Logic: JavaScript/React/Vue logic to:
+
+Filter and display sessions based on the selected version.
+
+Handle form submissions for version assignments in add/edit modals.
+
+Conditionally render separate day/time inputs in the "Edit Session" modal for "Both Versions" sessions.
+
+Implement the finalization workflow, including UI changes post-finalization.
+
+Implement role-based access control (RBAC) in the UI to show/hide "Add Session," "Edit Session" (for individual sessions), and "Finalize Agenda" buttons/functionality based on the user's "Admin" role.
+
+Ensure version viewing functionality is available to all authenticated users, potentially differentiating from editing capabilities.
+
+8. Open Questions / Future Considerations
+
+How many concurrent versions are truly needed? (Initial focus on 2 versions).
+
+Should users be able to name versions?
+
+Should there be a "revert to previous version" functionality after finalization?
+
+What happens to sessions that are not part of the finalized version? (Archive vs. Delete). For this PRD, assume they are hidden/archived.
+
+9. Success Metrics
+
+Successful implementation and deployment of the versioning feature.
+
+Positive user feedback on the usability of the feature.
+
+Reduction in manual workarounds for managing different agenda drafts.
