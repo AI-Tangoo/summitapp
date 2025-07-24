@@ -13,6 +13,7 @@ import {
   statusFilterConfig,
   notificationReadStatus,
   summitButtons,
+  agendaFinalization,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -39,6 +40,8 @@ import {
   type InsertStatusFilterConfig,
   type SummitButton,
   type InsertSummitButton,
+  type AgendaFinalization,
+  type InsertAgendaFinalization,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull, sql } from "drizzle-orm";
@@ -65,10 +68,16 @@ export interface IStorage {
   // Agenda management
   getAgendaItems(): Promise<AgendaItem[]>;
   getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]>;
+  getAgendaItemsByVersion(version: string): Promise<AgendaItem[]>;
   createAgendaItem(item: InsertAgendaItem): Promise<AgendaItem>;
   updateAgendaItem(id: number, item: Partial<InsertAgendaItem>): Promise<AgendaItem>;
   deleteAgendaItem(id: number): Promise<void>;
   updateAgendaItemPosition(id: number, position: number): Promise<void>;
+  
+  // Agenda versioning and finalization
+  finalizeAgenda(version: string, userId: string): Promise<AgendaFinalization>;
+  getAgendaFinalization(): Promise<AgendaFinalization | undefined>;
+  isAgendaFinalized(): Promise<boolean>;
   
   // Draft agenda management
   getDraftAgendaItems(userId: string): Promise<DraftAgendaItem[]>;
@@ -412,10 +421,15 @@ export class DatabaseStorage implements IStorage {
   async getAgendaItems(): Promise<AgendaItem[]> {
     // CRITICAL: Cache disabled for real-time agenda updates
     console.log('🔄 Fetching fresh agenda items directly from database');
-    const { db } = await import("./db");
-    const { asc } = await import("drizzle-orm");
     
-    // Fetch ALL agenda items without artificial limits
+    // Check if agenda is finalized
+    const finalization = await this.getAgendaFinalization();
+    if (finalization) {
+      console.log(`📋 Agenda is finalized to ${finalization.finalizedVersion} - filtering items`);
+      return await this.getAgendaItemsByVersion(finalization.finalizedVersion);
+    }
+    
+    // Fetch ALL agenda items without artificial limits if not finalized
     const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
     
     console.log(`📋 Returning ${items.length} total agenda items`);
@@ -457,12 +471,59 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAgendaItemPosition(id: number, position: number): Promise<void> {
-    const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
     await db
       .update(agendaItems)
       .set({ position })
       .where(eq(agendaItems.id, id));
+  }
+
+  // Version-specific agenda methods
+  async getAgendaItemsByVersion(version: string): Promise<AgendaItem[]> {
+    console.log(`🔄 Fetching agenda items for version: ${version}`);
+    
+    // For now, return all items since we haven't populated version-specific data yet
+    // In a real implementation, we would check if the requested version exists in the session's versionIds array
+    // This is a temporary implementation until we implement the versioning UI properly
+    console.log(`⚠️ Version filtering not yet implemented - returning all items for ${version}`);
+    
+    const items = await db.select().from(agendaItems)
+      .orderBy(asc(agendaItems.position));
+    
+    return items;
+  }
+
+  async finalizeAgenda(version: string, userId: string): Promise<AgendaFinalization> {
+    // First, deactivate any existing finalization
+    await db.update(agendaFinalization)
+      .set({ isActive: false })
+      .where(eq(agendaFinalization.isActive, true));
+
+    // Create new finalization record
+    const [finalization] = await db
+      .insert(agendaFinalization)
+      .values({
+        finalizedVersion: version,
+        finalizedBy: userId,
+        isActive: true,
+      })
+      .returning();
+
+    console.log(`✅ Agenda finalized to ${version} by user ${userId}`);
+    return finalization;
+  }
+
+  async getAgendaFinalization(): Promise<AgendaFinalization | undefined> {
+    const [finalization] = await db.select()
+      .from(agendaFinalization)
+      .where(eq(agendaFinalization.isActive, true))
+      .limit(1);
+    
+    return finalization;
+  }
+
+  async isAgendaFinalized(): Promise<boolean> {
+    const finalization = await this.getAgendaFinalization();
+    return !!finalization;
   }
 
   // Draft agenda management methods

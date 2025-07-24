@@ -4,25 +4,32 @@ import SessionModal from "@/components/agenda/session-modal";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
 
 import { Button } from "@/components/ui/button";
-import { FileText } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { FileText, GitBranch, CheckCircle } from "lucide-react";
 
 // Overall suggestion component moved to agenda-board.tsx with proper permission handling
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const { canEditContent, user, isProposer } = useAuth();
+  const [selectedVersion, setSelectedVersion] = useState<'all' | 'v1' | 'v2'>('all');
+  const { canEditContent, user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
 
-  // Live agenda items with custom fetcher to ensure JSON response
+  // Live agenda items with versioning support
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: ['/api/agenda', refreshKey],
+    queryKey: selectedVersion === 'all' ? ['/api/agenda', refreshKey] : [`/api/agenda/version/${selectedVersion}`, refreshKey],
     queryFn: async () => {
-      console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now());
+      console.log('🔄 Custom fetch for agenda data - version:', selectedVersion, 'timestamp:', Date.now());
       const timestamp = Date.now();
-      const response = await fetch(`/api/agenda?_t=${timestamp}`, {
+      const url = selectedVersion === 'all' 
+        ? `/api/agenda?_t=${timestamp}`
+        : `/api/agenda/version/${selectedVersion}?_t=${timestamp}`;
+      
+      const response = await fetch(url, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
@@ -44,16 +51,7 @@ export default function Agenda() {
       }
       
       const data = await response.json();
-      console.log('📋 Successfully fetched agenda:', Array.isArray(data) ? data.length : typeof data);
-      
-      // Debug UI Test Session in the raw response
-      if (Array.isArray(data)) {
-        const testSession = data.find(item => item.title === 'UI Test Session');
-        console.log('🔍 UI Test Session in fresh API response:', !!testSession);
-        if (testSession) {
-          console.log('🎯 Raw API UI Test Session data:', testSession);
-        }
-      }
+      console.log(`📋 Successfully fetched agenda for ${selectedVersion}:`, Array.isArray(data) ? data.length : typeof data);
       
       return Array.isArray(data) ? data : [];
     },
@@ -61,6 +59,33 @@ export default function Agenda() {
     gcTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: false,
+  });
+
+  // Get finalization status
+  const { data: finalization } = useQuery<{
+    id: number;
+    finalizedVersion: string;
+    finalizedBy: string;
+    finalizedAt: string;
+    isActive: boolean;
+  } | null>({
+    queryKey: ['/api/agenda/finalization'],
+    refetchOnMount: true,
+  });
+
+  // Finalize agenda mutation
+  const finalizeMutation = useMutation({
+    mutationFn: async (version: 'v1' | 'v2') => {
+      return await apiRequest(`/api/agenda/finalize`, {
+        method: 'POST',
+        body: JSON.stringify({ version }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/finalization'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+    },
   });
 
   // Debug logging
@@ -127,6 +152,71 @@ export default function Agenda() {
         <p className="mt-4 max-w-4xl mx-auto text-slate-600">
           This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire.
         </p>
+      </section>
+
+      {/* Version Control Section */}
+      <section className="bg-white p-4 rounded-lg shadow mb-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <GitBranch className="h-5 w-5 text-tangoo-primary" />
+              <span className="font-medium">Version:</span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={selectedVersion === 'all' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSelectedVersion('all')}
+              >
+                All Sessions
+              </Button>
+              <Button
+                variant={selectedVersion === 'v1' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSelectedVersion('v1')}
+              >
+                Version 1
+              </Button>
+              <Button
+                variant={selectedVersion === 'v2' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSelectedVersion('v2')}
+              >
+                Version 2
+              </Button>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            {finalization && (
+              <Badge variant="outline" className="flex items-center gap-1">
+                <CheckCircle className="h-3 w-3" />
+                Finalized: {finalization.finalizedVersion.toUpperCase()}
+              </Badge>
+            )}
+            
+            {isAdmin && !finalization && (
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => finalizeMutation.mutate('v1')}
+                  disabled={finalizeMutation.isPending}
+                >
+                  Finalize V1
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => finalizeMutation.mutate('v2')}
+                  disabled={finalizeMutation.isPending}
+                >
+                  Finalize V2
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
       </section>
 
 

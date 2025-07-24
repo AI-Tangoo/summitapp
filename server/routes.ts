@@ -421,6 +421,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Agenda versioning API routes
+  app.get("/api/agenda/version/:version", isAuthenticated, async (req, res) => {
+    try {
+      const { version } = req.params;
+      
+      if (!version || !['v1', 'v2'].includes(version)) {
+        return res.status(400).json({ error: "Version must be v1 or v2" });
+      }
+      
+      const items = await storage.getAgendaItemsByVersion(version);
+      res.json(items);
+    } catch (error) {
+      console.error(`Error getting agenda items for version ${req.params.version}:`, error);
+      res.status(500).json({ error: "Failed to get agenda items for version" });
+    }
+  });
+
+  app.post("/api/agenda/finalize", isAuthenticated, requireRole(['admin', 'super_admin']), async (req: any, res) => {
+    try {
+      const { version } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!version || !['v1', 'v2'].includes(version)) {
+        return res.status(400).json({ error: "Version must be v1 or v2" });
+      }
+      
+      const finalization = await storage.finalizeAgenda(version, userId);
+      
+      // Clear cache after finalization
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      clearRequestCache('agenda-finalization');
+      
+      res.json(finalization);
+    } catch (error) {
+      console.error("Error finalizing agenda:", error);
+      res.status(500).json({ error: "Failed to finalize agenda" });
+    }
+  });
+
+  app.get("/api/agenda/finalization", isAuthenticated, async (req, res) => {
+    try {
+      const finalization = await storage.getAgendaFinalization();
+      res.json(finalization || null);
+    } catch (error) {
+      console.error("Error getting agenda finalization:", error);
+      res.status(500).json({ error: "Failed to get agenda finalization status" });
+    }
+  });
+
+  app.get("/api/agenda/is-finalized", isAuthenticated, async (req, res) => {
+    try {
+      const isFinalized = await storage.isAgendaFinalized();
+      res.json({ isFinalized });
+    } catch (error) {
+      console.error("Error checking if agenda is finalized:", error);
+      res.status(500).json({ error: "Failed to check finalization status" });
+    }
+  });
+
   // Draft agenda API routes (for contributors)
   app.get("/api/draft-agenda", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {

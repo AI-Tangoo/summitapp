@@ -21,6 +21,17 @@ export const agendaItems = pgTable("agenda_items", {
   slidesUrl: text("slides_url"),
   // Tile color theme
   color: text("color").default("blue"), // blue, emerald, amber, purple, indigo
+  // Versioning fields
+  versionIds: json("version_ids").default(["v1", "v2"]), // Array of version IDs this session belongs to
+  // Version-specific day and time fields
+  dayIdV1: text("day_id_v1"), // Day for Version 1 (nullable for v2-only sessions)
+  dayIdV2: text("day_id_v2"), // Day for Version 2 (nullable for v1-only sessions)
+  startTimeV1: text("start_time_v1"), // Start time for Version 1
+  startTimeV2: text("start_time_v2"), // Start time for Version 2
+  endTimeV1: text("end_time_v1"), // End time for Version 1
+  endTimeV2: text("end_time_v2"), // End time for Version 2
+  positionV1: integer("position_v1"), // Position for Version 1
+  positionV2: integer("position_v2"), // Position for Version 2
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -324,9 +335,25 @@ export const insertSummitButtonSchema = createInsertSchema(summitButtons).omit({
   label: z.string().min(1, "Button label is required"),
 });
 
+// Agenda finalization table to track which version is the official one
+export const agendaFinalization = pgTable("agenda_finalization", {
+  id: serial("id").primaryKey(),
+  finalizedVersion: text("finalized_version").notNull(), // "v1" or "v2"
+  finalizedBy: varchar("finalized_by").references(() => users.id).notNull(),
+  finalizedAt: timestamp("finalized_at").defaultNow(),
+  isActive: boolean("is_active").default(true), // Only one active finalization at a time
+});
+
+export const insertAgendaFinalizationSchema = createInsertSchema(agendaFinalization).omit({
+  id: true,
+  finalizedAt: true,
+});
+
 export type InsertInvite = z.infer<typeof insertInviteSchema>;
 export type Invite = typeof invites.$inferSelect;
 export type InsertSessionColor = z.infer<typeof insertSessionColorSchema>;
 export type SessionColor = typeof sessionColors.$inferSelect;
 export type InsertSummitButton = z.infer<typeof insertSummitButtonSchema>;
 export type SummitButton = typeof summitButtons.$inferSelect;
+export type InsertAgendaFinalization = z.infer<typeof insertAgendaFinalizationSchema>;
+export type AgendaFinalization = typeof agendaFinalization.$inferSelect;
