@@ -820,25 +820,39 @@ export default function AgendaBoard({
     freshItems.forEach((item: any) => {
       console.log(`📋 Processing fresh item: ${item.title} - startTime: ${item.startTime}, color: ${item.color}, objective: ${item.objective}`);
       
+      // Use version-specific dayId if available and viewing that version
+      let dayIdToUse = item.dayId; // Default to base dayId
+      if (currentVersion === 'v1' && item.dayIdV1) {
+        dayIdToUse = item.dayIdV1;
+      } else if (currentVersion === 'v2' && item.dayIdV2) {
+        dayIdToUse = item.dayIdV2;
+      }
+      
       // Debug the specific test item
-      if (item.title === 'UI Test Session') {
-        console.log('🎯 UI Test Session in agendaByDay building:', {
+      if (item.title === 'TEST') {
+        console.log('🎯 TEST session in agendaByDay building:', {
           id: item.id,
           title: item.title,
           startTime: item.startTime,
+          startTimeV1: item.startTimeV1,
+          startTimeV2: item.startTimeV2,
           dayId: item.dayId,
+          dayIdV1: item.dayIdV1,
+          dayIdV2: item.dayIdV2,
+          dayIdToUse: dayIdToUse,
+          currentVersion: currentVersion,
           renderKey: forceRenderKey
         });
       }
       
-      if (!grouped[item.dayId]) {
-        grouped[item.dayId] = {
-          title: dayTitles[item.dayId as keyof typeof dayTitles] || item.dayId,
-          startTime: dayStartTimes[item.dayId as keyof typeof dayStartTimes] || '09:00',
+      if (!grouped[dayIdToUse]) {
+        grouped[dayIdToUse] = {
+          title: dayTitles[dayIdToUse as keyof typeof dayTitles] || dayIdToUse,
+          startTime: dayStartTimes[dayIdToUse as keyof typeof dayStartTimes] || '09:00',
           items: []
         };
       }
-      grouped[item.dayId].items.push(item);
+      grouped[dayIdToUse].items.push(item);
     });
     
     // Sort items by position within each day
@@ -1442,13 +1456,22 @@ export default function AgendaBoard({
                   const freshItem = JSON.parse(JSON.stringify(item));
                   
                   let sessionStartTime;
-                  if (freshItem.startTime && freshItem.startTime !== '') {
+                  let startTimeToUse = freshItem.startTime; // Default to base startTime
+                  
+                  // Use version-specific timing if available and viewing that version
+                  if (currentVersion === 'v1' && freshItem.startTimeV1) {
+                    startTimeToUse = freshItem.startTimeV1;
+                  } else if (currentVersion === 'v2' && freshItem.startTimeV2) {
+                    startTimeToUse = freshItem.startTimeV2;
+                  }
+                  
+                  if (startTimeToUse && startTimeToUse !== '') {
                     // Force fresh time conversion - handle both string and number formats
-                    if (typeof freshItem.startTime === 'string') {
-                      const [hours, minutes] = freshItem.startTime.split(':').map(Number);
+                    if (typeof startTimeToUse === 'string') {
+                      const [hours, minutes] = startTimeToUse.split(':').map(Number);
                       sessionStartTime = hours * 60 + (minutes || 0);
                     } else {
-                      sessionStartTime = freshItem.startTime;
+                      sessionStartTime = startTimeToUse;
                     }
                   } else {
                     // Calculate based on previous items
@@ -1458,7 +1481,7 @@ export default function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
+                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, startTimeToUse=${startTimeToUse}, currentVersion=${currentVersion}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
                   
                   // Debug specific item we're testing
                   if (freshItem.title === 'UI Test Session') {
@@ -2068,51 +2091,17 @@ export default function AgendaBoard({
                   </div>
                 )}
                 
-                {/* Shared session info - show but make read-only in version mode */}
-                {editMode?.version ? (
-                  <>
-                    {/* Read-only shared info when editing version-specific timing */}
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-                      <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Session Information (Shared)</div>
-                      <div className="space-y-2 text-sm">
-                        {editFormData.facilitator && (
-                          <div><span className="font-medium">Facilitator:</span> {editFormData.facilitator}</div>
-                        )}
-                        {editFormData.objective && (
-                          <div><span className="font-medium">Objective:</span> {editFormData.objective}</div>
-                        )}
-                        <div className="text-xs text-slate-500 italic">
-                          To edit shared information, switch to "All Versions" view
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {/* Editable shared info in general mode */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
-                      <input
-                        type="text"
-                        value={editFormData.facilitator || ''}
-                        onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Facilitator name"
-                      />
-                    </div>
-                    
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Objective</label>
-                      <textarea
-                        value={editFormData.objective || ''}
-                        onChange={(e) => handleEditFormChange('objective', e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Session objective"
-                        rows={2}
-                      />
-                    </div>
-                  </>
-                )}
+                {/* Editable shared info - now available in all modes */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
+                  <input
+                    type="text"
+                    value={editFormData.facilitator || ''}
+                    onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Facilitator name"
+                  />
+                </div>
               </div>
             ) : (
               // Display Mode - Comprehensive Information Display
