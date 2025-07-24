@@ -103,14 +103,15 @@ The application uses PostgreSQL database with comprehensive schema including use
 
 ### Context-Aware Session Editing System (July 24, 2025)
 - **Single "Edit" Button**: Unified editing interface with single "Edit" button that adapts behavior based on current view context
-- **Shared Session Information**: All session data (title, facilitator, objective, description) remains connected and synchronized between all versions
+- **Compare Versions View**: "All Versions" transformed to read-only "Compare Versions" showing both V1/V2 simultaneously for comparison only (no editing capabilities)
+- **Shared Information Editing**: All session data (title, facilitator, objective, description) can be edited from both V1 and V2 views
 - **Version-Specific Timing**: Only timing fields (day, start time, duration, end time) can differ between V1 and V2 versions
-- **Smart Editing Modes**: 
-  - When viewing "All Versions": Opens session modal for comprehensive editing of shared information
-  - When viewing "V1" or "V2": Shows inline timing editor in popover for version-specific timing adjustments
-- **Version-Specific Timing API**: `/api/agenda/:id/timing` endpoint handles version-specific timing updates without affecting shared session data
-- **Visual Context Indicators**: Clear labeling shows which version is being edited (e.g., "Start Time (V1)") with amber notification banner
-- **Intelligent Form Fields**: Version-specific editing shows only timing fields, while general editing shows all session information
+- **Dual API Save System**: 
+  - Version-specific editing (V1/V2) saves both timing data (via `/api/agenda/:id/timing`) and shared information (via standard `/api/agenda/:id`)
+  - Compare view has no edit functionality (read-only comparison)
+- **Complete Edit Form**: Version-specific editing shows full editing interface with all fields (timing + shared information)
+- **Visual Context Indicators**: Clear labeling shows which version is being edited with amber notification banner for timing fields
+- **Enhanced Calendar Repositioning**: Version-specific timing changes properly trigger calendar grid repositioning and force render updates
 - **Comprehensive Cache Management**: Both editing workflows properly invalidate general and version-specific caches for immediate UI updates
 - **Role-Based Security**: All editing interfaces maintain existing permission controls (super_admin, admin, approver roles)
 

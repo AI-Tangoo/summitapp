@@ -571,7 +571,7 @@ export default function AgendaBoard({
       if (editMode.version && (editMode.version === 'v1' || editMode.version === 'v2')) {
         console.log(`🎯 Version-specific save for ${editMode.version}`);
         
-        // Use timing API for version-specific updates
+        // 1. First, save timing data using timing API
         const timingData = {
           day: editFormData.dayId || '',
           startTime: editFormData.startTime || '',
@@ -582,7 +582,7 @@ export default function AgendaBoard({
         console.log('📋 Timing data to save:', timingData);
         
         try {
-          const response = await fetch(`/api/agenda/${editMode.itemId}/timing`, {
+          const timingResponse = await fetch(`/api/agenda/${editMode.itemId}/timing`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -593,18 +593,57 @@ export default function AgendaBoard({
             })
           });
 
-          console.log('📡 Timing API response status:', response.status, response.statusText);
+          console.log('📡 Timing API response status:', timingResponse.status, timingResponse.statusText);
 
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error('❌ Timing API Error:', response.status, errorText);
-            throw new Error(`Failed to update timing: ${response.status} ${errorText}`);
+          if (!timingResponse.ok) {
+            const errorText = await timingResponse.text();
+            console.error('❌ Timing API Error:', timingResponse.status, errorText);
+            throw new Error(`Failed to update timing: ${timingResponse.status} ${errorText}`);
           }
 
-          const responseData = await response.json();
-          console.log('✅ Timing API call successful:', responseData);
+          const timingResponseData = await timingResponse.json();
+          console.log('✅ Timing API call successful:', timingResponseData);
         } catch (fetchError) {
           console.error('❌ Timing fetch failed:', fetchError);
+          throw fetchError;
+        }
+        
+        // 2. Then, save shared information using standard API
+        const sharedData = {
+          title: (editFormData.title || '').trim(),
+          objective: (editFormData.objective || '').trim(),
+          description: (editFormData.description || '').trim(),
+          facilitator: (editFormData.facilitator || '').trim(),
+          location: (editFormData.location || '').trim(),
+          clickupUrl: editFormData.clickupUrl || '',
+          notesUrl: editFormData.notesUrl || '',
+          slidesUrl: editFormData.slidesUrl || '',
+          color: editFormData.color || 'blue',
+        };
+        
+        console.log('📋 Shared data to save:', sharedData);
+        
+        try {
+          const sharedResponse = await fetch(`/api/agenda/${editMode.itemId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(sharedData)
+          });
+
+          console.log('📡 Shared API response status:', sharedResponse.status, sharedResponse.statusText);
+
+          if (!sharedResponse.ok) {
+            const errorText = await sharedResponse.text();
+            console.error('❌ Shared API Error:', sharedResponse.status, errorText);
+            throw new Error(`Failed to update shared info: ${sharedResponse.status} ${errorText}`);
+          }
+
+          const sharedResponseData = await sharedResponse.json();
+          console.log('✅ Shared API call successful:', sharedResponseData);
+        } catch (fetchError) {
+          console.error('❌ Shared fetch failed:', fetchError);
           throw fetchError;
         }
         
@@ -1831,7 +1870,7 @@ export default function AgendaBoard({
                 </h3>
               )}
               <div className="flex items-center space-x-2">
-                {!isInEditMode && canEditContent && (
+                {!isInEditMode && canEditContent && currentVersion !== 'compare' && (
                   <button
                     onClick={(e) => {
                       e.preventDefault();
@@ -1879,7 +1918,8 @@ export default function AgendaBoard({
                           color: item.color || 'blue'
                         });
                       } else {
-                        // For "All" view, open the session modal for full editing
+                        // For "Compare" view, open the session modal for full editing
+                        // Note: Compare view is read-only, but this provides fallback behavior
                         setFixedPopover(null);
                         if (onEditSession) {
                           onEditSession(item);

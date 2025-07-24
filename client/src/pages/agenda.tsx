@@ -22,17 +22,17 @@ export default function Agenda() {
     activeVersion: 'v1' | 'v2';
   }>({ isOpen: false, session: null, activeVersion: 'v1' });
   const [refreshKey, setRefreshKey] = useState(0);
-  const [selectedVersion, setSelectedVersion] = useState<'all' | 'v1' | 'v2'>('all');
+  const [selectedVersion, setSelectedVersion] = useState<'compare' | 'v1' | 'v2'>('compare');
   const { canEditContent, user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
 
   // Live agenda items with versioning support
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: selectedVersion === 'all' ? ['/api/agenda', refreshKey] : [`/api/agenda/version/${selectedVersion}`, refreshKey],
+    queryKey: selectedVersion === 'compare' ? ['/api/agenda', refreshKey] : [`/api/agenda/version/${selectedVersion}`, refreshKey],
     queryFn: async () => {
       console.log('🔄 Custom fetch for agenda data - version:', selectedVersion, 'timestamp:', Date.now());
       const timestamp = Date.now();
-      const url = selectedVersion === 'all' 
+      const url = selectedVersion === 'compare' 
         ? `/api/agenda?_t=${timestamp}`
         : `/api/agenda/version/${selectedVersion}?_t=${timestamp}`;
       
@@ -171,11 +171,11 @@ export default function Agenda() {
             </div>
             <div className="flex gap-2">
               <Button
-                variant={selectedVersion === 'all' ? 'default' : 'outline'}
+                variant={selectedVersion === 'compare' ? 'default' : 'outline'}
                 size="sm"
-                onClick={() => setSelectedVersion('all')}
+                onClick={() => setSelectedVersion('compare')}
               >
-                All Sessions
+                Compare Versions
               </Button>
               <Button
                 variant={selectedVersion === 'v1' ? 'default' : 'outline'}
