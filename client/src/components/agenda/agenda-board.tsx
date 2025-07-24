@@ -49,6 +49,7 @@ interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
   isReadOnly?: boolean;
   onAddSession?: () => void;
+  onEditSession?: (session: AgendaItem) => void;
   onDownloadPDF?: () => void;
   onDataChange?: () => void;
 }
@@ -341,6 +342,7 @@ export default function AgendaBoard({
   agendaItems = [], 
   isReadOnly = false,
   onAddSession,
+  onEditSession,
   onDownloadPDF,
   onDataChange
 }: AgendaBoardProps) {
@@ -1495,6 +1497,13 @@ export default function AgendaBoard({
                           const rect = e.currentTarget.getBoundingClientRect();
                           setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
                         }}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          // Open edit modal on double-click
+                          if (onEditSession && canEditContent) {
+                            onEditSession(session);
+                          }
+                        }}
                         onDragStart={(e) => {
                           if (!isReadOnly) {
                             setIsDragging(true);
@@ -1770,24 +1779,13 @@ export default function AgendaBoard({
                       e.stopPropagation();
                       console.log('Edit button clicked for item:', item.id);
                       
-                      // Force update edit mode state
-                      setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
+                      // Close the popover
+                      setFixedPopover(null);
                       
-                      // Set form data with all required fields
-                      setEditFormData({
-                        ...item,
-                        startTime: item.startTime || '',
-                        endTime: item.endTime || '',
-                        facilitator: item.facilitator || '',
-                        objective: item.objective || '',
-                        description: item.description || '',
-                        clickupUrl: item.clickupUrl || '',
-                        notesUrl: item.notesUrl || '',
-                        slidesUrl: item.slidesUrl || '',
-                        color: item.color || 'blue'
-                      });
-                      
-                      console.log('Edit mode set, form data:', item);
+                      // Open the session modal for editing
+                      if (onEditSession) {
+                        onEditSession(item);
+                      }
                     }}
                     className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
                   >

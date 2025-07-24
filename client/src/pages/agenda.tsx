@@ -14,6 +14,7 @@ import { FileText, GitBranch, CheckCircle } from "lucide-react";
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editSession, setEditSession] = useState<any>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedVersion, setSelectedVersion] = useState<'all' | 'v1' | 'v2'>('all');
   const { canEditContent, user, isAdmin } = useAuth();
@@ -232,6 +233,7 @@ export default function Agenda() {
           agendaItems={agendaItems} 
           isReadOnly={false}
           onAddSession={() => setIsModalOpen(true)}
+          onEditSession={(session) => setEditSession(session)}
           onDownloadPDF={handleDownloadPDF}
           onDataChange={() => {
             console.log('🔄 AgendaBoard data change - background refresh only');
@@ -242,9 +244,13 @@ export default function Agenda() {
 
       {/* Session Modal */}
       <SessionModal 
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={isModalOpen || !!editSession}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditSession(null);
+        }}
         onSessionCreated={forceRefresh}
+        editSession={editSession}
       />
     </main>
   );

@@ -1,0 +1,31 @@
+My apologies for the misunderstanding. You're right, you just want an update focusing on those specific features, not the whole PRD again.
+
+Here's the update specifically for the features you mentioned, as they are already captured in the full Product Requirements Document:
+
+Update: Session Versioning and Data Consistency in Edit Mode
+
+This update reiterates and consolidates the requirements regarding session version assignment and data consistency when editing sessions.
+
+Feature 1: Version Selection in Edit Session Modal
+
+Requirement: When an Admin edits an existing session, they must be able to specify which version(s) the session belongs to.
+
+Details from PRD (FR.2.2 & UI/UX):
+
+FR.2.2. Edit Session Assignment: In the "Edit Session" modal (when an Admin clicks on an existing session), there shall be an option to modify the session's version assignment: A dropdown or checkboxes for "Version 1," "Version 2," or "Both."
+
+UI/UX Design Considerations: In the "Edit Session" modal, there will be a section to modify version assignment, similar to the "Add Session" modal.
+
+Feature 2: Time/Day Variance with Shared Content for "Both Versions" Sessions
+
+Requirement: For sessions designated as being in "Both Versions," their start time, end time, and day can be independently set for Version 1 and Version 2. However, all other session information (e.g., Title, Description, Speakers) must remain identical and interconnected across both versions.
+
+Details from PRD (FR.2.4 & UI/UX & Technical Considerations):
+
+FR.2.4. Cross-Version Session Data Consistency: For sessions assigned to "Both Versions," all information (e.g., Title, Description, Speakers, etc.) except for the Day and Time (Start Time, End Time) must remain identical and be synchronized across both versions. Changes to these common attributes in one version will automatically reflect in the other. The Day and Time attributes for such sessions, however, can be independently set for Version 1 and Version 2.
+
+UI/UX Design Considerations: For sessions in "Both Versions," the "Edit Session" modal will present separate input fields for "Version 1 Day/Time" and "Version 2 Day/Time." Other fields (Title, Description, Speakers) will be single inputs that apply to both versions.
+
+Technical Considerations: The database schema for a session in "Both Versions" will include distinct fields for time and day (e.g., day_v1, time_start_v1, time_end_v1, and day_v2, time_start_v2, time_end_v2). Other core session attributes (title, description, speakers) will be stored once per session.
+
+These two specific features are already fully integrated into the existing comprehensive PRD.
