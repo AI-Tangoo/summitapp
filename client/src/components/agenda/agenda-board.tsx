@@ -50,6 +50,8 @@ interface AgendaBoardProps {
   isReadOnly?: boolean;
   onAddSession?: () => void;
   onEditSession?: (session: AgendaItem) => void;
+  onContextualTimeEdit?: (session: AgendaItem, activeVersion: 'v1' | 'v2') => void;
+  currentVersion?: 'all' | 'v1' | 'v2';
   onDownloadPDF?: () => void;
   onDataChange?: () => void;
 }
@@ -343,6 +345,8 @@ export default function AgendaBoard({
   isReadOnly = false,
   onAddSession,
   onEditSession,
+  onContextualTimeEdit,
+  currentVersion = 'all',
   onDownloadPDF,
   onDataChange
 }: AgendaBoardProps) {
@@ -1773,27 +1777,52 @@ export default function AgendaBoard({
               )}
               <div className="flex items-center space-x-2">
                 {!isInEditMode && canEditContent && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      console.log('Edit button clicked for item:', item.id);
-                      
-                      // Close the popover
-                      setFixedPopover(null);
-                      
-                      // Open the session modal for editing
-                      if (onEditSession) {
-                        onEditSession(item);
-                      }
-                    }}
-                    className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    <span>Edit</span>
-                  </button>
+                  <>
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('Edit button clicked for item:', item.id);
+                        
+                        // Close the popover
+                        setFixedPopover(null);
+                        
+                        // Open the session modal for editing
+                        if (onEditSession) {
+                          onEditSession(item);
+                        }
+                      }}
+                      className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                      <span>Edit</span>
+                    </button>
+                    
+                    {/* Contextual Time Edit Button - Only show when viewing specific versions */}
+                    {(currentVersion === 'v1' || currentVersion === 'v2') && onContextualTimeEdit && (
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log(`Contextual time edit clicked for ${currentVersion}:`, item.title);
+                          
+                          // Close the popover
+                          setFixedPopover(null);
+                          
+                          // Open contextual time editor
+                          onContextualTimeEdit(item, currentVersion);
+                        }}
+                        className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Edit {currentVersion.toUpperCase()} Time</span>
+                      </button>
+                    )}
+                  </>
                 )}
                 {isInEditMode && (
                   <div className="flex items-center space-x-2">

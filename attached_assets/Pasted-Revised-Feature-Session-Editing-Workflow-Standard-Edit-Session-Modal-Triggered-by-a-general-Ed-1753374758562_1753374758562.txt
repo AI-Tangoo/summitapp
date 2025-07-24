@@ -1,0 +1,39 @@
+Revised Feature: Session Editing Workflow
+
+Standard "Edit Session" Modal (Triggered by a general "Edit" action or clicking a session when no specific version view is active / when adding new):
+
+This modal should contain all common session information (Title, Description, Speakers, etc.).
+
+It should NOT contain fields for Day, Start Time, End Time, or Duration if the session is assigned to "Both Versions."
+
+It MUST include the version assignment selector (radio buttons/checkboxes for "Version 1 Only", "Version 2 Only", "Both Versions"). This is where an Admin changes which versions a session belongs to.
+
+If a session is assigned to "Version 1 Only" or "Version 2 Only", this modal can show its Day, Start Time, End Time, and Duration as these times are singular for that version.
+
+Contextual Time/Day Editing (New Streamlined Workflow for "Both Versions" Sessions):
+
+User Interaction: When an Admin is viewing either "Version 1" or "Version 2" of the agenda and clicks on a specific agenda item that belongs to "Both Versions":
+
+The system should infer the context of the click (i.e., whether the user clicked from the Version 1 displayed agenda or the Version 2 displayed agenda).
+
+A concise editing interface (e.g., a small pop-up, inline edit, or a focused modal) should appear, allowing the Admin to edit only the Day, Start Time, End Time, and Duration specific to that currently active version view.
+
+Changes made here must only update the time/day properties for the version from which the item was clicked.
+
+Backend/Data Handling: The backend should have distinct fields for Day, Start Time, End Time, and Duration for Version 1 and Version 2 for sessions that are in both. Updates from this contextual editing should target the correct version's timing fields.
+
+Rationale: This provides a more intuitive and streamlined workflow for adjusting schedules in a version-specific manner without affecting the other version's timing or cluttering a single edit modal with dual time fields for every session.
+
+Technical Considerations (Expanded for this workflow):
+
+Frontend Logic:
+
+Distinguish between a general "edit" action (which opens the full modal for common info + version assignment) and a contextual click on an agenda item within a specific version's view (which opens the streamlined time/day editor).
+
+When rendering agenda items, ensure each item has an identifier that includes its session ID and the currently displayed version (e.g., data-session-id="xyz" data-display-version="v1"). This will be crucial for the contextual editing.
+
+The "concise editing interface" for time/day could be implemented as a small popover or a simple modal.
+
+Backend/API:
+
+The existing edit_session API endpoint might need to differentiate between updates to common fields and updates to version-specific time/day fields. Alternatively, new specific endpoints like update_session_timing_v1 and update_session_timing_v2 could be considered for this contextual editing.

@@ -402,6 +402,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update version-specific timing for agenda item
+  app.put("/api/agenda/:id/timing", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { version, timing } = req.body;
+      
+      console.log(`=== UPDATE VERSION TIMING for ${id} ===`);
+      console.log("Version:", version);
+      console.log("Timing data:", timing);
+      
+      // Build update data based on version
+      const updateData: any = {};
+      if (version === 'v1') {
+        updateData.dayIdV1 = timing.day;
+        updateData.startTimeV1 = timing.startTime;
+        updateData.endTimeV1 = timing.endTime;
+      } else if (version === 'v2') {
+        updateData.dayIdV2 = timing.day;
+        updateData.startTimeV2 = timing.startTime;
+        updateData.endTimeV2 = timing.endTime;
+      }
+      
+      // Also update duration if provided
+      if (timing.duration) {
+        updateData.duration = parseInt(timing.duration);
+      }
+      
+      const updatedItem = await storage.updateAgendaItem(parseInt(id), updateData);
+      
+      // Clear cache after timing update
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
+      
+      console.log("Updated timing successfully:", updatedItem.id);
+      res.json(updatedItem);
+    } catch (error) {
+      console.error("Error updating version-specific timing:", error);
+      res.status(500).json({ message: "Failed to update timing" });
+    }
+  });
+
   app.post("/api/agenda/reorder", async (req, res) => {
     try {
       const { updates } = req.body;

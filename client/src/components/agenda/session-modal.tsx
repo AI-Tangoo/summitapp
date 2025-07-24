@@ -25,9 +25,10 @@ interface SessionModalProps {
   startTime?: string;
   onSessionCreated?: () => void;
   editSession?: any; // Session data when editing
+  currentVersion?: 'all' | 'v1' | 'v2'; // Current version context
 }
 
-export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated, editSession }: SessionModalProps) {
+export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated, editSession, currentVersion = 'all' }: SessionModalProps) {
   const [formData, setFormData] = useState({
     title: editSession?.title || '',
     duration: editSession?.duration?.toString() || '30',
@@ -142,7 +143,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
     const maxPosition = dayItems.length > 0 ? Math.max(...dayItems.map((item: any) => item.position)) : 0;
 
     // Build version IDs based on selection
-    let versionIds = [];
+    let versionIds: string[] = [];
     if (formData.versionSelection === 'both') {
       versionIds = ['v1', 'v2'];
     } else if (formData.versionSelection === 'v1') {

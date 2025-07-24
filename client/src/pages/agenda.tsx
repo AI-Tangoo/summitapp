@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
+import ContextualTimeEditor from "@/components/agenda/contextual-time-editor";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,6 +16,11 @@ import { FileText, GitBranch, CheckCircle } from "lucide-react";
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editSession, setEditSession] = useState<any>(null);
+  const [contextualTimeEditor, setContextualTimeEditor] = useState<{
+    isOpen: boolean;
+    session: any;
+    activeVersion: 'v1' | 'v2';
+  }>({ isOpen: false, session: null, activeVersion: 'v1' });
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedVersion, setSelectedVersion] = useState<'all' | 'v1' | 'v2'>('all');
   const { canEditContent, user, isAdmin } = useAuth();
@@ -234,6 +240,14 @@ export default function Agenda() {
           isReadOnly={false}
           onAddSession={() => setIsModalOpen(true)}
           onEditSession={(session) => setEditSession(session)}
+          onContextualTimeEdit={(session, activeVersion) => {
+            setContextualTimeEditor({
+              isOpen: true,
+              session,
+              activeVersion
+            });
+          }}
+          currentVersion={selectedVersion}
           onDownloadPDF={handleDownloadPDF}
           onDataChange={() => {
             console.log('🔄 AgendaBoard data change - background refresh only');
@@ -251,6 +265,15 @@ export default function Agenda() {
         }}
         onSessionCreated={forceRefresh}
         editSession={editSession}
+        currentVersion={selectedVersion}
+      />
+
+      {/* Contextual Time Editor */}
+      <ContextualTimeEditor
+        isOpen={contextualTimeEditor.isOpen}
+        onClose={() => setContextualTimeEditor({ isOpen: false, session: null, activeVersion: 'v1' })}
+        session={contextualTimeEditor.session}
+        activeVersion={contextualTimeEditor.activeVersion}
       />
     </main>
   );
