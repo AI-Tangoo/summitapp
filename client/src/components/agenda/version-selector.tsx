@@ -80,14 +80,29 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: (newVersion) => {
-      // Aggressively clear all version-related cache and force refetch
+      console.log(`🎉 Frontend: Successfully created version ${newVersion?.id}, clearing cache aggressively`);
+      
+      // Multiple aggressive cache clearing strategies
       queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.clear();
+      
+      // Force immediate refetch with multiple attempts
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 50);
+      
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 150);
       
       // Switch to the new version immediately
       if (newVersion?.id) {
-        onVersionChange(newVersion.id);
+        setTimeout(() => {
+          onVersionChange(newVersion.id);
+        }, 200);
       }
       
       setNewVersionName("");
@@ -114,15 +129,29 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: (newVersion) => {
-      // Aggressively clear all version-related cache and force refetch
+      console.log(`📋 Frontend: Successfully duplicated version ${newVersion?.id}, clearing cache aggressively`);
+      
+      // Multiple aggressive cache clearing strategies
       queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.clear();
+      
+      // Force immediate refetch with multiple attempts
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 50);
+      
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 150);
       
       // Switch to the new duplicated version immediately
       if (newVersion?.id) {
-        onVersionChange(newVersion.id);
+        setTimeout(() => {
+          onVersionChange(newVersion.id);
+        }, 200);
       }
       
       setDuplicateVersionName("");
