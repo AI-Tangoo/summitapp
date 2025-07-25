@@ -321,14 +321,16 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: () => {
-      // Use gentle cache invalidation that won't break component state
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/suggestions'] });
-      
+      // Close dialog immediately to prevent UI freeze
       setShowRenameDialog(false);
       setRenameVersionName("");
       setRenameVersionId(null);
+      
+      // Use a small delay before cache invalidation to prevent UI blocking
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 100);
+      
       toast({
         title: "Success",
         description: "Agenda version renamed successfully",
