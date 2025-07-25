@@ -1238,7 +1238,7 @@ export default function AgendaBoard({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-3 ml-4">
             {canEditContent && onAddSession && (
               <Button
                 onClick={onAddSession}
