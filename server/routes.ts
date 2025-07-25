@@ -342,15 +342,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const { name } = req.body;
       
+      // Import cache control functions
+      const { disableCacheOperations, enableCacheOperations } = await import('./middleware/aggressive-optimization');
+      
+      // Temporarily disable all cache operations to prevent UI freezing
+      disableCacheOperations();
+      
       console.log(`🏷️ Renaming agenda version ${id} to: "${name}"`);
       const version = await storage.updateAgendaVersion(parseInt(id), { name });
       
-      // No cache operations whatsoever for rename to prevent UI freezing
-      
       console.log(`✅ Successfully renamed agenda version: ${version.name} (ID: ${version.id})`);
+      
+      // Re-enable cache operations after successful rename
+      setTimeout(() => {
+        enableCacheOperations();
+      }, 1000); // 1 second delay to ensure all async operations complete
+      
       res.json(version);
     } catch (error) {
       console.error("Error renaming agenda version:", error);
+      // Re-enable cache operations on error too
+      const { enableCacheOperations } = await import('./middleware/aggressive-optimization');
+      enableCacheOperations();
       res.status(500).json({ error: "Failed to rename agenda version" });
     }
   });

@@ -108,8 +108,22 @@ export function createLazyLoader<T>(operation: () => Promise<T>, cacheKey: strin
   };
 }
 
-// Clear specific cache keys - essential for data consistency after updates
+// Flag to temporarily disable cache clearing during specific operations
+let cacheOperationsDisabled = false;
+
+export function disableCacheOperations() {
+  cacheOperationsDisabled = true;
+}
+
+export function enableCacheOperations() {
+  cacheOperationsDisabled = false;
+}
+
 export function clearRequestCache(key: string): void {
+  if (cacheOperationsDisabled) {
+    console.log(`🚫 Cache clearing disabled for key: ${key}`);
+    return;
+  }
   appCache.delete(key);
   console.log(`🧹 Cache cleared for key: ${key}`);
 }
