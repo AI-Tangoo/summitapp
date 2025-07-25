@@ -336,6 +336,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Special route for rename operations only - no cache clearing to prevent UI freezing
+  app.put("/api/agenda/versions/:id/rename", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { name } = req.body;
+      
+      console.log(`🏷️ Renaming agenda version ${id} to: "${name}"`);
+      const version = await storage.updateAgendaVersion(parseInt(id), { name });
+      
+      // No cache operations whatsoever for rename to prevent UI freezing
+      
+      console.log(`✅ Successfully renamed agenda version: ${version.name} (ID: ${version.id})`);
+      res.json(version);
+    } catch (error) {
+      console.error("Error renaming agenda version:", error);
+      res.status(500).json({ error: "Failed to rename agenda version" });
+    }
+  });
+
   app.put("/api/agenda/versions/:id", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
@@ -344,7 +363,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔄 Updating agenda version ${id}: name="${name}", status="${status}"`);
       const version = await storage.updateAgendaVersion(parseInt(id), { name, status });
       
-      // No cache clearing for rename operations to prevent UI freezing
+      // Clear cache for non-rename operations
+      if (status && !name) {
+        clearRequestCache('agenda-versions');
+        clearRequestCache('agenda:versions:all');
+      }
       
       console.log(`✅ Successfully updated agenda version: ${version.name} (ID: ${version.id})`);
       res.json(version);

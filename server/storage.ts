@@ -491,35 +491,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAgendaVersion(id: number, version: Partial<InsertAgendaVersion>): Promise<AgendaVersion> {
-    // Get the current version to check if name is being changed
-    const [currentVersion] = await db.select().from(agendaVersions).where(eq(agendaVersions.id, id));
-    
     const [updatedVersion] = await db
       .update(agendaVersions)
       .set({ ...version, updatedAt: new Date() })
       .where(eq(agendaVersions.id, id))
       .returning();
-    
-    // If the version name changed, update all suggestions that reference this version
-    if (version.name && currentVersion && currentVersion.name !== version.name) {
-      // Update suggestions for agenda items in this version
-      const agendaItemsInVersion = await db.select().from(agendaItems).where(eq(agendaItems.versionId, id));
-      const itemIds = agendaItemsInVersion.map(item => item.id);
-      
-      if (itemIds.length > 0) {
-        await db.update(suggestions)
-          .set({ versionName: version.name })
-          .where(inArray(suggestions.sessionId, itemIds));
-      }
-      
-      // Also update orphaned suggestions that still reference the old version name
-      await db.update(suggestions)
-        .set({ versionName: version.name })
-        .where(and(
-          isNull(suggestions.sessionId),
-          eq(suggestions.versionName, currentVersion.name)
-        ));
-    }
     
     return updatedVersion;
   }

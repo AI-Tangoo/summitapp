@@ -315,18 +315,18 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   const renameVersionMutation = useMutation({
     mutationFn: async ({ versionId, name }: { versionId: number; name: string }) => {
-      return await apiRequest(`/api/agenda/versions/${versionId}`, {
+      return await apiRequest(`/api/agenda/versions/${versionId}/rename`, {
         method: 'PUT',
         body: JSON.stringify({ name }),
       });
     },
     onSuccess: (data, variables) => {
-      // Close dialog immediately to prevent UI freeze
+      // Update UI immediately without waiting for server response
       setShowRenameDialog(false);
       setRenameVersionName("");
       setRenameVersionId(null);
       
-      // Update cache manually instead of invalidating to prevent UI blocking
+      // Update cache manually to show changes instantly
       queryClient.setQueryData<AgendaVersion[]>(['/api/agenda/versions'], (oldVersions) => {
         if (!oldVersions) return oldVersions;
         return oldVersions.map(version => 
@@ -342,6 +342,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onError: (error: any) => {
+      setShowRenameDialog(false);
+      setRenameVersionName("");
+      setRenameVersionId(null);
+      
       toast({
         title: "Error",
         description: error.message || "Failed to rename version",
