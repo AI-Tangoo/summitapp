@@ -114,7 +114,7 @@ function SortableVersionCard({
       className={`
         group relative bg-white rounded-xl border p-5 cursor-pointer transition-all duration-300 hover:shadow-lg
         ${isSelected
-          ? 'border-orange-300 bg-gradient-to-br from-orange-50 to-amber-50 shadow-lg ring-2 ring-orange-200/50'
+          ? 'border-blue-300 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-lg ring-2 ring-blue-200/50'
           : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md'
         }
         ${isHidden ? 'opacity-60' : ''}
@@ -141,14 +141,14 @@ function SortableVersionCard({
       <div className="flex items-start justify-between mb-4 ml-6">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <div className={`p-2 rounded-lg transition-colors duration-200 ${isSelected ? 'bg-orange-100' : 'bg-slate-100 group-hover:bg-slate-200'}`}>
-              <Calendar className={`h-4 w-4 ${isSelected ? 'text-orange-600' : 'text-slate-600'}`} />
+            <div className={`p-2 rounded-lg transition-colors duration-200 ${isSelected ? 'bg-blue-100' : 'bg-slate-100 group-hover:bg-slate-200'}`}>
+              <Calendar className={`h-4 w-4 ${isSelected ? 'text-blue-600' : 'text-slate-600'}`} />
             </div>
             <div>
-              <h3 className={`font-semibold transition-colors duration-200 ${isSelected ? 'text-orange-900' : 'text-slate-800'}`}>
+              <h3 className={`font-semibold transition-colors duration-200 ${isSelected ? 'text-blue-900' : 'text-slate-800'}`}>
                 {version.name}
               </h3>
-              <p className={`text-xs mt-0.5 ${isSelected ? 'text-orange-600' : 'text-slate-500'}`}>
+              <p className={`text-xs mt-0.5 ${isSelected ? 'text-blue-600' : 'text-slate-500'}`}>
                 Summit planning version
               </p>
             </div>
@@ -282,8 +282,8 @@ function SortableVersionCard({
 
         {/* Selection Indicator */}
         {isSelected && (
-          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gradient-to-r from-orange-100 to-amber-100 border border-orange-200">
-            <Check className="h-3 w-3 text-orange-600" />
+          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 border border-blue-200">
+            <Check className="h-3 w-3 text-blue-600" />
           </div>
         )}
       </div>
@@ -700,11 +700,11 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   return (
     <div className="mb-8" style={{ scrollBehavior: 'auto' }}>
       {/* Elegant Version Management Header */}
-      <div className="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 rounded-2xl p-6 border border-slate-200/60 shadow-sm">
+      <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl p-6 border border-slate-200/40 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-white rounded-lg shadow-sm border border-slate-200/60">
-              <Calendar className="h-5 w-5 text-slate-600" />
+            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-sm">
+              <Calendar className="h-5 w-5 text-white" />
             </div>
             <div>
               <h3 className="text-xl font-semibold text-slate-800">Agenda Versions</h3>
@@ -717,7 +717,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 <DialogTrigger asChild>
                   <Button 
                     size="sm" 
-                    className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-medium px-4 py-2 rounded-xl border-0 shadow-md hover:shadow-lg transition-all duration-200"
+                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium px-4 py-2 rounded-xl border-0 shadow-md hover:shadow-lg transition-all duration-200"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     New Version
@@ -757,7 +757,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                   <Button 
                     size="sm" 
                     variant="outline"
-                    className="border-slate-300 text-slate-600 hover:bg-slate-50 hover:border-slate-400 font-medium px-4 py-2 rounded-xl transition-all duration-200"
+                    className="border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-400 font-medium px-4 py-2 rounded-xl transition-all duration-200"
                   >
                     <Copy className="h-4 w-4 mr-2" />
                     Duplicate
