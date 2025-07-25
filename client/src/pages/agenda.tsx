@@ -67,18 +67,13 @@ export default function Agenda() {
     refreshKey 
   });
 
-  // Force refresh function for child components
+  // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
-    console.log('🔄 Parent force refresh triggered');
-    setRefreshKey(prev => prev + 1);
+    console.log('🔄 Parent force refresh triggered for session creation');
     
-    // Clear all cache and force fresh fetch
-    queryClient.clear();
+    // Invalidate cache and force fresh fetch without changing component keys
     await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     await refetch();
-    
-    // Force component re-render
-    setTimeout(() => setRefreshKey(prev => prev + 1), 100);
   }, [queryClient, refetch]);
 
   const handleDownloadPDF = async () => {
@@ -128,14 +123,16 @@ export default function Agenda() {
       <VersionSelector 
         selectedVersionId={selectedVersionId}
         onVersionChange={(newVersionId) => {
-          // Preserve current scroll position
+          // Preserve current scroll position during version change
           const currentScrollY = window.scrollY;
           
           setSelectedVersionId(newVersionId);
           
-          // Restore scroll position after re-render
+          // Restore scroll position after data loads
           requestAnimationFrame(() => {
-            window.scrollTo({ top: currentScrollY, behavior: 'instant' });
+            requestAnimationFrame(() => {
+              window.scrollTo({ top: currentScrollY, behavior: 'instant' });
+            });
           });
         }}
       />
@@ -147,7 +144,6 @@ export default function Agenda() {
         </div>
       ) : (
         <AgendaBoard 
-          key={`agenda-board-${refreshKey}`}
           agendaItems={agendaItems} 
           isReadOnly={false}
           onAddSession={() => setIsModalOpen(true)}
