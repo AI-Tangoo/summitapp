@@ -1,7 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import {
+  CSS,
+} from '@dnd-kit/utilities';
 import {
   Select,
   SelectContent,
@@ -28,7 +48,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, EyeOff, Calendar, Clock, CheckCircle } from "lucide-react";
+import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, EyeOff, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,11 +58,195 @@ interface AgendaVersion {
   status: 'active' | 'hidden' | 'finalized';
   createdAt: string;
   updatedAt: string;
+  order?: number;
 }
 
 interface VersionSelectorProps {
   selectedVersionId?: number;
   onVersionChange: (versionId: number) => void;
+}
+
+// Sortable Version Card Component
+function SortableVersionCard({ 
+  version, 
+  isSelected, 
+  canManageVersions,
+  onVersionClick,
+  onRename,
+  onFinalize,
+  onUnfinalize,
+  onHide,
+  onShow,
+  onDelete
+}: {
+  version: AgendaVersion;
+  isSelected: boolean;
+  canManageVersions: boolean;
+  onVersionClick: () => void;
+  onRename: () => void;
+  onFinalize: () => void;
+  onUnfinalize: () => void;
+  onHide: () => void;
+  onShow: () => void;
+  onDelete: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: version.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const isHidden = version.status === 'hidden';
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`
+        relative bg-white rounded-lg border-2 p-4 cursor-pointer transition-all duration-200 hover:shadow-md
+        ${isSelected
+          ? 'border-blue-500 bg-blue-50 shadow-lg'
+          : 'border-gray-200 bg-white hover:border-gray-300'
+        }
+        ${isHidden ? 'opacity-60' : ''}
+        ${isDragging ? 'z-50' : ''}
+      `}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onVersionClick();
+      }}
+    >
+      {/* Drag Handle */}
+      {canManageVersions && (
+        <div
+          className="absolute left-2 top-1/2 transform -translate-y-1/2 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-start justify-between mb-2 ml-6">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <Calendar className="h-4 w-4 text-blue-600" />
+            <h3 className="font-semibold text-gray-900 text-sm">{version.name}</h3>
+          </div>
+        </div>
+
+        {/* Management Dropdown */}
+        {canManageVersions && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 hover:bg-gray-100"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRename(); }}>
+                <Edit2 className="mr-2 h-4 w-4" />
+                Rename
+              </DropdownMenuItem>
+              
+              {version.status === 'active' && (
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onFinalize(); }}>
+                  <Lock className="mr-2 h-4 w-4" />
+                  Finalize
+                </DropdownMenuItem>
+              )}
+              
+              {version.status === 'finalized' && (
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUnfinalize(); }}>
+                  <Unlock className="mr-2 h-4 w-4" />
+                  Unfinalize
+                </DropdownMenuItem>
+              )}
+              
+              {version.status === 'hidden' && (
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onShow(); }}>
+                  <Unlock className="mr-2 h-4 w-4" />
+                  Make Active
+                </DropdownMenuItem>
+              )}
+              
+              {version.status !== 'hidden' && (
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onHide(); }}>
+                  <EyeOff className="mr-2 h-4 w-4" />
+                  Hide Version
+                </DropdownMenuItem>
+              )}
+              
+              <DropdownMenuSeparator />
+              
+              {version.status !== 'finalized' && (
+                <DropdownMenuItem
+                  onClick={(e) => { 
+                    e.stopPropagation(); 
+                    if (confirm(`Are you sure you want to delete "${version.name}"? This will permanently delete all sessions in this version.`)) {
+                      onDelete();
+                    }
+                  }}
+                  className="text-red-600"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      {/* Status Badge */}
+      <div className="flex items-center gap-2 mb-2 ml-6">
+        {version.status === 'active' && (
+          <Badge variant="default" className="text-xs bg-green-100 text-green-800">
+            <Clock className="h-3 w-3 mr-1" />
+            Active
+          </Badge>
+        )}
+        {version.status === 'finalized' && (
+          <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800">
+            <CheckCircle className="h-3 w-3 mr-1" />
+            Finalized
+          </Badge>
+        )}
+        {version.status === 'hidden' && (
+          <Badge variant="outline" className="text-xs bg-gray-100 text-gray-600">
+            <EyeOff className="h-3 w-3 mr-1" />
+            Hidden
+          </Badge>
+        )}
+      </div>
+
+      {/* Selection Indicator */}
+      {isSelected && (
+        <div className="absolute top-2 right-2">
+          <Check className="h-4 w-4 text-blue-600" />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function VersionSelector({ selectedVersionId, onVersionChange }: VersionSelectorProps) {
@@ -53,6 +257,15 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const [duplicateVersionName, setDuplicateVersionName] = useState("");
   const [sourceVersionId, setSourceVersionId] = useState<number | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [localVersions, setLocalVersions] = useState<AgendaVersion[]>([]);
+  
+  // Drag and drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [renameVersionId, setRenameVersionId] = useState<number | null>(null);
@@ -61,6 +274,25 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   // Role-based permissions
   const canManageVersions = user && (user as any).role && ['super_admin', 'admin'].includes((user as any).role);
   const canViewVersions = user && (user as any).role && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes((user as any).role);
+
+  // Handle drag end
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (active.id !== over?.id) {
+      setLocalVersions((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over?.id);
+
+        const newOrder = arrayMove(items, oldIndex, newIndex);
+        
+        // TODO: Save the new order to backend if needed
+        console.log('New version order:', newOrder.map(v => `${v.id}:${v.name}`));
+        
+        return newOrder;
+      });
+    }
+  };
 
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],
@@ -91,8 +323,18 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     refetchOnMount: true, // Always refetch on mount
   });
 
+  // Update local versions when backend versions change
+  React.useEffect(() => {
+    if (versions.length > 0) {
+      setLocalVersions(versions);
+    }
+  }, [versions]);
+
+  // Use local versions if available, fallback to versions from backend
+  const displayVersions = localVersions.length > 0 ? localVersions : versions;
+
   // Log versions when they change
-  console.log(`📋 Frontend: Currently showing ${versions.length} versions:`, versions.map((v: AgendaVersion) => `${v.id}:${v.name}(${v.status})`));
+  console.log(`📋 Frontend: Currently showing ${displayVersions.length} versions:`, displayVersions.map((v: AgendaVersion) => `${v.id}:${v.name}(${v.status})`));
 
   const createVersionMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -483,148 +725,49 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
           )}
         </div>
         
-        {/* Version Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {versions.map((version) => {
-            const isSelected = selectedVersionId === version.id;
-            const isActive = version.status === 'active';
-            const isFinalized = version.status === 'finalized';
-            const isHidden = version.status === 'hidden';
-            
-            return (
-              <div
-                key={version.id}
-                className={`
-                  relative p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md
-                  ${isSelected 
-                    ? 'border-blue-500 bg-blue-50 shadow-lg ring-2 ring-blue-200' 
-                    : 'border-gray-200 bg-white hover:border-gray-300'
-                  }
-                  ${isHidden ? 'opacity-60' : ''}
-                `}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onVersionChange(version.id);
-                }}
-              >
-                {/* Header */}
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1">
-                    <h4 className={`font-semibold truncate ${isSelected ? 'text-blue-900' : 'text-gray-800'}`}>
-                      {version.name}
-                    </h4>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge 
-                        variant={isActive ? 'default' : isFinalized ? 'secondary' : 'outline'}
-                        className={`text-xs ${
-                          isActive ? 'bg-green-100 text-green-700 border-green-300' :
-                          isFinalized ? 'bg-blue-100 text-blue-700 border-blue-300' :
-                          'bg-gray-100 text-gray-600 border-gray-300'
-                        }`}
-                      >
-                        {isActive && <div className="w-2 h-2 bg-green-500 rounded-full mr-1" />}
-                        {isFinalized && <Lock className="h-3 w-3 mr-1" />}
-                        {isHidden && <EyeOff className="h-3 w-3 mr-1" />}
-                        {version.status}
-                      </Badge>
-                    </div>
-                  </div>
-                  
-                  {canManageVersions && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-8 w-8 p-0 hover:bg-gray-100"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem onClick={(e) => { 
-                          e.stopPropagation(); 
-                          setRenameVersionId(version.id);
-                          setRenameVersionName(version.name);
-                          setShowRenameDialog(true);
-                        }}>
-                          <Edit2 className="h-4 w-4 mr-2" />
-                          Rename
-                        </DropdownMenuItem>
-                        {version.status === 'active' && (
-                          <DropdownMenuItem onClick={(e) => { 
-                            e.stopPropagation(); 
-                            finalizeVersionMutation.mutate(version.id); 
-                          }}>
-                            <Lock className="h-4 w-4 mr-2" />
-                            Finalize
-                          </DropdownMenuItem>
-                        )}
-                        {version.status === 'finalized' && (
-                          <DropdownMenuItem onClick={(e) => { 
-                            e.stopPropagation(); 
-                            unfinalizeVersionMutation.mutate(version.id); 
-                          }}>
-                            <Unlock className="h-4 w-4 mr-2" />
-                            Unfinalize
-                          </DropdownMenuItem>
-                        )}
-                        {version.status === 'active' && (
-                          <DropdownMenuItem onClick={(e) => { 
-                            e.stopPropagation(); 
-                            hideVersionMutation.mutate(version.id); 
-                          }}>
-                            <EyeOff className="h-4 w-4 mr-2" />
-                            Hide
-                          </DropdownMenuItem>
-                        )}
-                        {version.status === 'hidden' && (
-                          <DropdownMenuItem onClick={(e) => { 
-                            e.stopPropagation(); 
-                            showVersionMutation.mutate(version.id); 
-                          }}>
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Make Active
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem 
-                          onClick={(e) => { 
-                            e.stopPropagation(); 
-                            if (confirm(`Are you sure you want to delete "${version.name}"? This will permanently delete all sessions in this version.`)) {
-                              deleteVersionMutation.mutate(version.id);
-                            }
-                          }}
-                          className="text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-                
-                {/* Metadata */}
-                <div className="flex items-center gap-4 text-xs text-gray-500 mt-3">
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    {new Date(version.updatedAt).toLocaleDateString()}
-                  </div>
-                </div>
-                
-                {/* Selected Indicator */}
-                {isSelected && (
-                  <div className="absolute top-2 right-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full border-2 border-white shadow-sm" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {/* Sortable Version Cards Grid */}
+        <DndContext 
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext 
+            items={displayVersions.map(v => v.id)}
+            strategy={rectSortingStrategy}
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {displayVersions.map((version) => (
+                <SortableVersionCard
+                  key={version.id}
+                  version={version}
+                  isSelected={selectedVersionId === version.id}
+                  canManageVersions={canManageVersions}
+                  onVersionClick={() => {
+                    // Preserve current scroll position
+                    const currentScrollY = window.scrollY;
+                    
+                    onVersionChange(version.id);
+                    
+                    // Restore scroll position after re-render
+                    requestAnimationFrame(() => {
+                      window.scrollTo({ top: currentScrollY, behavior: 'instant' });
+                    });
+                  }}
+                  onRename={() => {
+                    setRenameVersionId(version.id);
+                    setRenameVersionName(version.name);
+                    setShowRenameDialog(true);
+                  }}
+                  onFinalize={() => finalizeVersionMutation.mutate(version.id)}
+                  onUnfinalize={() => unfinalizeVersionMutation.mutate(version.id)}
+                  onHide={() => hideVersionMutation.mutate(version.id)}
+                  onShow={() => showVersionMutation.mutate(version.id)}
+                  onDelete={() => deleteVersionMutation.mutate(version.id)}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       </div>
 
 
