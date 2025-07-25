@@ -159,13 +159,21 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     onSuccess: (_, deletedVersionId) => {
       console.log(`🧹 Frontend: Clearing cache after deleting version ${deletedVersionId}`);
       
-      // Nuclear cache clearing - remove ALL queries entirely
+      // Multiple aggressive cache clearing strategies
+      queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       queryClient.clear();
       
-      // Force complete refetch after clearing
+      // Force immediate refetch with multiple attempts
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
-      }, 100);
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 50);
+      
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 150);
       
       // If we deleted the currently selected version, switch to another version
       if (selectedVersionId === deletedVersionId) {
