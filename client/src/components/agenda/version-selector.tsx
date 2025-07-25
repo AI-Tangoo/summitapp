@@ -596,25 +596,37 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       return result;
     },
     onSuccess: (data, variables) => {
-      // Close dialog immediately
+      // Close dialog immediately to prevent UI freeze
       setShowRenameDialog(false);
       setRenameVersionName("");
       setRenameVersionId(null);
       
-      // Update cache manually with server response data for perfect accuracy
-      queryClient.setQueryData<AgendaVersion[]>(['/api/agenda/versions'], (oldVersions) => {
-        if (!oldVersions) return oldVersions;
-        return oldVersions.map(version => 
+      // Update local state for immediate UI feedback without cache operations
+      setLocalVersions(current => 
+        current.map(version => 
           version.id === data.id 
-            ? data  // Use exact server response
+            ? { ...version, name: data.name, updatedAt: data.updatedAt }
             : version
-        );
-      });
+        )
+      );
       
+      // Show success without triggering any cache operations
       toast({
         title: "Success",
         description: `Version renamed to "${data.name}"`,
       });
+      
+      // Gentle background update after UI has settled
+      setTimeout(() => {
+        queryClient.setQueryData<AgendaVersion[]>(['/api/agenda/versions'], (oldVersions) => {
+          if (!oldVersions) return oldVersions;
+          return oldVersions.map(version => 
+            version.id === data.id 
+              ? data  // Use exact server response
+              : version
+          );
+        });
+      }, 100);
     },
     onError: (error: any) => {
       setShowRenameDialog(false);

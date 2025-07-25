@@ -342,12 +342,13 @@ function SortableItem({
   );
 }
 
-export default function AgendaBoard({ 
+const AgendaBoard = React.memo(function AgendaBoard({ 
   agendaItems = [], 
   isReadOnly = false,
   onAddSession,
   onDownloadPDF,
-  onDataChange
+  onDataChange,
+  selectedVersionId
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
@@ -758,7 +759,9 @@ export default function AgendaBoard({
   // Delete mutation with optimistic update
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest('DELETE', `/api/agenda/${id}`);
+      await apiRequest(`/api/agenda/${id}`, {
+        method: 'DELETE'
+      });
     },
     onMutate: async (deletedId: number) => {
       // Cancel any outgoing refetches
@@ -798,7 +801,11 @@ export default function AgendaBoard({
   // Update mutation with immediate UI refresh
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
-      return await apiRequest('PUT', `/api/agenda/${id}`, data);
+      return await apiRequest(`/api/agenda/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }
+      });
     },
     onMutate: async ({ id, data }) => {
       // Cancel any outgoing refetches
@@ -2357,5 +2364,7 @@ export default function AgendaBoard({
   
   </div>
 );
-}
+});
+
+export default AgendaBoard;
 
