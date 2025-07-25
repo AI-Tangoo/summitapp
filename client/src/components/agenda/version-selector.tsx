@@ -778,9 +778,11 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                     });
                   }}
                   onRename={() => {
+                    console.log('🔄 Rename action triggered for version:', version.id, version.name);
                     setRenameVersionId(version.id);
                     setRenameVersionName(version.name);
                     setShowRenameDialog(true);
+                    console.log('✅ Rename dialog state set');
                   }}
                   onFinalize={() => finalizeVersionMutation.mutate(version.id)}
                   onUnfinalize={() => unfinalizeVersionMutation.mutate(version.id)}
@@ -823,8 +825,13 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
             <Button
               type="submit"
               onClick={() => {
+                console.log('🖱️ RENAME BUTTON CLICKED!', { renameVersionId, renameVersionName });
+                
                 if (renameVersionId && renameVersionName.trim()) {
+                  console.log('✅ Conditions met, starting mutation...');
                   renameVersionMutation.mutate({ versionId: renameVersionId, name: renameVersionName.trim() });
+                } else {
+                  console.log('❌ Conditions not met:', { renameVersionId, hasName: !!renameVersionName.trim() });
                 }
               }}
               disabled={!renameVersionName.trim() || renameVersionMutation.isPending}
