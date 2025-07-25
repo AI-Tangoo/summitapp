@@ -53,7 +53,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const canViewVersions = user && user.role && ['super_admin', 'admin', 'approver'].includes(user.role);
 
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
-    queryKey: ['/api/agenda/versions/active'],
+    queryKey: ['/api/agenda/versions'],
     enabled: canViewVersions,
   });
 
@@ -67,7 +67,6 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     onSuccess: (newVersion) => {
       // Clear all version-related cache and force refetch
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions/active'] });
       
       // Switch to the new version immediately
       if (newVersion?.id) {
@@ -100,7 +99,6 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     onSuccess: (newVersion) => {
       // Clear all version-related cache and force refetch
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions/active'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // Switch to the new duplicated version immediately
@@ -142,7 +140,6 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     onSuccess: (_, deletedVersionId) => {
       // Clear all version-related cache
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions/active'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // If we deleted the currently selected version, switch to another version
@@ -369,7 +366,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
           )}
 
           {/* Delete version */}
-          {selectedVersion && versions.length > 1 && (
+          {selectedVersion && versions.length > 1 && selectedVersion.status !== 'finalized' && (
             <Button
               variant="destructive"
               size="sm"
