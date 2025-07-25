@@ -1230,7 +1230,7 @@ export default function AgendaBoard({
             
             {/* Overall Agenda Suggestion Button for Contributors */}
             {canMakeSuggestions && (
-              <div className="bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border border-purple-200 rounded-xl px-6 py-4 shadow-md hover:shadow-lg transition-all duration-300">
+              <div className="bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border border-purple-200 rounded-xl px-6 py-4">
                 <OverallSuggestionDialog />
               </div>
             )}
