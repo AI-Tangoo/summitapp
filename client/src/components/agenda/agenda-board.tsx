@@ -1180,7 +1180,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-xl flex items-center justify-center shadow-lg">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
                 <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -1229,7 +1229,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
             {canEditContent && onAddSession && (
               <Button
                 onClick={onAddSession}
-                className="bg-tangoo-primary text-white shadow-md hover:bg-tangoo-primary/90"
+                className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Add Session
@@ -1239,7 +1239,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
               <Button
                 onClick={onDownloadPDF}
                 variant="outline"
-                className="border-tangoo-primary text-tangoo-primary hover:bg-tangoo-primary hover:text-white"
+                className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
               >
                 <FileText className="w-4 h-4 mr-2" />
                 Download PDF
