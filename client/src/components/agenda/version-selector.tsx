@@ -286,13 +286,44 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
         const newOrder = arrayMove(items, oldIndex, newIndex);
         
-        // TODO: Save the new order to backend if needed
-        console.log('New version order:', newOrder.map(v => `${v.id}:${v.name}`));
+        // Save the new order to backend
+        const orderedIds = newOrder.map(v => v.id);
+        console.log('Saving new version order:', newOrder.map(v => `${v.id}:${v.name}`));
+        
+        // Call API to save order
+        reorderVersionsMutation.mutate(orderedIds);
         
         return newOrder;
       });
     }
   };
+
+  // Mutation to save reorder
+  const reorderVersionsMutation = useMutation({
+    mutationFn: async (orderedIds: number[]) => {
+      return await apiRequest('/api/agenda/versions/reorder', {
+        method: 'PUT',
+        body: JSON.stringify({ orderedIds }),
+      });
+    },
+    onSuccess: () => {
+      // Refresh versions to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      toast({
+        title: "Success",
+        description: "Version order saved successfully",
+      });
+    },
+    onError: (error: any) => {
+      // Revert local state on error
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save version order",
+        variant: "destructive",
+      });
+    },
+  });
 
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],

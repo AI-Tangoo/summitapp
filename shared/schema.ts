@@ -7,6 +7,7 @@ export const agendaVersions = pgTable("agenda_versions", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(), // e.g., "Version 1", "Version 2", "Version 3"
   status: text("status").notNull().default("active"), // active, hidden, finalized
+  sortOrder: integer("sort_order").default(0), // For drag-and-drop ordering
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

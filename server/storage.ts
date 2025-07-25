@@ -439,14 +439,14 @@ export class DatabaseStorage implements IStorage {
     if (userRole === 'super_admin') {
       // Super admins can see ALL versions including hidden ones
       const versions = await db.select().from(agendaVersions)
-        .orderBy(asc(agendaVersions.id));
+        .orderBy(asc(agendaVersions.sortOrder), asc(agendaVersions.id));
       console.log(`📋 Super admin user - returning ${versions.length} ALL versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       return versions;
     } else if (['admin', 'approver'].includes(userRole)) {
       // Admin+ can see all non-hidden versions (active + finalized)
       const versions = await db.select().from(agendaVersions)
         .where(ne(agendaVersions.status, 'hidden'))
-        .orderBy(asc(agendaVersions.id));
+        .orderBy(asc(agendaVersions.sortOrder), asc(agendaVersions.id));
       console.log(`📋 Admin+ user - returning ${versions.length} non-hidden versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       return versions;
     } else if (userRole === 'contributor') {
@@ -456,7 +456,7 @@ export class DatabaseStorage implements IStorage {
           eq(agendaVersions.status, 'active'),
           eq(agendaVersions.status, 'finalized')
         ))
-        .orderBy(asc(agendaVersions.id));
+        .orderBy(asc(agendaVersions.sortOrder), asc(agendaVersions.id));
       console.log(`📋 Contributor user - returning ${versions.length} active+finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       return versions;
     } else if (userRole === 'viewer') {
@@ -466,7 +466,7 @@ export class DatabaseStorage implements IStorage {
           eq(agendaVersions.status, 'active'),
           eq(agendaVersions.status, 'finalized')
         ))
-        .orderBy(asc(agendaVersions.id));
+        .orderBy(asc(agendaVersions.sortOrder), asc(agendaVersions.id));
       console.log(`📋 Viewer user - returning ${versions.length} active+finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       return versions;
     }
