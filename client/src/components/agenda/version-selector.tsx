@@ -586,52 +586,58 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     },
   });
 
-  const renameVersionMutation = useMutation({
-    mutationFn: async ({ versionId, name }: { versionId: number; name: string }) => {
-      console.log('🚀 Starting rename mutation for version', versionId, 'to name:', name);
-      
-      // Direct API call without cache manipulation to prevent UI freeze
-      const result = await apiRequest(`/api/agenda/versions/${versionId}/rename`, {
-        method: 'PUT',
-        body: JSON.stringify({ name }),
-      });
-      
-      console.log('✅ Rename API call completed, result:', result);
-      return result;
-    },
-    onSuccess: (data, variables) => {
-      console.log('🎉 onSuccess triggered for rename mutation, data:', data);
-      
-      // Close dialog immediately to prevent UI freeze
+  // Completely isolated rename function that bypasses React Query mutations
+  const handleRenameVersion = async (versionId: number, name: string) => {
+    console.log('🚀 Starting ISOLATED rename for version', versionId, 'to name:', name);
+    
+    try {
+      // Close dialog FIRST to prevent UI freeze
       setShowRenameDialog(false);
       setRenameVersionName("");
       setRenameVersionId(null);
       
-      // Show success immediately
+      console.log('✅ Dialog closed, making API call...');
+      
+      // Direct fetch call without any React Query interference
+      const response = await fetch(`/api/agenda/versions/${versionId}/rename`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name }),
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      const result = await response.json();
+      console.log('✅ ISOLATED rename API call completed, result:', result);
+      
+      // Show success
       toast({
         title: "Success",
-        description: `Version renamed to "${data.name}"`,
+        description: `Version renamed to "${result.name}"`,
       });
       
-      console.log('✅ Rename success handler completed');
-    },
-    onError: (error: any) => {
-      console.error('❌ Rename mutation error:', error);
+      // Force refresh of version data after a delay
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 100);
       
-      setShowRenameDialog(false);
-      setRenameVersionName("");
-      setRenameVersionId(null);
+      console.log('✅ ISOLATED rename completed successfully');
+      
+    } catch (error: any) {
+      console.error('❌ ISOLATED rename error:', error);
       
       toast({
         title: "Error",
         description: error.message || "Failed to rename version",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
-      console.log('🏁 Rename mutation settled (completed)');
-    },
-  });
+    }
+  };
 
   if (!canViewVersions || versions.length === 0) {
     return null;
@@ -828,15 +834,15 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 console.log('🖱️ RENAME BUTTON CLICKED!', { renameVersionId, renameVersionName });
                 
                 if (renameVersionId && renameVersionName.trim()) {
-                  console.log('✅ Conditions met, starting mutation...');
-                  renameVersionMutation.mutate({ versionId: renameVersionId, name: renameVersionName.trim() });
+                  console.log('✅ Conditions met, using ISOLATED rename function...');
+                  handleRenameVersion(renameVersionId, renameVersionName.trim());
                 } else {
                   console.log('❌ Conditions not met:', { renameVersionId, hasName: !!renameVersionName.trim() });
                 }
               }}
-              disabled={!renameVersionName.trim() || renameVersionMutation.isPending}
+              disabled={!renameVersionName.trim()}
             >
-              {renameVersionMutation.isPending ? "Renaming..." : "Rename Version"}
+              Rename Version
             </Button>
           </DialogFooter>
         </DialogContent>
