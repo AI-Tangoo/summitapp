@@ -337,7 +337,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
           value={selectedVersionId?.toString() || ""}
           onValueChange={(value) => onVersionChange(parseInt(value))}
         >
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="w-[280px]">
             <SelectValue placeholder="Select version" />
           </SelectTrigger>
           <SelectContent>
@@ -359,17 +359,6 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
             ))}
           </SelectContent>
         </Select>
-        {selectedVersion && (
-          <Badge
-            variant={
-              selectedVersion.status === 'finalized' ? 'default' :
-              selectedVersion.status === 'active' ? 'secondary' : 'outline'
-            }
-            className="text-xs"
-          >
-            {selectedVersion.status}
-          </Badge>
-        )}
       </div>
 
       {/* Version Actions Dropdown */}
