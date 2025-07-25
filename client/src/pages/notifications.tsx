@@ -107,38 +107,38 @@ export default function Notifications() {
     
     return (
       <Card key={`suggestion-${suggestion.id}-${index}`} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500 h-full flex flex-col">
-        <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-blue-50 flex-shrink-0 space-y-3">
+        <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-blue-50 flex-shrink-0 space-y-3 overflow-hidden">
           {/* Title Section */}
-          <div className="flex items-start justify-between gap-3">
-            <CardTitle className="text-base text-gray-900 flex items-center gap-2 flex-1 min-w-0">
-              {suggestion.type === 'overall' ? (
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 bg-blue-100 rounded-lg flex-shrink-0">
-                    <MessageSquare className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <span className="truncate text-sm font-semibold">Overall Agenda Suggestion</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 bg-purple-100 rounded-lg flex-shrink-0">
-                    <Calendar className="w-4 h-4 text-purple-600" />
-                  </div>
-                  <span className="truncate text-sm font-semibold">Session: {suggestion.sessionTitle}</span>
-                </div>
-              )}
-            </CardTitle>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 flex-1 min-w-0 pr-2">
+              <div className="p-1.5 bg-blue-100 rounded-lg flex-shrink-0">
+                {suggestion.type === 'overall' ? (
+                  <MessageSquare className="w-4 h-4 text-blue-600" />
+                ) : (
+                  <Calendar className="w-4 h-4 text-purple-600" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <CardTitle className="text-sm font-semibold text-gray-900 truncate">
+                  {suggestion.type === 'overall' 
+                    ? 'Overall Agenda Suggestion'
+                    : `Session: ${suggestion.sessionTitle}`
+                  }
+                </CardTitle>
+              </div>
+            </div>
             <div className="flex-shrink-0">
               {getStatusBadge(suggestion.status)}
             </div>
           </div>
 
           {/* User & Date Info */}
-          <div className="flex items-center gap-4 text-xs text-gray-600">
-            <div className="flex items-center gap-1">
-              <User className="w-3 h-3" />
-              <span className="font-medium">{suggestion.userEmail}</span>
+          <div className="flex items-center gap-4 text-xs text-gray-600 flex-wrap">
+            <div className="flex items-center gap-1 min-w-0">
+              <User className="w-3 h-3 flex-shrink-0" />
+              <span className="font-medium truncate">{suggestion.userEmail}</span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <Calendar className="w-3 h-3" />
               <span>{new Date(suggestion.createdAt).toLocaleDateString()}</span>
             </div>
