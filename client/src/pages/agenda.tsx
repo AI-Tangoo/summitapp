@@ -15,7 +15,7 @@ export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
-  const { canEditContent, user, isProposer } = useAuth();
+  const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
   // Live agenda items with custom fetcher to ensure JSON response (version-aware)
@@ -127,7 +127,17 @@ export default function Agenda() {
       {/* Version Selector */}
       <VersionSelector 
         selectedVersionId={selectedVersionId}
-        onVersionChange={setSelectedVersionId}
+        onVersionChange={(newVersionId) => {
+          // Preserve current scroll position
+          const currentScrollY = window.scrollY;
+          
+          setSelectedVersionId(newVersionId);
+          
+          // Restore scroll position after re-render
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: currentScrollY, behavior: 'instant' });
+          });
+        }}
       />
 
       {/* Agenda Content */}

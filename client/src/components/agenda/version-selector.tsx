@@ -374,7 +374,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const selectedVersion = versions.find(v => v.id === selectedVersionId);
 
   return (
-    <div className="mb-6">
+    <div className="mb-6" style={{ scrollBehavior: 'auto' }}>
       {/* Modern Version Cards */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200/50">
         <div className="flex items-center justify-between mb-3">
@@ -502,7 +502,11 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                   }
                   ${isHidden ? 'opacity-60' : ''}
                 `}
-                onClick={() => onVersionChange(version.id)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onVersionChange(version.id);
+                }}
               >
                 {/* Header */}
                 <div className="flex items-start justify-between mb-2">
