@@ -19,6 +19,12 @@ export default function Notifications() {
     enabled: canApproveProposals,
   });
 
+  // Fetch agenda versions to check for orphaned suggestions
+  const { data: agendaVersions } = useQuery({
+    queryKey: ['/api/agenda/versions'],
+    enabled: canApproveProposals,
+  });
+
   // Fetch unread and read comments
   const { data: unreadComments, isLoading: unreadLoading } = useQuery({
     queryKey: ['/api/unread-comments'],
@@ -80,23 +86,38 @@ export default function Notifications() {
     suggestionMutation.mutate({ id, status });
   };
 
+  // Check if a version is orphaned (no longer exists in current versions)
+  const isVersionOrphaned = (versionName: string) => {
+    if (!agendaVersions || !versionName) return false;
+    return !agendaVersions.some((v: any) => v.name === versionName);
+  };
+
   const renderSuggestionCard = (suggestion: any) => (
-    <Card key={suggestion.id} className="hover:shadow-md transition-shadow">
-      <CardHeader className="pb-3">
+    <Card key={suggestion.id} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500">
+      <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-blue-50">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <CardTitle className="text-lg text-gray-900 mb-2">
+            <CardTitle className="text-lg text-gray-900 mb-3 flex items-center gap-2">
               {suggestion.type === 'overall' ? (
-                <MessageSquare className="w-5 h-5 inline mr-2 text-blue-500" />
+                <div className="flex items-center gap-2">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <MessageSquare className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <span>Overall Agenda Suggestion</span>
+                </div>
               ) : (
-                <Calendar className="w-5 h-5 inline mr-2 text-purple-500" />
+                <div className="flex items-center gap-2">
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <Calendar className="w-5 h-5 text-purple-600" />
+                  </div>
+                  <span>Session: {suggestion.sessionTitle}</span>
+                </div>
               )}
-              {suggestion.type === 'overall' ? 'Overall Agenda Suggestion' : `Session: ${suggestion.sessionTitle}`}
             </CardTitle>
-            <div className="flex items-center gap-4 text-sm text-gray-600">
+            <div className="flex items-center gap-4 text-sm text-gray-600 flex-wrap">
               <div className="flex items-center gap-1">
                 <User className="w-4 h-4" />
-                {suggestion.userEmail}
+                <span className="font-medium">{suggestion.userEmail}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
@@ -104,12 +125,21 @@ export default function Notifications() {
               </div>
               {suggestion.versionName && (
                 <div className="flex items-center gap-1">
-                  <div className="flex items-center gap-1 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 px-3 py-1 rounded-full">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                    <span className="text-xs font-medium text-blue-700">
-                      {suggestion.versionName}
-                    </span>
-                  </div>
+                  {isVersionOrphaned(suggestion.versionName) ? (
+                    <div className="flex items-center gap-1 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-300 px-3 py-1 rounded-full">
+                      <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                      <span className="text-xs font-semibold text-orange-700">
+                        Orphaned: {suggestion.versionName}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-300 px-3 py-1.5 rounded-full shadow-sm">
+                      <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                      <span className="text-xs font-semibold text-emerald-700">
+                        Version: {suggestion.versionName}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -120,64 +150,63 @@ export default function Notifications() {
         </div>
       </CardHeader>
       
-      <CardContent>
-        <div className="space-y-3">
-          <div>
-            <p className="text-sm text-gray-600 mb-1">
-              <span className="font-medium">Suggestion:</span>
-            </p>
-            <p className="text-sm text-gray-800 bg-gray-50 p-3 rounded">
+      <CardContent className="pt-4">
+        <div className="space-y-4">
+          <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-1 h-4 bg-blue-500 rounded-full"></div>
+              <span className="text-sm font-semibold text-gray-700">Suggestion Details</span>
+            </div>
+            <p className="text-sm text-gray-800 leading-relaxed">
               {suggestion.suggestion}
             </p>
           </div>
           
-          <div className="flex items-center gap-4 text-xs text-gray-500">
-            <span>Type: {suggestion.type === 'overall' ? 'Overall Agenda' : 'Session Specific'}</span>
-            {suggestion.sessionId === null && suggestion.versionName && (
-              <div className="flex items-center gap-1 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-200 px-3 py-1 rounded-full">
-                <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
-                <span className="text-xs font-medium text-orange-700">
-                  Orphaned from: {suggestion.versionName}
-                </span>
-              </div>
-            )}
+          <div className="flex items-center gap-4 text-xs text-gray-500 pt-2 border-t border-gray-100">
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+              <span className="font-medium">
+                {suggestion.type === 'overall' ? 'Overall Agenda Feedback' : 'Session-Specific Suggestion'}
+              </span>
+            </div>
           </div>
           
           {suggestion.status === 'pending' && canApproveProposals && (
-            <div className="flex gap-2 pt-2">
+            <div className="flex gap-3 pt-4 border-t border-gray-100">
               <Button
                 onClick={() => handleSuggestionAction(suggestion.id, 'approved')}
                 size="sm"
                 disabled={suggestionMutation.isPending}
-                className="bg-green-600 hover:bg-green-700 text-white"
+                className="flex-1 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white shadow-md hover:shadow-lg transition-all duration-200"
               >
-                <CheckCircle className="w-4 h-4 mr-1" />
-                Approve
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Approve Suggestion
               </Button>
               <Button
                 onClick={() => handleSuggestionAction(suggestion.id, 'rejected')}
                 size="sm"
                 disabled={suggestionMutation.isPending}
                 variant="outline"
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="flex-1 border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all duration-200"
               >
-                <XCircle className="w-4 h-4 mr-1" />
+                <XCircle className="w-4 h-4 mr-2" />
                 Reject
               </Button>
             </div>
           )}
           
           {suggestion.reviewComment && (
-            <div className="mt-3 p-2 bg-gray-50 rounded">
-              <p className="text-xs text-gray-600 mb-1">
-                <span className="font-medium">Review Comment:</span>
-              </p>
-              <p className="text-sm text-gray-800 italic">
+            <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-1 h-4 bg-blue-500 rounded-full"></div>
+                <span className="text-sm font-semibold text-blue-700">Review Comment</span>
+              </div>
+              <p className="text-sm text-gray-800 leading-relaxed mb-2">
                 "{suggestion.reviewComment}"
               </p>
               {suggestion.reviewedBy && (
-                <p className="text-xs text-gray-500 mt-1">
-                  - Reviewed by {suggestion.reviewedBy} on {new Date(suggestion.reviewedAt).toLocaleDateString()}
+                <p className="text-xs text-blue-600 font-medium">
+                  Reviewed by {suggestion.reviewedBy} • {new Date(suggestion.reviewedAt).toLocaleDateString()}
                 </p>
               )}
             </div>

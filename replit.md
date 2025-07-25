@@ -96,6 +96,9 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Real-Time UI Updates**: All version operations (create, delete, rename, status changes) now reflect immediately in dropdown without page refreshes
 - **Cache-Busting Implementation**: Added comprehensive cache-busting with timestamp queries and aggressive cache control headers to ensure fresh data
 - **Frontend Cache Bypass**: Implemented custom fetch with cache-busting parameters to completely bypass browser and server-side caching for version data
+- **Fixed Contributor Suggestion System**: Resolved TypeError preventing contributors from submitting session-specific suggestions by adding missing getAgendaItem method
+- **Enhanced Orphaned Detection**: Fixed false "Orphaned from" labels by properly checking if agenda versions still exist rather than using incorrect sessionId logic
+- **Improved Suggestion UI/UX**: Complete redesign of suggestion cards with better visual hierarchy, enhanced version labels, and professional action buttons
 
 ### Cost Optimization Implementation (July 13, 2025)
 - **Database Connection Pooling**: Implemented optimized connection pool with limits (max: 5, min: 1, idle timeout: 30s)
