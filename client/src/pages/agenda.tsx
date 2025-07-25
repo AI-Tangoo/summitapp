@@ -16,6 +16,7 @@ export default function Agenda() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -68,31 +69,21 @@ export default function Agenda() {
     refreshKey 
   });
 
-  // Restore scroll position after data loads
+  // Handle smooth transitions without scroll jumping
   useEffect(() => {
-    if (!agendaLoading && agendaItems && preservedScrollY !== null) {
+    if (!agendaLoading && agendaItems && preservedScrollY !== null && isTransitioning) {
       console.log('🎯 Restoring scroll position to:', preservedScrollY);
       
-      // Force immediate scroll restoration
+      // Restore scroll position immediately
       window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
       
-      // Use a timeout to ensure DOM is fully rendered
+      // End transition after a brief delay to ensure content is rendered
       setTimeout(() => {
-        window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
-      }, 0);
-      
-      // Clear the preserved scroll position
-      setPreservedScrollY(null);
+        setIsTransitioning(false);
+        setPreservedScrollY(null);
+      }, 50);
     }
-  }, [agendaLoading, agendaItems, preservedScrollY]);
-
-  // Additional effect to handle scroll preservation during loading
-  useEffect(() => {
-    if (agendaLoading && preservedScrollY !== null) {
-      // Maintain scroll position during loading
-      window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
-    }
-  }, [agendaLoading, preservedScrollY]);
+  }, [agendaLoading, agendaItems, preservedScrollY, isTransitioning]);
 
   // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
@@ -154,40 +145,44 @@ export default function Agenda() {
           const currentScrollY = window.scrollY;
           console.log('💾 Preserving scroll position:', currentScrollY);
           
-          // Store scroll position and prevent auto-scroll
+          // Start transition state to prevent content flashing
+          setIsTransitioning(true);
           setPreservedScrollY(currentScrollY);
           
-          // Use history.pushState to prevent browser scroll restoration
-          const currentState = window.history.state;
-          window.history.replaceState(
-            { ...currentState, scrollY: currentScrollY }, 
-            '', 
-            window.location.href
-          );
-          
+          // Change version
           setSelectedVersionId(newVersionId);
         }}
       />
 
       {/* Agenda Content */}
-      {agendaLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
-        </div>
-      ) : (
-        <AgendaBoard 
-          agendaItems={agendaItems} 
-          isReadOnly={false}
-          onAddSession={() => setIsModalOpen(true)}
-          onDownloadPDF={handleDownloadPDF}
-          onDataChange={() => {
-            console.log('🔄 AgendaBoard data change - background refresh only');
-            // No visual refresh - let React Query handle updates smoothly
-          }}
-          selectedVersionId={selectedVersionId}
-          onVersionChange={setSelectedVersionId}
-        />
-      )}
+      <div 
+        className={`transition-opacity duration-200 ${
+          isTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+        style={{
+          // Prevent layout shift during transitions
+          minHeight: isTransitioning ? '800px' : 'auto'
+        }}
+      >
+        {agendaLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
+          </div>
+        ) : (
+          <AgendaBoard 
+            agendaItems={agendaItems} 
+            isReadOnly={false}
+            onAddSession={() => setIsModalOpen(true)}
+            onDownloadPDF={handleDownloadPDF}
+            onDataChange={() => {
+              console.log('🔄 AgendaBoard data change - background refresh only');
+              // No visual refresh - let React Query handle updates smoothly
+            }}
+            selectedVersionId={selectedVersionId}
+            onVersionChange={setSelectedVersionId}
+          />
+        )}
+      </div>
 
       {/* Session Modal - pass selectedVersionId */}
       <SessionModal 
