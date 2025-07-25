@@ -13,7 +13,7 @@ import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
 import SpeakerDetail from "@/pages/speaker-detail";
 
-import Notifications from "@/pages/proposals";
+import Notifications from "@/pages/notifications";
 import Admin from "@/pages/admin";
 import ColorManagement from "@/pages/color-management";
 import NotFound from "@/pages/not-found";
