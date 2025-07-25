@@ -379,6 +379,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update agenda versions order (drag-and-drop) - MUST be before generic :id route
+  app.put("/api/agenda/versions/reorder", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { orderedIds } = req.body; // Array of version IDs in new order
+      
+      if (!Array.isArray(orderedIds)) {
+        return res.status(400).json({ error: "orderedIds must be an array" });
+      }
+      
+      console.log(`🔄 Reordering agenda versions: ${orderedIds.join(', ')}`);
+      
+      // Update sort order for each version
+      const updatePromises = orderedIds.map((id, index) => 
+        db.update(agendaVersions)
+          .set({ sortOrder: index, updatedAt: new Date() })
+          .where(eq(agendaVersions.id, parseInt(id)))
+      );
+      
+      await Promise.all(updatePromises);
+      
+      // Clear all version-related cache
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
+      
+      console.log(`✅ Successfully reordered agenda versions`);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error reordering agenda versions:", error);
+      res.status(500).json({ error: "Failed to reorder agenda versions" });
+    }
+  });
+
   app.put("/api/agenda/versions/:id", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
@@ -499,38 +532,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update agenda versions order (drag-and-drop)
-  app.put("/api/agenda/versions/reorder", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
-    try {
-      const { orderedIds } = req.body; // Array of version IDs in new order
-      
-      if (!Array.isArray(orderedIds)) {
-        return res.status(400).json({ error: "orderedIds must be an array" });
-      }
-      
-      console.log(`🔄 Reordering agenda versions: ${orderedIds.join(', ')}`);
-      
-      // Update sort order for each version
-      const updatePromises = orderedIds.map((id, index) => 
-        db.update(agendaVersions)
-          .set({ sortOrder: index, updatedAt: new Date() })
-          .where(eq(agendaVersions.id, parseInt(id)))
-      );
-      
-      await Promise.all(updatePromises);
-      
-      // Clear all version-related cache
-      clearRequestCache('agenda-versions');
-      clearRequestCache('agenda:versions:all');
-      clearRequestCache('versions');
-      
-      console.log(`✅ Successfully reordered agenda versions`);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error reordering agenda versions:", error);
-      res.status(500).json({ error: "Failed to reorder agenda versions" });
-    }
-  });
+
 
   // Working agenda endpoint - now version-aware
   app.get("/api/agenda", async (req: any, res) => {
