@@ -129,7 +129,7 @@ export default function Header() {
             ) : (
               <Button 
                 onClick={() => window.location.href = '/api/login'}
-                className="bg-orange-600 hover:bg-orange-700"
+                className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
               >
                 Sign In
               </Button>
