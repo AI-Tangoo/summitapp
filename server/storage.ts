@@ -72,6 +72,7 @@ export interface IStorage {
   createAgendaVersion(version: InsertAgendaVersion): Promise<AgendaVersion>;
   updateAgendaVersion(id: number, version: Partial<InsertAgendaVersion>): Promise<AgendaVersion>;
   deleteAgendaVersion(id: number): Promise<void>;
+  getAgendaVersionsForRole(userRole: string): Promise<AgendaVersion[]>;
   duplicateAgendaVersion(sourceVersionId: number, newVersionName: string): Promise<AgendaVersion>;
   finalizeAgendaVersion(versionId: number): Promise<AgendaVersion>;
   checkImplicitFinalization(): Promise<void>;
@@ -426,7 +427,31 @@ export class DatabaseStorage implements IStorage {
 
   // Agenda version management methods
   async getAgendaVersions(): Promise<AgendaVersion[]> {
+    // Return all non-hidden versions for admin+ users
     return await db.select().from(agendaVersions).where(ne(agendaVersions.status, 'hidden')).orderBy(asc(agendaVersions.id));
+  }
+
+  async getAgendaVersionsForRole(userRole: string): Promise<AgendaVersion[]> {
+    if (['super_admin', 'admin', 'approver'].includes(userRole)) {
+      // Admin+ can see all non-hidden versions (active + finalized)
+      return await db.select().from(agendaVersions)
+        .where(ne(agendaVersions.status, 'hidden'))
+        .orderBy(asc(agendaVersions.id));
+    } else if (userRole === 'contributor') {
+      // Contributors see active + finalized, but not hidden
+      return await db.select().from(agendaVersions)
+        .where(or(
+          eq(agendaVersions.status, 'active'),
+          eq(agendaVersions.status, 'finalized')
+        ))
+        .orderBy(asc(agendaVersions.id));
+    } else if (userRole === 'viewer') {
+      // Viewers see only finalized versions
+      return await db.select().from(agendaVersions)
+        .where(eq(agendaVersions.status, 'finalized'))
+        .orderBy(asc(agendaVersions.id));
+    }
+    return [];
   }
 
   async getActiveAgendaVersions(): Promise<AgendaVersion[]> {

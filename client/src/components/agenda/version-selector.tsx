@@ -18,10 +18,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Copy, Check, Trash2 } from "lucide-react";
+import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, EyeOff } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -47,10 +54,13 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const [sourceVersionId, setSourceVersionId] = useState<number | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
+  const [renameVersionId, setRenameVersionId] = useState<number | null>(null);
+  const [renameVersionName, setRenameVersionName] = useState("");
 
-  // Only show to admin+ users - check for valid user object first
+  // Role-based permissions
   const canManageVersions = user && user.role && ['super_admin', 'admin'].includes(user.role);
-  const canViewVersions = user && user.role && ['super_admin', 'admin', 'approver'].includes(user.role);
+  const canViewVersions = user && user.role && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes(user.role);
 
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],
@@ -194,6 +204,79 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     },
   });
 
+  const unfinalizeVersionMutation = useMutation({
+    mutationFn: async (versionId: number) => {
+      return await apiRequest(`/api/agenda/versions/${versionId}/unfinalize`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      toast({
+        title: "Success",
+        description: "Agenda version unfinalized successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to unfinalize version",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const hideVersionMutation = useMutation({
+    mutationFn: async (versionId: number) => {
+      return await apiRequest(`/api/agenda/versions/${versionId}/hide`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      toast({
+        title: "Success",
+        description: "Agenda version hidden successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to hide version",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const renameVersionMutation = useMutation({
+    mutationFn: async ({ versionId, name }: { versionId: number; name: string }) => {
+      return await apiRequest(`/api/agenda/versions/${versionId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      setShowRenameDialog(false);
+      setRenameVersionName("");
+      setRenameVersionId(null);
+      toast({
+        title: "Success",
+        description: "Agenda version renamed successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to rename version",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (!canViewVersions || versions.length === 0) {
     return null;
   }
@@ -230,7 +313,76 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
             ))}
           </SelectContent>
         </Select>
+        {selectedVersion && (
+          <Badge
+            variant={
+              selectedVersion.status === 'finalized' ? 'default' :
+              selectedVersion.status === 'active' ? 'secondary' : 'outline'
+            }
+            className="text-xs"
+          >
+            {selectedVersion.status}
+          </Badge>
+        )}
       </div>
+
+      {/* Version Actions Dropdown */}
+      {canManageVersions && selectedVersion && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => {
+                setRenameVersionId(selectedVersion.id);
+                setRenameVersionName(selectedVersion.name);
+                setShowRenameDialog(true);
+              }}
+            >
+              <Edit2 className="mr-2 h-4 w-4" />
+              Rename
+            </DropdownMenuItem>
+            
+            {selectedVersion.status === 'active' && (
+              <DropdownMenuItem
+                onClick={() => finalizeVersionMutation.mutate(selectedVersion.id)}
+              >
+                <Lock className="mr-2 h-4 w-4" />
+                Finalize
+              </DropdownMenuItem>
+            )}
+            
+            {selectedVersion.status === 'finalized' && (
+              <DropdownMenuItem
+                onClick={() => unfinalizeVersionMutation.mutate(selectedVersion.id)}
+              >
+                <Unlock className="mr-2 h-4 w-4" />
+                Unfinalize
+              </DropdownMenuItem>
+            )}
+            
+            <DropdownMenuItem
+              onClick={() => hideVersionMutation.mutate(selectedVersion.id)}
+            >
+              <EyeOff className="mr-2 h-4 w-4" />
+              Hide Version
+            </DropdownMenuItem>
+            
+            <DropdownMenuSeparator />
+            
+            <DropdownMenuItem
+              onClick={() => deleteVersionMutation.mutate(selectedVersion.id)}
+              className="text-red-600"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       {canManageVersions && (
         <div className="flex items-center gap-2">
@@ -391,6 +543,45 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
           )}
         </div>
       )}
+
+      {/* Rename Dialog */}
+      <Dialog open={showRenameDialog} onOpenChange={setShowRenameDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename Agenda Version</DialogTitle>
+            <DialogDescription>
+              Change the name of this agenda version.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="rename" className="text-right">
+                Name
+              </Label>
+              <Input
+                id="rename"
+                value={renameVersionName}
+                onChange={(e) => setRenameVersionName(e.target.value)}
+                className="col-span-3"
+                placeholder="Enter new name"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="submit"
+              onClick={() => {
+                if (renameVersionId && renameVersionName.trim()) {
+                  renameVersionMutation.mutate({ versionId: renameVersionId, name: renameVersionName.trim() });
+                }
+              }}
+              disabled={!renameVersionName.trim() || renameVersionMutation.isPending}
+            >
+              {renameVersionMutation.isPending ? "Renaming..." : "Rename Version"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

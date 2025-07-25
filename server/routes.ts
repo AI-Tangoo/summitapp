@@ -244,9 +244,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Agenda version management routes
-  app.get("/api/agenda/versions", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req: any, res) => {
+  app.get("/api/agenda/versions", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor', 'viewer']), async (req: any, res) => {
     try {
-      const versions = await storage.getAgendaVersions();
+      const userRole = req.user.claims?.role || 'viewer';
+      const versions = await storage.getAgendaVersionsForRole(userRole);
       res.json(versions);
     } catch (error) {
       console.error("Error fetching agenda versions:", error);
@@ -281,8 +282,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🆕 Creating new agenda version: ${name}`);
       const version = await storage.createAgendaVersion({ name, status: 'active' });
       
-      // Clear version cache
+      // Aggressively clear all version-related cache
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');  
+      clearRequestCache('agenda:items:all');
       clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
       
       console.log(`✅ Successfully created agenda version: ${version.name} (ID: ${version.id})`);
       res.status(201).json(version);
@@ -310,11 +316,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📋 Duplicating agenda version ${id} as: ${name}`);
       const newVersion = await storage.duplicateAgendaVersion(parseInt(id), name);
       
-      // Clear all agenda-related cache
+      // Aggressively clear all agenda-related cache
       clearRequestCache('agenda-items');
       clearRequestCache('agenda:all');
       clearRequestCache('agenda:items:all');
       clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
       
       console.log(`✅ Successfully duplicated agenda version: ${newVersion.name} (ID: ${newVersion.id})`);
       res.status(201).json(newVersion);
@@ -329,7 +337,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const { name, status } = req.body;
       
+      console.log(`🔄 Updating agenda version ${id}: name="${name}", status="${status}"`);
       const version = await storage.updateAgendaVersion(parseInt(id), { name, status });
+      
+      // Clear all version-related cache
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
+      
+      console.log(`✅ Successfully updated agenda version: ${version.name} (ID: ${version.id})`);
       res.json(version);
     } catch (error) {
       console.error("Error updating agenda version:", error);
@@ -362,11 +378,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/agenda/versions/:id/finalize", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
+      console.log(`🔒 Finalizing agenda version ${id}`);
       const finalizedVersion = await storage.finalizeAgendaVersion(parseInt(id));
+      
+      // Clear all version-related cache
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
+      
+      console.log(`✅ Successfully finalized agenda version: ${finalizedVersion.name} (ID: ${finalizedVersion.id})`);
       res.json(finalizedVersion);
     } catch (error) {
       console.error("Error finalizing agenda version:", error);
       res.status(500).json({ error: "Failed to finalize agenda version" });
+    }
+  });
+
+  app.post("/api/agenda/versions/:id/unfinalize", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      console.log(`🔓 Unfinalizing agenda version ${id}`);
+      const version = await storage.updateAgendaVersion(parseInt(id), { status: 'active' });
+      
+      // Clear all version-related cache
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
+      
+      console.log(`✅ Successfully unfinalized agenda version: ${version.name} (ID: ${version.id})`);
+      res.json(version);
+    } catch (error) {
+      console.error("Error unfinalizing agenda version:", error);
+      res.status(500).json({ error: "Failed to unfinalize agenda version" });
+    }
+  });
+
+  app.post("/api/agenda/versions/:id/hide", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      console.log(`👁️‍🗨️ Hiding agenda version ${id}`);
+      const version = await storage.updateAgendaVersion(parseInt(id), { status: 'hidden' });
+      
+      // Clear all version-related cache
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
+      
+      console.log(`✅ Successfully hid agenda version: ${version.name} (ID: ${version.id})`);
+      res.json(version);
+    } catch (error) {
+      console.error("Error hiding agenda version:", error);
+      res.status(500).json({ error: "Failed to hide agenda version" });
+    }
+  });
+
+  app.post("/api/agenda/versions/:id/show", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      console.log(`👁️ Showing agenda version ${id}`);
+      const version = await storage.updateAgendaVersion(parseInt(id), { status: 'active' });
+      
+      // Clear all version-related cache
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
+      
+      console.log(`✅ Successfully showed agenda version: ${version.name} (ID: ${version.id})`);
+      res.json(version);
+    } catch (error) {
+      console.error("Error showing agenda version:", error);
+      res.status(500).json({ error: "Failed to show agenda version" });
     }
   });
 

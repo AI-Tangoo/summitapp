@@ -81,6 +81,18 @@ The application uses PostgreSQL database with comprehensive schema including use
 
 ## Recent Changes (July 2025)
 
+### Advanced Agenda Versioning System Implementation (July 25, 2025)
+- **Complete Version Management**: Implemented comprehensive agenda versioning with rename, unfinalize, hide/show capabilities, and advanced role-based version visibility
+- **Role-Based Version Access**: Contributors now see active+finalized versions, viewers see only finalized versions, admins see all versions with management controls
+- **Dynamic Version Actions**: Added dropdown menu with rename, finalize/unfinalize, hide, and delete actions for each version
+- **Cache Synchronization Fixes**: Resolved version dropdown visibility issues with aggressive cache clearing and proper server-side filtering
+- **Rename Functionality**: Full rename capability for agenda versions with immediate UI updates and comprehensive validation
+- **Unfinalization Feature**: Added ability to revert finalized versions back to active status for continued editing
+- **Version Hiding System**: Implemented hide/show functionality allowing administrators to control version visibility without deletion
+- **Enhanced API Endpoints**: New endpoints for unfinalize (/api/agenda/versions/:id/unfinalize), hide (/api/agenda/versions/:id/hide), and show (/api/agenda/versions/:id/show)
+- **Improved Version Creation**: Fixed cache synchronization ensuring newly created versions appear immediately in dropdown selector
+- **Status-Based Filtering**: Server-side filtering ensures hidden versions never appear in dropdown, resolving recurring visibility bugs
+
 ### Cost Optimization Implementation (July 13, 2025)
 - **Database Connection Pooling**: Implemented optimized connection pool with limits (max: 5, min: 1, idle timeout: 30s)
 - **In-Memory Caching System**: Added comprehensive caching layer for user lookups, speakers data, and API responses
