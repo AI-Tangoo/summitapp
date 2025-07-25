@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
 import { VersionSelector } from "@/components/agenda/version-selector";
@@ -15,6 +15,7 @@ export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
+  const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -66,6 +67,31 @@ export default function Agenda() {
     error: error?.message,
     refreshKey 
   });
+
+  // Restore scroll position after data loads
+  useEffect(() => {
+    if (!agendaLoading && agendaItems && preservedScrollY !== null) {
+      console.log('🎯 Restoring scroll position to:', preservedScrollY);
+      
+      // Use multiple timing methods to ensure scroll restoration works
+      const restoreScroll = () => {
+        window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
+      };
+      
+      // Immediate restoration
+      restoreScroll();
+      
+      // Delayed restoration to handle any layout shifts
+      requestAnimationFrame(() => {
+        restoreScroll();
+        setTimeout(restoreScroll, 50);
+        setTimeout(restoreScroll, 100);
+      });
+      
+      // Clear the preserved scroll position
+      setPreservedScrollY(null);
+    }
+  }, [agendaLoading, agendaItems, preservedScrollY]);
 
   // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
@@ -123,17 +149,12 @@ export default function Agenda() {
       <VersionSelector 
         selectedVersionId={selectedVersionId}
         onVersionChange={(newVersionId) => {
-          // Preserve current scroll position during version change
+          // Preserve current scroll position
           const currentScrollY = window.scrollY;
+          console.log('💾 Preserving scroll position:', currentScrollY);
           
+          setPreservedScrollY(currentScrollY);
           setSelectedVersionId(newVersionId);
-          
-          // Restore scroll position after data loads
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              window.scrollTo({ top: currentScrollY, behavior: 'instant' });
-            });
-          });
         }}
       />
 
