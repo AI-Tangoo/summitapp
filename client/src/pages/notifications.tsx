@@ -107,70 +107,74 @@ export default function Notifications() {
     
     return (
       <Card key={`suggestion-${suggestion.id}-${index}`} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500 h-full flex flex-col">
-        <CardHeader className="pb-3 bg-gradient-to-r from-gray-50 to-blue-50 flex-shrink-0">
+        <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-blue-50 flex-shrink-0 space-y-3">
+          {/* Title Section */}
           <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <CardTitle className="text-lg text-gray-900 mb-2 flex items-center gap-2">
-                {suggestion.type === 'overall' ? (
-                  <div className="flex items-center gap-2">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <MessageSquare className="w-5 h-5 text-blue-600" />
-                    </div>
-                    <span className="truncate">Overall Agenda Suggestion</span>
+            <CardTitle className="text-base text-gray-900 flex items-center gap-2 flex-1 min-w-0">
+              {suggestion.type === 'overall' ? (
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-blue-100 rounded-lg flex-shrink-0">
+                    <MessageSquare className="w-4 h-4 text-blue-600" />
                   </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <Calendar className="w-5 h-5 text-purple-600" />
-                    </div>
-                    <span className="truncate">Session: {suggestion.sessionTitle}</span>
+                  <span className="truncate text-sm font-semibold">Overall Agenda Suggestion</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-purple-100 rounded-lg flex-shrink-0">
+                    <Calendar className="w-4 h-4 text-purple-600" />
                   </div>
-                )}
-              </CardTitle>
-              <div className="flex items-center gap-3 text-sm text-gray-600 mb-2">
-                <div className="flex items-center gap-1">
-                  <User className="w-4 h-4" />
-                  <span className="font-medium">{suggestion.userEmail}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4" />
-                  {new Date(suggestion.createdAt).toLocaleDateString()}
-                </div>
-              </div>
-              {suggestion.versionName && (
-                <div className="mb-2">
-                  {isVersionOrphaned(suggestion.versionName) ? (
-                    <div className="inline-flex items-center gap-1 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-300 px-2 py-1 rounded-full">
-                      <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
-                      <span className="text-xs font-semibold text-orange-700">
-                        Orphaned: {suggestion.versionName}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-1 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-300 px-2 py-1 rounded-full shadow-sm">
-                      <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                      <span className="text-xs font-semibold text-emerald-700">
-                        Version: {suggestion.versionName}
-                      </span>
-                    </div>
-                  )}
+                  <span className="truncate text-sm font-semibold">Session: {suggestion.sessionTitle}</span>
                 </div>
               )}
-            </div>
+            </CardTitle>
             <div className="flex-shrink-0">
               {getStatusBadge(suggestion.status)}
             </div>
           </div>
+
+          {/* User & Date Info */}
+          <div className="flex items-center gap-4 text-xs text-gray-600">
+            <div className="flex items-center gap-1">
+              <User className="w-3 h-3" />
+              <span className="font-medium">{suggestion.userEmail}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Calendar className="w-3 h-3" />
+              <span>{new Date(suggestion.createdAt).toLocaleDateString()}</span>
+            </div>
+          </div>
+
+          {/* Version Badge */}
+          {suggestion.versionName && (
+            <div className="flex items-start">
+              {isVersionOrphaned(suggestion.versionName) ? (
+                <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-300 px-2.5 py-1 rounded-full">
+                  <div className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse"></div>
+                  <span className="text-xs font-semibold text-orange-700">
+                    Orphaned: {suggestion.versionName}
+                  </span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-300 px-2.5 py-1 rounded-full shadow-sm">
+                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                  <span className="text-xs font-semibold text-emerald-700">
+                    Version: {suggestion.versionName}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </CardHeader>
         
         <CardContent className="pt-4 flex-1 flex flex-col">
           <div className="space-y-4 flex-1">
+            {/* Suggestion Content */}
             <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm flex-1">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 mb-3">
                 <div className="w-1 h-4 bg-blue-500 rounded-full"></div>
                 <span className="text-sm font-semibold text-gray-700">Suggestion Details</span>
               </div>
-              <p className="text-sm text-gray-800 leading-relaxed mb-2">
+              <p className="text-sm text-gray-800 leading-relaxed mb-3">
                 {truncateText(suggestion.suggestion)}
               </p>
               {isLongSuggestion && (
@@ -179,8 +183,7 @@ export default function Notifications() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0 h-auto font-medium"
-                      onClick={() => setSelectedSuggestion(suggestion)}
+                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-0 py-1 h-auto font-medium"
                     >
                       <Eye className="w-4 h-4 mr-1" />
                       Show More
@@ -296,47 +299,48 @@ export default function Notifications() {
               )}
             </div>
             
-            <div className="flex items-center gap-4 text-xs text-gray-500 pt-2 border-t border-gray-100 mt-auto">
-              <div className="flex items-center gap-1">
-                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                <span className="font-medium">
-                  {suggestion.type === 'overall' ? 'Overall Agenda Feedback' : 'Session-Specific Suggestion'}
-                </span>
-              </div>
+            {/* Category Label */}
+            <div className="flex items-center gap-2 text-xs text-gray-500 pt-2 border-t border-gray-100 mt-auto">
+              <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+              <span className="font-medium">
+                {suggestion.type === 'overall' ? 'Overall Agenda Feedback' : 'Session-Specific Suggestion'}
+              </span>
             </div>
           </div>
           
+          {/* Action Buttons */}
           {suggestion.status === 'pending' && canApproveProposals && (
-            <div className="flex gap-3 pt-4 border-t border-gray-100 mt-4">
+            <div className="flex gap-2 pt-4 border-t border-gray-100 mt-4">
               <Button
                 onClick={() => handleSuggestionAction(suggestion.id, 'approved')}
                 size="sm"
                 disabled={suggestionMutation.isPending}
-                className="flex-1 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white shadow-md hover:shadow-lg transition-all duration-200"
+                className="flex-1 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white shadow-md hover:shadow-lg transition-all duration-200 text-xs py-2"
               >
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Approve Suggestion
+                <CheckCircle className="w-3 h-3 mr-1" />
+                Approve
               </Button>
               <Button
                 onClick={() => handleSuggestionAction(suggestion.id, 'rejected')}
                 size="sm"
                 disabled={suggestionMutation.isPending}
                 variant="outline"
-                className="flex-1 border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all duration-200"
+                className="flex-1 border-red-300 text-red-700 hover:bg-red-50 hover:border-red-400 transition-all duration-200 text-xs py-2"
               >
-                <XCircle className="w-4 h-4 mr-2" />
+                <XCircle className="w-3 h-3 mr-1" />
                 Reject
               </Button>
             </div>
           )}
           
+          {/* Review Comment */}
           {suggestion.reviewComment && (
-            <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg">
+            <div className="mt-4 p-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-1 h-4 bg-blue-500 rounded-full"></div>
-                <span className="text-sm font-semibold text-blue-700">Review Comment</span>
+                <div className="w-1 h-3 bg-blue-500 rounded-full"></div>
+                <span className="text-xs font-semibold text-blue-700">Review Comment</span>
               </div>
-              <p className="text-sm text-gray-800 leading-relaxed mb-2">
+              <p className="text-xs text-gray-800 leading-relaxed mb-2">
                 "{suggestion.reviewComment}"
               </p>
               {suggestion.reviewedBy && (
