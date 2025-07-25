@@ -674,6 +674,16 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     return null;
   }
 
+  // Check if all versions are finalized
+  const allVersionsFinalized = versions.every(v => v.status === 'finalized');
+  
+  // Hide version selector for non-admin users when all versions are finalized
+  const shouldHideVersionSelector = allVersionsFinalized && (userRole === 'contributor' || userRole === 'viewer');
+  
+  if (shouldHideVersionSelector) {
+    return null;
+  }
+
   const selectedVersion = versions.find(v => v.id === selectedVersionId);
 
   return (
