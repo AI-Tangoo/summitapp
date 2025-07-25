@@ -250,6 +250,29 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     },
   });
 
+  const showVersionMutation = useMutation({
+    mutationFn: async (versionId: number) => {
+      return await apiRequest(`/api/agenda/versions/${versionId}/show`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      toast({
+        title: "Success",
+        description: "Agenda version is now active",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to make version active",
+        variant: "destructive",
+      });
+    },
+  });
+
   const renameVersionMutation = useMutation({
     mutationFn: async ({ versionId, name }: { versionId: number; name: string }) => {
       return await apiRequest(`/api/agenda/versions/${versionId}`, {
@@ -364,12 +387,23 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
               </DropdownMenuItem>
             )}
             
-            <DropdownMenuItem
-              onClick={() => hideVersionMutation.mutate(selectedVersion.id)}
-            >
-              <EyeOff className="mr-2 h-4 w-4" />
-              Hide Version
-            </DropdownMenuItem>
+            {selectedVersion.status === 'hidden' && (
+              <DropdownMenuItem
+                onClick={() => showVersionMutation.mutate(selectedVersion.id)}
+              >
+                <Unlock className="mr-2 h-4 w-4" />
+                Make Active
+              </DropdownMenuItem>
+            )}
+            
+            {selectedVersion.status !== 'hidden' && (
+              <DropdownMenuItem
+                onClick={() => hideVersionMutation.mutate(selectedVersion.id)}
+              >
+                <EyeOff className="mr-2 h-4 w-4" />
+                Hide Version
+              </DropdownMenuItem>
+            )}
             
             <DropdownMenuSeparator />
             
@@ -393,7 +427,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 variant="outline"
                 size="sm"
                 className="gap-1"
-                disabled={versions.length >= 3}
+                disabled={false}
               >
                 <Plus className="h-4 w-4" />
                 New Version
@@ -403,7 +437,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
               <DialogHeader>
                 <DialogTitle>Create New Agenda Version</DialogTitle>
                 <DialogDescription>
-                  Create a new empty agenda version. Maximum 3 active versions allowed.
+                  Create a new empty agenda version.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -439,7 +473,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 variant="outline"
                 size="sm"
                 className="gap-1"
-                disabled={versions.length >= 3}
+                disabled={false}
               >
                 <Copy className="h-4 w-4" />
                 Duplicate
@@ -509,38 +543,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
             </DialogContent>
           </Dialog>
 
-          {/* Finalize version */}
-          {selectedVersion && selectedVersion.status === 'active' && (
-            <Button
-              variant="default"
-              size="sm"
-              className="gap-1"
-              onClick={() => finalizeVersionMutation.mutate(selectedVersion.id)}
-              disabled={finalizeVersionMutation.isPending}
-            >
-              <Check className="h-4 w-4" />
-              {finalizeVersionMutation.isPending ? "Finalizing..." : "Finalize"}
-            </Button>
-          )}
 
-          {/* Delete version */}
-          {selectedVersion && versions.length > 1 && selectedVersion.status !== 'finalized' && (
-            <Button
-              variant="destructive"
-              size="sm"
-              className="gap-1"
-              onClick={() => {
-                if (confirm(`Are you sure you want to delete "${selectedVersion.name}"? This will permanently delete all sessions in this version.`)) {
-                  console.log(`🗑️ Frontend: User confirmed deletion of version ${selectedVersion.id} (${selectedVersion.name})`);
-                  deleteVersionMutation.mutate(selectedVersion.id);
-                }
-              }}
-              disabled={deleteVersionMutation.isPending}
-            >
-              <Trash2 className="h-4 w-4" />
-              {deleteVersionMutation.isPending ? "Deleting..." : "Delete"}
-            </Button>
-          )}
         </div>
       )}
 
