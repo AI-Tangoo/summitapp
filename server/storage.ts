@@ -44,7 +44,7 @@ import {
   type InsertSummitButton,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, gt, asc, isNull, sql, ne } from "drizzle-orm";
+import { eq, and, or, desc, gt, asc, isNull, sql, ne, inArray } from "drizzle-orm";
 import { appCache } from "./cache";
 import { getDynamicLimits, requestQueue, RequestPriority } from "./middleware/autoscale-optimization";
 import { batchSimilarQueries } from "./middleware/database-optimization";
@@ -496,10 +496,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteAgendaVersion(id: number): Promise<void> {
-    // First delete all agenda items belonging to this version
+    // Get all agenda items for this version
+    const itemsToDelete = await db.select().from(agendaItems).where(eq(agendaItems.versionId, id));
+    const itemIds = itemsToDelete.map(item => item.id);
+    
+    // First delete all suggestions that reference agenda items in this version
+    if (itemIds.length > 0) {
+      await db.delete(suggestions).where(inArray(suggestions.sessionId, itemIds));
+    }
+    
+    // Then delete all agenda items belonging to this version
     await db.delete(agendaItems).where(eq(agendaItems.versionId, id));
-    // Then delete the version
+    
+    // Finally delete the version
     await db.delete(agendaVersions).where(eq(agendaVersions.id, id));
+    
     // Check for implicit finalization
     await this.checkImplicitFinalization();
   }
