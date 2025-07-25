@@ -250,7 +250,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userFromDb = await storage.getUser(userId);
       const userRole = userFromDb?.role || req.user.claims?.role || 'viewer';
       console.log(`🔍 User ID: ${userId}, DB role: ${userFromDb?.role}, Claims role: ${req.user.claims?.role}, Final role: ${userRole}`);
+      
+      // Force fresh data by bypassing any response cache
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
       const versions = await storage.getAgendaVersionsForRole(userRole);
+      console.log(`📋 ${userRole} user - returning ${versions.length} versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       res.json(versions);
     } catch (error) {
       console.error("Error fetching agenda versions:", error);

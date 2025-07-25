@@ -89,9 +89,11 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Make Active Feature**: Added ability to restore hidden versions to active status through dropdown "Make Active" option
 - **Unlimited Version Creation**: Removed 3-version limit allowing unlimited agenda version creation for enhanced flexibility
 - **Super Admin Hidden Access**: Super admins can now see and manage hidden versions with full CRUD operations
-- **Nuclear Cache Clearing**: Implemented aggressive cache invalidation for delete operations ensuring immediate UI updates
+- **Smooth Cache Invalidation**: Replaced aggressive cache clearing with gentle invalidation to prevent UI disruptions and page refreshes
+- **Server-Side Cache Bypass**: Added cache control headers to force fresh data retrieval for agenda versions endpoint
 - **Auto-Finalization Logic**: System automatically finalizes remaining versions when only one active version remains after deletion
 - **Enhanced Role-Based Filtering**: Database role takes priority over authentication claims for accurate permission management
+- **Real-Time UI Updates**: All version operations (create, delete, rename, status changes) now reflect immediately in dropdown without page refreshes
 
 ### Cost Optimization Implementation (July 13, 2025)
 - **Database Connection Pooling**: Implemented optimized connection pool with limits (max: 5, min: 1, idle timeout: 30s)
