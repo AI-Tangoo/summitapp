@@ -124,6 +124,7 @@ export function clearRequestCache(key: string): void {
     console.log(`🚫 Cache clearing disabled for key: ${key}`);
     return;
   }
+  
   appCache.delete(key);
   console.log(`🧹 Cache cleared for key: ${key}`);
 }
