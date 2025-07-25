@@ -406,12 +406,20 @@ export default function Speakers() {
         <Button
           variant={viewMode === 'profile' ? 'default' : 'outline'}
           onClick={() => setViewMode('profile')}
+          className={viewMode === 'profile' 
+            ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg' 
+            : 'border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg'
+          }
         >
           Profile View
         </Button>
         <Button
           variant={viewMode === 'comparison' ? 'default' : 'outline'}
           onClick={() => setViewMode('comparison')}
+          className={viewMode === 'comparison' 
+            ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg' 
+            : 'border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg'
+          }
         >
           Comparison View
         </Button>
@@ -484,7 +492,10 @@ export default function Speakers() {
           {isAuthenticated && canConfigureFilters() && (
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2">
+                <Button 
+                  variant="outline" 
+                  className="flex items-center gap-2 border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+                >
                   <Settings className="h-4 w-4" />
                   Configure Filters
                 </Button>
@@ -511,7 +522,10 @@ export default function Speakers() {
           {isAuthenticated && canProposeSpeakers() && (
             <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
               <DialogTrigger asChild>
-                <Button className="flex items-center gap-2" onClick={resetNewSpeakerForm}>
+                <Button 
+                  className="flex items-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300" 
+                  onClick={resetNewSpeakerForm}
+                >
                   <Plus className="h-4 w-4" />
                   Propose New Speaker
                 </Button>
@@ -751,12 +765,14 @@ export default function Speakers() {
                     type="button"
                     variant="outline"
                     onClick={() => setIsNewSpeakerModalOpen(false)}
+                    className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:border-gray-400 transition-all duration-300"
                   >
                     Cancel
                   </Button>
                   <Button 
                     onClick={handleCreateSpeaker}
                     disabled={createSpeakerMutation.isPending || !newSpeakerForm.name}
+                    className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
                   >
                     {createSpeakerMutation.isPending ? 'Creating...' : 'Propose Speaker'}
                   </Button>

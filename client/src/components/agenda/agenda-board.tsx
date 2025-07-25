@@ -112,7 +112,7 @@ function OverallSuggestionDialog() {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="border-tangoo-primary text-tangoo-primary hover:bg-tangoo-primary hover:text-white"
+          className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
         >
           <MessageSquare className="w-4 h-4 mr-2" />
           Suggest Overall Changes
@@ -131,7 +131,7 @@ function OverallSuggestionDialog() {
           />
           <Button 
             onClick={handleSubmit} 
-            className="w-full"
+            className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
             disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
           >
             {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
@@ -207,12 +207,17 @@ function SessionSuggestionForm({ item, onClose }: { item: AgendaItem; onClose: (
             onClick={handleSubmit} 
             size="sm"
             disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
-            className="flex-1"
+            className="flex-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
           >
             <Send className="w-3 h-3 mr-1" />
             {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
           </Button>
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={onClose}
+            className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:border-gray-400 transition-all duration-300"
+          >
             Cancel
           </Button>
         </div>
