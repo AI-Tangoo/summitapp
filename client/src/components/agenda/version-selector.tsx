@@ -64,8 +64,16 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
         body: JSON.stringify({ name }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (newVersion) => {
+      // Clear all version-related cache and force refetch
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions/active'] });
+      
+      // Switch to the new version immediately
+      if (newVersion?.id) {
+        onVersionChange(newVersion.id);
+      }
+      
       setNewVersionName("");
       setShowCreateDialog(false);
       toast({
@@ -89,8 +97,17 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
         body: JSON.stringify({ name }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (newVersion) => {
+      // Clear all version-related cache and force refetch
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions/active'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      // Switch to the new duplicated version immediately
+      if (newVersion?.id) {
+        onVersionChange(newVersion.id);
+      }
+      
       setDuplicateVersionName("");
       setSourceVersionId(null);
       setShowDuplicateDialog(false);
@@ -110,22 +127,42 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   const deleteVersionMutation = useMutation({
     mutationFn: async (versionId: number) => {
-      return await apiRequest(`/api/agenda/versions/${versionId}`, {
-        method: 'DELETE',
-      });
+      console.log(`🗑️ Frontend: Calling DELETE API for version ${versionId}`);
+      try {
+        const result = await apiRequest(`/api/agenda/versions/${versionId}`, {
+          method: 'DELETE',
+        });
+        console.log(`✅ Frontend: Delete API call successful for version ${versionId}`, result);
+        return result;
+      } catch (error) {
+        console.error(`❌ Frontend: Delete API call failed for version ${versionId}:`, error);
+        throw error;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (_, deletedVersionId) => {
+      // Clear all version-related cache
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions/active'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      // If we deleted the currently selected version, switch to another version
+      if (selectedVersionId === deletedVersionId && versions.length > 1) {
+        const remainingVersion = versions.find(v => v.id !== deletedVersionId);
+        if (remainingVersion) {
+          onVersionChange(remainingVersion.id);
+        }
+      }
+      
       toast({
         title: "Success",
         description: "Agenda version deleted successfully",
       });
     },
     onError: (error: any) => {
+      console.error('Delete version error:', error);
       toast({
         title: "Error",
-        description: error.message || "Failed to delete version",
+        description: error.message || "Failed to delete version - check console for details",
         variant: "destructive",
       });
     },
@@ -339,6 +376,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
               className="gap-1"
               onClick={() => {
                 if (confirm(`Are you sure you want to delete "${selectedVersion.name}"? This will permanently delete all sessions in this version.`)) {
+                  console.log(`🗑️ Frontend: User confirmed deletion of version ${selectedVersion.id} (${selectedVersion.name})`);
                   deleteVersionMutation.mutate(selectedVersion.id);
                 }
               }}

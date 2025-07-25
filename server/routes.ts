@@ -278,7 +278,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Maximum 3 active versions allowed" });
       }
 
+      console.log(`🆕 Creating new agenda version: ${name}`);
       const version = await storage.createAgendaVersion({ name, status: 'active' });
+      
+      // Clear version cache
+      clearRequestCache('agenda-versions');
+      
+      console.log(`✅ Successfully created agenda version: ${version.name} (ID: ${version.id})`);
       res.status(201).json(version);
     } catch (error) {
       console.error("Error creating agenda version:", error);
@@ -301,7 +307,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Maximum 3 active versions allowed" });
       }
 
+      console.log(`📋 Duplicating agenda version ${id} as: ${name}`);
       const newVersion = await storage.duplicateAgendaVersion(parseInt(id), name);
+      
+      // Clear all agenda-related cache
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
+      clearRequestCache('agenda-versions');
+      
+      console.log(`✅ Successfully duplicated agenda version: ${newVersion.name} (ID: ${newVersion.id})`);
       res.status(201).json(newVersion);
     } catch (error) {
       console.error("Error duplicating agenda version:", error);
@@ -325,7 +340,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/agenda/versions/:id", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
+      console.log(`🗑️ Deleting agenda version ${id}`);
       await storage.deleteAgendaVersion(parseInt(id));
+      
+      // Clear all agenda-related cache
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
+      clearRequestCache('agenda-versions');
+      
+      console.log(`✅ Successfully deleted agenda version ${id}`);
       res.status(204).end();
     } catch (error) {
       console.error("Error deleting agenda version:", error);
