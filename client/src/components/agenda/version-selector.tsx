@@ -59,8 +59,8 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const [renameVersionName, setRenameVersionName] = useState("");
 
   // Role-based permissions
-  const canManageVersions = user && user.role && ['super_admin', 'admin'].includes(user.role);
-  const canViewVersions = user && user.role && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes(user.role);
+  const canManageVersions = user && (user as any).role && ['super_admin', 'admin'].includes((user as any).role);
+  const canViewVersions = user && (user as any).role && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes((user as any).role);
 
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],

@@ -273,12 +273,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Version name is required" });
       }
 
-      // Check if we already have 3 active versions
-      const activeVersions = await storage.getActiveAgendaVersions();
-      if (activeVersions.length >= 3) {
-        return res.status(400).json({ error: "Maximum 3 active versions allowed" });
-      }
-
       console.log(`🆕 Creating new agenda version: ${name}`);
       const version = await storage.createAgendaVersion({ name, status: 'active' });
       
@@ -305,12 +299,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!name) {
         return res.status(400).json({ error: "New version name is required" });
-      }
-
-      // Check if we already have 3 active versions
-      const activeVersions = await storage.getActiveAgendaVersions();
-      if (activeVersions.length >= 3) {
-        return res.status(400).json({ error: "Maximum 3 active versions allowed" });
       }
 
       console.log(`📋 Duplicating agenda version ${id} as: ${name}`);

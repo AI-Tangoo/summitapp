@@ -432,25 +432,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAgendaVersionsForRole(userRole: string): Promise<AgendaVersion[]> {
+    console.log(`🔍 getAgendaVersionsForRole called with role: ${userRole}`);
+    
     if (['super_admin', 'admin', 'approver'].includes(userRole)) {
       // Admin+ can see all non-hidden versions (active + finalized)
-      return await db.select().from(agendaVersions)
+      const versions = await db.select().from(agendaVersions)
         .where(ne(agendaVersions.status, 'hidden'))
         .orderBy(asc(agendaVersions.id));
+      console.log(`📋 Admin+ user - returning ${versions.length} non-hidden versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
+      return versions;
     } else if (userRole === 'contributor') {
       // Contributors see active + finalized, but not hidden
-      return await db.select().from(agendaVersions)
+      const versions = await db.select().from(agendaVersions)
         .where(or(
           eq(agendaVersions.status, 'active'),
           eq(agendaVersions.status, 'finalized')
         ))
         .orderBy(asc(agendaVersions.id));
+      console.log(`📋 Contributor user - returning ${versions.length} active+finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
+      return versions;
     } else if (userRole === 'viewer') {
       // Viewers see only finalized versions
-      return await db.select().from(agendaVersions)
+      const versions = await db.select().from(agendaVersions)
         .where(eq(agendaVersions.status, 'finalized'))
         .orderBy(asc(agendaVersions.id));
+      console.log(`📋 Viewer user - returning ${versions.length} finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
+      return versions;
     }
+    console.log(`⚠️ Unknown role ${userRole} - returning empty array`);
     return [];
   }
 
