@@ -44,7 +44,7 @@ import {
   type InsertSummitButton,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, gt, asc, isNull, sql } from "drizzle-orm";
+import { eq, and, or, desc, gt, asc, isNull, sql, ne } from "drizzle-orm";
 import { appCache } from "./cache";
 import { getDynamicLimits, requestQueue, RequestPriority } from "./middleware/autoscale-optimization";
 import { batchSimilarQueries } from "./middleware/database-optimization";
@@ -426,7 +426,7 @@ export class DatabaseStorage implements IStorage {
 
   // Agenda version management methods
   async getAgendaVersions(): Promise<AgendaVersion[]> {
-    return await db.select().from(agendaVersions).orderBy(asc(agendaVersions.id));
+    return await db.select().from(agendaVersions).where(ne(agendaVersions.status, 'hidden')).orderBy(asc(agendaVersions.id));
   }
 
   async getActiveAgendaVersions(): Promise<AgendaVersion[]> {

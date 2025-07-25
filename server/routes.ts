@@ -343,11 +343,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🗑️ Deleting agenda version ${id}`);
       await storage.deleteAgendaVersion(parseInt(id));
       
-      // Clear all agenda-related cache
+      // Aggressively clear all agenda-related cache
       clearRequestCache('agenda-items');
-      clearRequestCache('agenda:all');
+      clearRequestCache('agenda:all');  
       clearRequestCache('agenda:items:all');
       clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
       
       console.log(`✅ Successfully deleted agenda version ${id}`);
       res.status(204).end();
