@@ -1183,7 +1183,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     : dayDurations;
 
   return (
-    <div key={`agenda-board-stable-${selectedVersionId}`} className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
+    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Unified Sticky Header Container */}
       <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
         {/* Premium Executive Header */}
@@ -1323,7 +1323,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           {/* Premium Day Columns */}
           {filteredDays.map((dayInfo) => (
-            <div key={`day-${dayInfo.dayId}-stable`} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
               {Array.from({ length: 18 }, (_, i) => (
@@ -1472,7 +1472,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     
                     return (
                       <div
-                        key={`tile-${session.id}-stable-${session.startTime}-${session.facilitator || 'no-facilitator'}`}
+                        key={`tile-${session.id}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
@@ -2356,12 +2356,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
   </div>
 );
 }, (prevProps, nextProps) => {
-  // Only re-render if agenda items or version actually changed
-  return (
-    prevProps.selectedVersionId === nextProps.selectedVersionId &&
-    JSON.stringify(prevProps.agendaItems) === JSON.stringify(nextProps.agendaItems) &&
-    prevProps.isReadOnly === nextProps.isReadOnly
-  );
+  // Allow updates only when agenda content actually changes, not when version ID changes
+  return JSON.stringify(prevProps.agendaItems) === JSON.stringify(nextProps.agendaItems);
 });
 
 export default AgendaBoard;

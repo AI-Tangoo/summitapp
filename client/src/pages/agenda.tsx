@@ -16,7 +16,6 @@ export default function Agenda() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -69,21 +68,21 @@ export default function Agenda() {
     refreshKey 
   });
 
-  // Handle smooth transitions without scroll jumping
+  // Handle smooth scroll restoration without transitions
   useEffect(() => {
-    if (!agendaLoading && agendaItems && preservedScrollY !== null && isTransitioning) {
+    if (!agendaLoading && agendaItems && preservedScrollY !== null) {
       console.log('🎯 Restoring scroll position to:', preservedScrollY);
       
-      // Restore scroll position immediately
-      window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
-      
-      // End transition after a brief delay to ensure content is rendered
       setTimeout(() => {
-        setIsTransitioning(false);
+        window.scrollTo({
+          top: preservedScrollY,
+          behavior: 'instant'
+        });
+        
         setPreservedScrollY(null);
-      }, 50);
+      }, 100);
     }
-  }, [agendaLoading, agendaItems, preservedScrollY, isTransitioning]);
+  }, [agendaLoading, agendaItems, preservedScrollY]);
 
   // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
@@ -144,45 +143,32 @@ export default function Agenda() {
           // Preserve current scroll position
           const currentScrollY = window.scrollY;
           console.log('💾 Preserving scroll position:', currentScrollY);
-          
-          // Start transition state to prevent content flashing
-          setIsTransitioning(true);
           setPreservedScrollY(currentScrollY);
           
-          // Change version
+          // Change version without transition effects
           setSelectedVersionId(newVersionId);
         }}
       />
 
-      {/* Agenda Content */}
-      <div 
-        className={`transition-opacity duration-200 ${
-          isTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-        style={{
-          // Prevent layout shift during transitions
-          minHeight: isTransitioning ? '800px' : 'auto'
-        }}
-      >
-        {agendaLoading ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
-          </div>
-        ) : (
-          <AgendaBoard 
-            agendaItems={agendaItems} 
-            isReadOnly={false}
-            onAddSession={() => setIsModalOpen(true)}
-            onDownloadPDF={handleDownloadPDF}
-            onDataChange={() => {
-              console.log('🔄 AgendaBoard data change - background refresh only');
-              // No visual refresh - let React Query handle updates smoothly
-            }}
-            selectedVersionId={selectedVersionId}
-            onVersionChange={setSelectedVersionId}
-          />
-        )}
-      </div>
+      {/* Agenda Content - No transition wrapper to prevent calendar disappearing */}
+      {agendaLoading ? (
+        <div className="flex justify-center items-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
+        </div>
+      ) : (
+        <AgendaBoard 
+          agendaItems={agendaItems} 
+          isReadOnly={false}
+          onAddSession={() => setIsModalOpen(true)}
+          onDownloadPDF={handleDownloadPDF}
+          onDataChange={() => {
+            console.log('🔄 AgendaBoard data change - background refresh only');
+            // No visual refresh - let React Query handle updates smoothly
+          }}
+          selectedVersionId={selectedVersionId}
+          onVersionChange={setSelectedVersionId}
+        />
+      )}
 
       {/* Session Modal - pass selectedVersionId */}
       <SessionModal 
