@@ -152,17 +152,23 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       }
     },
     onSuccess: (_, deletedVersionId) => {
-      // Aggressively clear all version-related cache
+      console.log(`🧹 Frontend: Clearing cache after deleting version ${deletedVersionId}`);
+      
+      // Nuclear cache clearing - remove all version and agenda related queries
       queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
+      // Force refetch of versions to update dropdown immediately
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      
       // If we deleted the currently selected version, switch to another version
-      if (selectedVersionId === deletedVersionId && versions.length > 1) {
-        const remainingVersion = versions.find(v => v.id !== deletedVersionId);
-        if (remainingVersion) {
-          onVersionChange(remainingVersion.id);
+      if (selectedVersionId === deletedVersionId) {
+        // Find a remaining version from the current versions list (excluding deleted one)
+        const remainingVersions = versions.filter(v => v.id !== deletedVersionId);
+        if (remainingVersions.length > 0) {
+          onVersionChange(remainingVersions[0].id);
         }
       }
       
@@ -407,13 +413,21 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
             
             <DropdownMenuSeparator />
             
-            <DropdownMenuItem
-              onClick={() => deleteVersionMutation.mutate(selectedVersion.id)}
-              className="text-red-600"
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete
-            </DropdownMenuItem>
+            {versions.length > 1 && selectedVersion.status !== 'finalized' && (
+              <DropdownMenuItem
+                onClick={() => {
+                  if (confirm(`Are you sure you want to delete "${selectedVersion.name}"? This will permanently delete all sessions in this version.`)) {
+                    console.log(`🗑️ Frontend: User confirmed deletion of version ${selectedVersion.id} (${selectedVersion.name})`);
+                    deleteVersionMutation.mutate(selectedVersion.id);
+                  }
+                }}
+                disabled={deleteVersionMutation.isPending}
+                className="text-red-600"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                {deleteVersionMutation.isPending ? "Deleting..." : "Delete"}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
