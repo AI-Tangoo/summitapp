@@ -9,6 +9,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import RichTextEditor from "@/components/ui/rich-text-editor";
+import RichTextDisplay from "@/components/ui/rich-text-display";
 
 interface FacebookStyleCommentsProps {
   speakerId: number;
@@ -119,11 +121,14 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
   const handleSubmitComment = () => {
     if (!newComment.trim()) return;
     createCommentMutation.mutate({ comment: newComment });
+    setNewComment("");
   };
 
   const handleSubmitReply = (parentId: number) => {
     if (!replyText.trim()) return;
     createCommentMutation.mutate({ comment: replyText, parentId });
+    setReplyText("");
+    setReplyTo(null);
   };
 
   const getTimeAgo = (date: string) => {
@@ -159,11 +164,11 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
           </AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <Textarea
+          <RichTextEditor
+            content={newComment}
+            onChange={setNewComment}
             placeholder={`What do you think about ${speakerName}?`}
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            className="min-h-[60px] resize-none border-gray-200 focus:border-blue-300 text-sm"
+            className="min-h-[80px] border-gray-200 focus:border-blue-300"
           />
           <div className="flex justify-end mt-2">
             <Button
@@ -206,8 +211,8 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                       <div className="font-medium text-gray-800 text-xs mb-1">
                         {(comment.userEmail || comment.user?.email || 'Unknown').split('@')[0]}
                       </div>
-                      <div className="text-gray-700 text-xs whitespace-pre-wrap">
-                        {comment.comment}
+                      <div className="text-gray-700 text-xs">
+                        <RichTextDisplay content={comment.comment} />
                       </div>
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
@@ -238,11 +243,11 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                           </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 flex gap-2">
-                          <Textarea
+                          <RichTextEditor
+                            content={replyText}
+                            onChange={setReplyText}
                             placeholder="Write a reply..."
-                            value={replyText}
-                            onChange={(e) => setReplyText(e.target.value)}
-                            className="min-h-[40px] resize-none text-xs"
+                            className="min-h-[60px] text-xs"
                           />
                           <Button
                             size="sm"
@@ -271,8 +276,8 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                                 <div className="font-medium text-gray-800 text-xs mb-1">
                                   {(reply.userEmail || reply.user?.email || 'Unknown').split('@')[0]}
                                 </div>
-                                <div className="text-gray-700 text-xs whitespace-pre-wrap">
-                                  {reply.comment}
+                                <div className="text-gray-700 text-xs">
+                                  <RichTextDisplay content={reply.comment} />
                                 </div>
                               </div>
                               <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">

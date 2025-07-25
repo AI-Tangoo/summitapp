@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import RichTextEditor from "@/components/ui/rich-text-editor";
+import RichTextDisplay from "@/components/ui/rich-text-display";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -314,11 +316,11 @@ export default function SpeakerManagement() {
 
                 <div>
                   <Label htmlFor="create-signatureConcepts">Signature Concepts</Label>
-                  <Textarea
-                    id="create-signatureConcepts"
-                    {...createForm.register('signatureConcepts')}
+                  <RichTextEditor
+                    content={createForm.watch('signatureConcepts') || ''}
+                    onChange={(content) => createForm.setValue('signatureConcepts', content)}
                     placeholder="Key concepts and methodologies this speaker is known for"
-                    rows={3}
+                    className="min-h-[100px]"
                   />
                 </div>
 
@@ -458,7 +460,9 @@ export default function SpeakerManagement() {
                   <p className="text-sm text-gray-600 mb-3">{speaker.domain}</p>
                   
                   <h4 className="font-semibold text-gray-800 mb-2">Signature Concepts</h4>
-                  <p className="text-sm text-gray-600 mb-3">{speaker.signatureConcepts}</p>
+                  <div className="text-sm text-gray-600 mb-3">
+                    <RichTextDisplay content={speaker.signatureConcepts || ''} />
+                  </div>
                 </div>
                 <div>
                   <h4 className="font-semibold text-gray-800 mb-2">Speaking Style</h4>
@@ -567,14 +571,12 @@ export default function SpeakerManagement() {
             {canComment() && (
               <div className="border-b pb-4">
                 <Label htmlFor="new-comment">Add Comment</Label>
-                <div className="flex gap-2 mt-2">
-                  <Textarea
-                    id="new-comment"
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
+                <div className="mt-2">
+                  <RichTextEditor
+                    content={newComment}
+                    onChange={setNewComment}
                     placeholder="Share your thoughts about this speaker..."
-                    rows={3}
-                    className="flex-1"
+                    className="min-h-[100px]"
                   />
                 </div>
                 <Button 
@@ -602,7 +604,9 @@ export default function SpeakerManagement() {
                         {comment.createdAt && format(new Date(comment.createdAt), 'MMM d, yyyy HH:mm')}
                       </div>
                     </div>
-                    <div className="text-gray-700 whitespace-pre-wrap">{comment.comment}</div>
+                    <div className="text-gray-700">
+                      <RichTextDisplay content={comment.comment} />
+                    </div>
                   </div>
                 ))
               )}
