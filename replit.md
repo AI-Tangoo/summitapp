@@ -94,6 +94,8 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Auto-Finalization Logic**: System automatically finalizes remaining versions when only one active version remains after deletion
 - **Enhanced Role-Based Filtering**: Database role takes priority over authentication claims for accurate permission management
 - **Real-Time UI Updates**: All version operations (create, delete, rename, status changes) now reflect immediately in dropdown without page refreshes
+- **Cache-Busting Implementation**: Added comprehensive cache-busting with timestamp queries and aggressive cache control headers to ensure fresh data
+- **Frontend Cache Bypass**: Implemented custom fetch with cache-busting parameters to completely bypass browser and server-side caching for version data
 
 ### Cost Optimization Implementation (July 13, 2025)
 - **Database Connection Pooling**: Implemented optimized connection pool with limits (max: 5, min: 1, idle timeout: 30s)

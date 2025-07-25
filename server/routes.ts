@@ -251,10 +251,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userRole = userFromDb?.role || req.user.claims?.role || 'viewer';
       console.log(`🔍 User ID: ${userId}, DB role: ${userFromDb?.role}, Claims role: ${req.user.claims?.role}, Final role: ${userRole}`);
       
-      // Force fresh data by bypassing any response cache
-      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      // Force immediate fresh data fetch - bypass ALL caching mechanisms
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate, proxy-revalidate');
       res.set('Pragma', 'no-cache');
       res.set('Expires', '0');
+      res.set('Surrogate-Control', 'no-store');
+      
+      // Clear all version-related cache before fetching to ensure fresh data
+      clearRequestCache('agenda-versions');
+      clearRequestCache('agenda:versions:all');
+      clearRequestCache('versions');
       
       const versions = await storage.getAgendaVersionsForRole(userRole);
       console.log(`📋 ${userRole} user - returning ${versions.length} versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));

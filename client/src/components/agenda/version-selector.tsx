@@ -64,6 +64,26 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],
+    queryFn: async () => {
+      // Use cache-busting timestamp to ensure fresh data
+      const timestamp = Date.now();
+      const response = await fetch(`/api/agenda/versions?_t=${timestamp}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        },
+        credentials: 'include',
+        cache: 'no-cache'
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      return await response.json();
+    },
     enabled: canViewVersions,
     staleTime: 0, // Always treat as stale to force fresh data
     gcTime: 0, // Don't cache data
@@ -82,11 +102,12 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: (newVersion) => {
-      console.log(`🎉 Frontend: Successfully created version ${newVersion?.id}, updating cache smoothly`);
+      console.log(`🎉 Frontend: Successfully created version ${newVersion?.id}, forcing immediate refresh`);
       
-      // Gentle cache invalidation that preserves component state
+      // Force immediate cache refresh to show new version instantly
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // Switch to the new version immediately
       if (newVersion?.id) {
