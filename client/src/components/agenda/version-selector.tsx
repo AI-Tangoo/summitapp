@@ -48,7 +48,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, EyeOff, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
+import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, Eye, EyeOff, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -146,81 +146,105 @@ function SortableVersionCard({
           </div>
         </div>
 
-        {/* Fixed Management Dropdown */}
+        {/* Management Buttons - Alternative to Dropdown */}
         {canManageVersions && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 hover:bg-gray-100"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onRename();
+              }}
+              title="Rename version"
+            >
+              <Edit2 className="h-4 w-4" />
+            </Button>
+            
+            {version.status === 'active' && (
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 w-8 p-0 hover:bg-gray-100"
                 onClick={(e) => {
-                  console.log('🖱️ Dropdown trigger clicked');
                   e.preventDefault();
                   e.stopPropagation();
+                  onFinalize();
                 }}
+                title="Finalize version"
               >
-                <MoreHorizontal className="h-4 w-4" />
+                <Lock className="h-4 w-4" />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem 
-                onClick={(e) => { 
-                  console.log('🖱️ Rename dropdown item clicked');
-                  e.stopPropagation(); 
-                  onRename(); 
+            )}
+            
+            {version.status === 'finalized' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 hover:bg-gray-100"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onUnfinalize();
                 }}
+                title="Unfinalize version"
               >
-                <Edit2 className="mr-2 h-4 w-4" />
-                Rename
-              </DropdownMenuItem>
-              
-              {version.status === 'active' && (
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onFinalize(); }}>
-                  <Lock className="mr-2 h-4 w-4" />
-                  Finalize
-                </DropdownMenuItem>
-              )}
-              
-              {version.status === 'finalized' && (
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUnfinalize(); }}>
-                  <Unlock className="mr-2 h-4 w-4" />
-                  Unfinalize
-                </DropdownMenuItem>
-              )}
-              
-              {version.status === 'hidden' && (
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onShow(); }}>
-                  <Unlock className="mr-2 h-4 w-4" />
-                  Make Active
-                </DropdownMenuItem>
-              )}
-              
-              {version.status !== 'hidden' && (
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onHide(); }}>
-                  <EyeOff className="mr-2 h-4 w-4" />
-                  Hide Version
-                </DropdownMenuItem>
-              )}
-              
-              <DropdownMenuSeparator />
-              
-              {version.status !== 'finalized' && (
-                <DropdownMenuItem
-                  onClick={(e) => { 
-                    e.stopPropagation(); 
-                    if (confirm(`Are you sure you want to delete "${version.name}"? This will permanently delete all sessions in this version.`)) {
-                      onDelete();
-                    }
-                  }}
-                  className="text-red-600"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <Unlock className="h-4 w-4" />
+              </Button>
+            )}
+            
+            {version.status === 'hidden' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 hover:bg-green-100"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onShow();
+                }}
+                title="Make version active"
+              >
+                <Eye className="h-4 w-4 text-green-600" />
+              </Button>
+            )}
+            
+            {version.status !== 'hidden' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 hover:bg-yellow-100"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onHide();
+                }}
+                title="Hide version"
+              >
+                <EyeOff className="h-4 w-4 text-yellow-600" />
+              </Button>
+            )}
+            
+            {version.status !== 'finalized' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 hover:bg-red-100"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (confirm(`Are you sure you want to delete "${version.name}"? This will permanently delete all sessions in this version.`)) {
+                    onDelete();
+                  }
+                }}
+                title="Delete version"
+              >
+                <Trash2 className="h-4 w-4 text-red-600" />
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
