@@ -459,11 +459,14 @@ export class DatabaseStorage implements IStorage {
       console.log(`📋 Contributor user - returning ${versions.length} active+finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       return versions;
     } else if (userRole === 'viewer') {
-      // Viewers see only finalized versions
+      // Viewers see active + finalized versions, but not hidden
       const versions = await db.select().from(agendaVersions)
-        .where(eq(agendaVersions.status, 'finalized'))
+        .where(or(
+          eq(agendaVersions.status, 'active'),
+          eq(agendaVersions.status, 'finalized')
+        ))
         .orderBy(asc(agendaVersions.id));
-      console.log(`📋 Viewer user - returning ${versions.length} finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
+      console.log(`📋 Viewer user - returning ${versions.length} active+finalized versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
       return versions;
     }
     console.log(`⚠️ Unknown role ${userRole} - returning empty array`);
