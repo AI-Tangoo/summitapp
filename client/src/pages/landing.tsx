@@ -4,14 +4,14 @@ import { CalendarDays, Users, MessageCircle, Shield, Star, Clock } from "lucide-
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-blue-50 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
       {/* Hero Section */}
       <div className="relative overflow-hidden">
         <div className="container mx-auto px-4 py-20">
           <div className="text-center max-w-4xl mx-auto">
             <h1 className="text-5xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
               Tangoo Sync Summit
-              <span className="block text-orange-600 dark:text-orange-400">2025</span>
+              <span className="block bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">2025</span>
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
               A collaborative platform for managing event agendas, speaker coordination, and team workflows. 
@@ -21,7 +21,7 @@ export default function Landing() {
               <Button 
                 size="lg" 
                 onClick={() => window.location.href = '/api/login'}
-                className="bg-orange-600 hover:bg-orange-700 text-white px-8 py-3"
+                className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white px-8 py-3 shadow-lg hover:shadow-xl transition-all duration-300"
               >
                 <Shield className="mr-2 h-5 w-5" />
                 Sign In to Continue
@@ -46,7 +46,7 @@ export default function Landing() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
               <CardHeader>
-                <CalendarDays className="h-12 w-12 text-orange-600 mb-4" />
+                <CalendarDays className="h-12 w-12 text-blue-600 mb-4" />
                 <CardTitle>Interactive Agenda</CardTitle>
                 <CardDescription>
                   Drag-and-drop agenda management with real-time collaboration and time editing

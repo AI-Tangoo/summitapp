@@ -46,10 +46,10 @@ export default function AccessDenied() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-blue-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 text-center">
         <div className="mb-6">
-          <AlertTriangle className="mx-auto h-16 w-16 text-orange-500 mb-4" />
+          <AlertTriangle className="mx-auto h-16 w-16 text-blue-600 mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Access Denied</h1>
           <p className="text-gray-600">
             {getErrorMessage()}
@@ -61,7 +61,7 @@ export default function AccessDenied() {
           <ul className="space-y-2">
             {getActionSteps().map((step, index) => (
               <li key={index} className="flex items-start text-sm text-gray-600">
-                <span className="inline-block w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 flex-shrink-0" />
+                <span className="inline-block w-2 h-2 bg-blue-600 rounded-full mt-2 mr-3 flex-shrink-0" />
                 {step}
               </li>
             ))}
@@ -71,7 +71,7 @@ export default function AccessDenied() {
         <div className="space-y-3">
           <Button 
             onClick={() => window.location.href = '/api/login'} 
-            className="w-full bg-orange-600 hover:bg-orange-700"
+            className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
           >
             <Home className="w-4 h-4 mr-2" />
             Try Login Again
