@@ -63,9 +63,11 @@ export default function Header() {
         <div className="flex justify-between items-center">
           <Link href="/">
             <div className="flex items-center space-x-4 cursor-pointer">
-              <svg className="h-8 w-8 text-orange-600" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
-              </svg>
+              <div className="h-8 w-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center">
+                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                </svg>
+              </div>
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Tangoo Sync Summit 2025</h1>
             </div>
           </Link>
@@ -77,10 +79,10 @@ export default function Header() {
                   {visibleNavItems.map((item) => (
                     <Link key={item.path} href={item.path}>
                       <button
-                        className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                        className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
                           location === item.path 
-                            ? "bg-orange-600 text-white" 
-                            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg" 
+                            : "text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 dark:hover:bg-gray-800"
                         }`}
                       >
                         {item.label}
