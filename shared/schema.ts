@@ -179,7 +179,8 @@ export const suggestions = pgTable("suggestions", {
   id: serial("id").primaryKey(),
   type: varchar("type", { length: 20 }).notNull(), // 'session' or 'overall'
   sessionTitle: text("session_title").notNull(), // Title of the session or "Overall Agenda"
-  sessionId: integer("session_id").references(() => agendaItems.id), // null for overall suggestions
+  sessionId: integer("session_id").references(() => agendaItems.id), // null for overall suggestions or orphaned suggestions
+  versionName: text("version_name"), // Store the version name for display in notifications
   userEmail: varchar("user_email").notNull(), // Email of the person making the suggestion
   suggestion: text("suggestion").notNull(), // The actual suggestion text
   status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, approved, rejected

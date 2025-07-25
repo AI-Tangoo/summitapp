@@ -1316,10 +1316,29 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
         return res.status(403).json({ message: "Access denied: Only contributors can submit suggestions" });
       }
       
+      // Get version name for tracking purposes
+      let versionName = null;
+      if (req.body.sessionId) {
+        // For session-specific suggestions, get the version from the agenda item
+        const agendaItem = await storage.getAgendaItem(req.body.sessionId);
+        if (agendaItem) {
+          const version = await storage.getAgendaVersion(agendaItem.versionId);
+          versionName = version?.name || null;
+        }
+      } else {
+        // For overall suggestions, get the current active version
+        // You can modify this logic based on your current version selection strategy
+        const activeVersions = await storage.getActiveAgendaVersions();
+        if (activeVersions.length > 0) {
+          versionName = activeVersions[0].name; // Use first active version
+        }
+      }
+      
       const suggestionData = {
         ...req.body,
         userId: userId,
         userEmail: user?.email || '',
+        versionName: versionName,
       };
       
       const suggestion = await storage.createSuggestion(suggestionData);

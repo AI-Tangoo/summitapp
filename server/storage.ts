@@ -496,16 +496,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteAgendaVersion(id: number): Promise<void> {
+    // Get the version name first for updating suggestions
+    const [versionToDelete] = await db.select().from(agendaVersions).where(eq(agendaVersions.id, id));
+    if (!versionToDelete) {
+      throw new Error(`Version with id ${id} not found`);
+    }
+    
     // Get all agenda items for this version
     const itemsToDelete = await db.select().from(agendaItems).where(eq(agendaItems.versionId, id));
     const itemIds = itemsToDelete.map(item => item.id);
     
-    // First delete all suggestions that reference agenda items in this version
+    // Instead of deleting suggestions, mark them as orphaned and store the version name
+    // This preserves the suggestion history even when versions are deleted
     if (itemIds.length > 0) {
-      await db.delete(suggestions).where(inArray(suggestions.sessionId, itemIds));
+      await db.update(suggestions)
+        .set({ 
+          sessionId: null,
+          versionName: versionToDelete.name // Store the version name for display
+        })
+        .where(inArray(suggestions.sessionId, itemIds));
     }
     
-    // Then delete all agenda items belonging to this version
+    // Delete all agenda items belonging to this version
     await db.delete(agendaItems).where(eq(agendaItems.versionId, id));
     
     // Finally delete the version

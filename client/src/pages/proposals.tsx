@@ -102,6 +102,13 @@ export default function Notifications() {
                 <Calendar className="w-4 h-4" />
                 {new Date(suggestion.createdAt).toLocaleDateString()}
               </div>
+              {suggestion.versionName && (
+                <div className="flex items-center gap-1">
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                    {suggestion.versionName}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex-shrink-0">
@@ -121,8 +128,13 @@ export default function Notifications() {
             </p>
           </div>
           
-          <div className="text-xs text-gray-500">
-            Type: {suggestion.type === 'overall' ? 'Overall Agenda' : 'Session Specific'}
+          <div className="flex items-center gap-4 text-xs text-gray-500">
+            <span>Type: {suggestion.type === 'overall' ? 'Overall Agenda' : 'Session Specific'}</span>
+            {suggestion.sessionId === null && suggestion.versionName && (
+              <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded-full">
+                Orphaned from: {suggestion.versionName}
+              </span>
+            )}
           </div>
           
           {suggestion.status === 'pending' && canApproveProposals && (
