@@ -65,8 +65,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: (newVersion) => {
-      // Clear all version-related cache and force refetch
+      // Aggressively clear all version-related cache and force refetch
+      queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       
       // Switch to the new version immediately
       if (newVersion?.id) {
@@ -97,8 +99,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: (newVersion) => {
-      // Clear all version-related cache and force refetch
+      // Aggressively clear all version-related cache and force refetch
+      queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // Switch to the new duplicated version immediately
@@ -138,8 +142,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       }
     },
     onSuccess: (_, deletedVersionId) => {
-      // Clear all version-related cache
+      // Aggressively clear all version-related cache
+      queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // If we deleted the currently selected version, switch to another version
