@@ -339,6 +339,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // System cache control endpoints
+  app.post("/api/system/disable-cache", (req, res) => {
+    const { disableCacheOperations } = require('./middleware/aggressive-optimization');
+    disableCacheOperations();
+    console.log(`🚫 SYSTEM: Cache operations disabled globally`);
+    res.json({ success: true });
+  });
+
+  app.post("/api/system/enable-cache", (req, res) => {
+    const { enableCacheOperations } = require('./middleware/aggressive-optimization');
+    enableCacheOperations();
+    console.log(`✅ SYSTEM: Cache operations re-enabled globally`);
+    res.json({ success: true });
+  });
+
   // Special route for rename operations only - completely isolated from cache system
   app.put("/api/agenda/versions/:id/rename", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
     try {

@@ -315,10 +315,23 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   const renameVersionMutation = useMutation({
     mutationFn: async ({ versionId, name }: { versionId: number; name: string }) => {
-      return await apiRequest(`/api/agenda/versions/${versionId}/rename`, {
-        method: 'PUT',
-        body: JSON.stringify({ name }),
-      });
+      // Disable all cache operations during rename to prevent UI freezing
+      await fetch('/api/system/disable-cache', { method: 'POST' });
+      
+      try {
+        const result = await apiRequest(`/api/agenda/versions/${versionId}/rename`, {
+          method: 'PUT',
+          body: JSON.stringify({ name }),
+        });
+        
+        // Re-enable cache operations after successful rename
+        await fetch('/api/system/enable-cache', { method: 'POST' });
+        return result;
+      } catch (error) {
+        // Re-enable cache operations even on error
+        await fetch('/api/system/enable-cache', { method: 'POST' });
+        throw error;
+      }
     },
     onSuccess: (data, variables) => {
       // Close dialog immediately
