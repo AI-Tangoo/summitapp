@@ -104,9 +104,12 @@ export default function Notifications() {
               </div>
               {suggestion.versionName && (
                 <div className="flex items-center gap-1">
-                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
-                    {suggestion.versionName}
-                  </span>
+                  <div className="flex items-center gap-1 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 px-3 py-1 rounded-full">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <span className="text-xs font-medium text-blue-700">
+                      {suggestion.versionName}
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
@@ -131,9 +134,12 @@ export default function Notifications() {
           <div className="flex items-center gap-4 text-xs text-gray-500">
             <span>Type: {suggestion.type === 'overall' ? 'Overall Agenda' : 'Session Specific'}</span>
             {suggestion.sessionId === null && suggestion.versionName && (
-              <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded-full">
-                Orphaned from: {suggestion.versionName}
-              </span>
+              <div className="flex items-center gap-1 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-200 px-3 py-1 rounded-full">
+                <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                <span className="text-xs font-medium text-orange-700">
+                  Orphaned from: {suggestion.versionName}
+                </span>
+              </div>
             )}
           </div>
           

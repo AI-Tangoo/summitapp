@@ -331,10 +331,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔄 Updating agenda version ${id}: name="${name}", status="${status}"`);
       const version = await storage.updateAgendaVersion(parseInt(id), { name, status });
       
-      // Clear all version-related cache
+      // Clear all version-related cache and suggestions cache since version names in suggestions might have changed
       clearRequestCache('agenda-versions');
       clearRequestCache('agenda:versions:all');
       clearRequestCache('versions');
+      clearRequestCache('suggestions');
+      clearRequestCache('suggestions:all');
       
       console.log(`✅ Successfully updated agenda version: ${version.name} (ID: ${version.id})`);
       res.json(version);
