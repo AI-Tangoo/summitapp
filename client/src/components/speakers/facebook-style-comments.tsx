@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { SpeakerComment, type InsertSpeakerComment } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MessageCircle, Send, Trash2 } from "lucide-react";
+import { MessageCircle, Send, Trash2, Edit, Save, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +21,10 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
   const [newComment, setNewComment] = useState("");
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingText, setEditingText] = useState("");
+  const newCommentEditorRef = useRef<any>(null);
+  const replyEditorRef = useRef<any>(null);
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -74,9 +78,19 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
       // Just invalidate and refetch to get the real data with correct IDs
       queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
       
+      // Clear both state and editor content
       setNewComment("");
       setReplyText("");
       setReplyTo(null);
+      
+      // Clear editor content using refs
+      if (newCommentEditorRef.current) {
+        newCommentEditorRef.current.commands.clearContent();
+      }
+      if (replyEditorRef.current) {
+        replyEditorRef.current.commands.clearContent();
+      }
+      
       toast({ title: "Comment added successfully" });
     },
   });
@@ -100,12 +114,34 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
     },
   });
 
+  const editCommentMutation = useMutation({
+    mutationFn: async ({ commentId, comment }: { commentId: number; comment: string }) => {
+      return await apiRequest(`/api/speakers/comments/${commentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ comment }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/speakers', speakerId, 'comments'] });
+      setEditingCommentId(null);
+      setEditingText("");
+      toast({ title: "Comment updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update comment", variant: "destructive" });
+    },
+  });
+
   const canComment = () => {
     return ['super_admin', 'admin', 'approver', 'contributor'].includes(user?.role || '');
   };
 
   const canDeleteComments = () => {
     return ['super_admin', 'admin'].includes(user?.role || '');
+  };
+
+  const canEditOwnComment = (commentUserId: string) => {
+    return user?.id === commentUserId;
   };
 
   const handleDeleteComment = (commentId: number) => {
@@ -129,6 +165,21 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
     createCommentMutation.mutate({ comment: replyText, parentId });
     setReplyText("");
     setReplyTo(null);
+  };
+
+  const handleEditComment = (comment: SpeakerComment) => {
+    setEditingCommentId(comment.id);
+    setEditingText(comment.comment);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingText.trim() || !editingCommentId) return;
+    editCommentMutation.mutate({ commentId: editingCommentId, comment: editingText });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingCommentId(null);
+    setEditingText("");
   };
 
   const getTimeAgo = (date: string) => {
@@ -165,6 +216,7 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
         </Avatar>
         <div className="flex-1">
           <RichTextEditor
+            ref={newCommentEditorRef}
             content={newComment}
             onChange={setNewComment}
             placeholder={`What do you think about ${speakerName}?`}
@@ -209,11 +261,41 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                   <div className="flex-1">
                     <div className="bg-gray-50 rounded-lg p-2">
                       <div className="font-medium text-gray-800 text-xs mb-1">
-                        {(comment.userEmail || comment.user?.email || 'Unknown').split('@')[0]}
+                        {(comment.userEmail || 'Unknown').split('@')[0]}
                       </div>
-                      <div className="text-gray-700 text-xs">
-                        <RichTextDisplay content={comment.comment} />
-                      </div>
+                      {editingCommentId === comment.id ? (
+                        <div className="space-y-2">
+                          <RichTextEditor
+                            content={editingText}
+                            onChange={setEditingText}
+                            className="min-h-[80px] text-xs"
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={handleSaveEdit}
+                              disabled={!editingText.trim() || editCommentMutation.isPending}
+                              className="h-6 text-xs px-2"
+                            >
+                              <Save className="h-3 w-3 mr-1" />
+                              Save
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={handleCancelEdit}
+                              className="h-6 text-xs px-2"
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-gray-700 text-xs">
+                          <RichTextDisplay content={comment.comment} />
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                       <button
@@ -222,6 +304,15 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                       >
                         Reply
                       </button>
+                      {canEditOwnComment(comment.userId) && editingCommentId !== comment.id && (
+                        <button
+                          onClick={() => handleEditComment(comment)}
+                          className="flex items-center gap-1 hover:text-blue-500 transition-colors"
+                        >
+                          <Edit className="h-3 w-3" />
+                          Edit
+                        </button>
+                      )}
                       {canDeleteComments() && (
                         <button
                           onClick={() => handleDeleteComment(comment.id)}
@@ -231,7 +322,7 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                           Delete
                         </button>
                       )}
-                      <span>{getTimeAgo(comment.createdAt)}</span>
+                      <span>{getTimeAgo(comment.createdAt || '')}</span>
                     </div>
 
                     {/* Reply Input */}
@@ -244,6 +335,7 @@ export default function FacebookStyleComments({ speakerId, speakerName }: Facebo
                         </Avatar>
                         <div className="flex-1 flex gap-2">
                           <RichTextEditor
+                            ref={replyEditorRef}
                             content={replyText}
                             onChange={setReplyText}
                             placeholder="Write a reply..."

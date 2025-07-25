@@ -1026,7 +1026,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Like/unlike speaker comment
+  // Delete speaker comment (Admin only)
   app.delete("/api/speakers/comments/:commentId", isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
     try {
       const commentId = parseInt(req.params.commentId);
@@ -1035,6 +1035,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting comment:", error);
       res.status(500).json({ message: "Failed to delete comment" });
+    }
+  });
+
+  // Edit speaker comment (Own comments only)
+  app.patch("/api/speakers/comments/:commentId", isAuthenticated, async (req: any, res) => {
+    try {
+      const commentId = parseInt(req.params.commentId);
+      const { comment } = req.body;
+      const userId = req.user.claims.sub;
+
+      if (!comment || !comment.trim()) {
+        return res.status(400).json({ message: 'Comment content is required' });
+      }
+
+      // Get the existing comment to check ownership
+      const existingComment = await storage.getSpeakerCommentById(commentId);
+      
+      if (!existingComment) {
+        return res.status(404).json({ message: 'Comment not found' });
+      }
+
+      if (existingComment.userId !== userId) {
+        return res.status(403).json({ message: 'You can only edit your own comments' });
+      }
+
+      const updatedComment = await storage.updateSpeakerComment(commentId, { comment: comment.trim() });
+      
+      res.json(updatedComment);
+    } catch (error) {
+      console.error('Error updating speaker comment:', error);
+      res.status(500).json({ message: 'Failed to update comment' });
     }
   });
 

@@ -107,6 +107,7 @@ export interface IStorage {
   // Speaker comment management
   getSpeakerComments(speakerId: number): Promise<SpeakerComment[]>;
   createSpeakerComment(comment: InsertSpeakerComment): Promise<SpeakerComment>;
+  getSpeakerCommentById(commentId: number): Promise<SpeakerComment | null>;
   updateSpeakerComment(id: number, comment: Partial<InsertSpeakerComment>): Promise<SpeakerComment>;
   deleteSpeakerComment(id: number): Promise<void>;
   
@@ -824,6 +825,26 @@ export class DatabaseStorage implements IStorage {
       .values(comment)
       .returning();
     return newComment;
+  }
+
+  async getSpeakerCommentById(commentId: number): Promise<SpeakerComment | null> {
+    const [comment] = await db
+      .select()
+      .from(speakerComments)
+      .where(eq(speakerComments.id, commentId));
+    return comment || null;
+  }
+
+  async updateSpeakerComment(commentId: number, updates: Partial<InsertSpeakerComment>): Promise<SpeakerComment> {
+    const [updatedComment] = await db
+      .update(speakerComments)
+      .set({ 
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(speakerComments.id, commentId))
+      .returning();
+    return updatedComment;
   }
 
 

@@ -20,7 +20,7 @@ import {
   Redo,
   Palette
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, forwardRef, useImperativeHandle } from 'react'
 
 interface RichTextEditorProps {
   content: string
@@ -30,13 +30,13 @@ interface RichTextEditorProps {
   disabled?: boolean
 }
 
-export default function RichTextEditor({ 
+const RichTextEditor = forwardRef<any, RichTextEditorProps>(({ 
   content, 
   onChange, 
   placeholder = "Type your message...",
   className = "",
   disabled = false
-}: RichTextEditorProps) {
+}, ref) => {
   const [linkUrl, setLinkUrl] = useState('')
   const [showLinkInput, setShowLinkInput] = useState(false)
 
@@ -70,6 +70,10 @@ export default function RichTextEditor({
     },
     editable: !disabled,
   })
+
+  useImperativeHandle(ref, () => ({
+    commands: editor?.commands
+  }));
 
   if (!editor) {
     return null
@@ -312,4 +316,6 @@ export default function RichTextEditor({
       </div>
     </div>
   )
-}
+});
+
+export default RichTextEditor;
