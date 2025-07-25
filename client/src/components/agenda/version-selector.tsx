@@ -200,8 +200,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: () => {
+      // Use gentle cache invalidation that won't break component state
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       toast({
         title: "Success",
         description: "Agenda version finalized successfully",
@@ -223,8 +225,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: () => {
+      // Use gentle cache invalidation that won't break component state
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       toast({
         title: "Success",
         description: "Agenda version unfinalized successfully",
@@ -246,8 +250,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: () => {
+      // Use gentle cache invalidation that won't break component state
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       toast({
         title: "Success",
         description: "Agenda version hidden successfully",
@@ -269,8 +275,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: () => {
+      // Use gentle cache invalidation that won't break component state
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       toast({
         title: "Success",
         description: "Agenda version is now active",
