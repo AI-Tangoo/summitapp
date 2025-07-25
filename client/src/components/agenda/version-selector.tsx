@@ -607,15 +607,8 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
         description: `Version renamed to "${data.name}"`,
       });
       
-      // Simple immediate cache update without setTimeout to prevent UI freeze
-      queryClient.setQueryData<AgendaVersion[]>(['/api/agenda/versions'], (oldVersions) => {
-        if (!oldVersions) return oldVersions;
-        return oldVersions.map(version => 
-          version.id === data.id 
-            ? { ...version, name: data.name, updatedAt: data.updatedAt }
-            : version
-        );
-      });
+      // NO CACHE OPERATIONS AT ALL - let natural refetch handle it
+      console.log('✅ Rename successful, relying on natural refresh');
     },
     onError: (error: any) => {
       setShowRenameDialog(false);
