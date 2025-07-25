@@ -79,6 +79,7 @@ export interface IStorage {
   
   // Agenda management (now version-aware)
   getAgendaItems(versionId?: number): Promise<AgendaItem[]>;
+  getAgendaItem(id: number): Promise<AgendaItem | undefined>;
   getAgendaItemsByDay(dayId: string, versionId?: number): Promise<AgendaItem[]>;
   getAgendaItemsByVersion(versionId: number): Promise<AgendaItem[]>;
   createAgendaItem(item: InsertAgendaItem): Promise<AgendaItem>;
@@ -616,6 +617,11 @@ export class DatabaseStorage implements IStorage {
     
     console.log(`📋 Returning ${items.length} total agenda items${versionId ? ` for version ${versionId}` : ''}`);
     return items;
+  }
+
+  async getAgendaItem(id: number): Promise<AgendaItem | undefined> {
+    const [item] = await db.select().from(agendaItems).where(eq(agendaItems.id, id));
+    return item;
   }
 
   async getAgendaItemsByVersion(versionId: number): Promise<AgendaItem[]> {
