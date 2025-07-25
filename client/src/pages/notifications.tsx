@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Clock, CheckCircle, XCircle, User, Calendar, MessageSquare, Bell, ExternalLink, Eye } from "lucide-react";
@@ -14,6 +15,7 @@ export default function Notifications() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedSuggestion, setSelectedSuggestion] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<string>("comments");
 
   // Fetch suggestions
   const { data: suggestions = [], isLoading: suggestionsLoading } = useQuery({
@@ -105,10 +107,10 @@ export default function Notifications() {
     
     return (
       <Card key={`suggestion-${suggestion.id}-${index}`} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500 h-full flex flex-col">
-        <CardHeader className="pb-4 bg-gradient-to-r from-gray-50 to-blue-50 flex-shrink-0">
-          <div className="flex items-start justify-between gap-4">
+        <CardHeader className="pb-3 bg-gradient-to-r from-gray-50 to-blue-50 flex-shrink-0">
+          <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <CardTitle className="text-lg text-gray-900 mb-3 flex items-center gap-2">
+              <CardTitle className="text-lg text-gray-900 mb-2 flex items-center gap-2">
                 {suggestion.type === 'overall' ? (
                   <div className="flex items-center gap-2">
                     <div className="p-2 bg-blue-100 rounded-lg">
@@ -125,7 +127,7 @@ export default function Notifications() {
                   </div>
                 )}
               </CardTitle>
-              <div className="flex items-center gap-4 text-sm text-gray-600 flex-wrap">
+              <div className="flex items-center gap-3 text-sm text-gray-600 mb-2">
                 <div className="flex items-center gap-1">
                   <User className="w-4 h-4" />
                   <span className="font-medium">{suggestion.userEmail}</span>
@@ -134,26 +136,26 @@ export default function Notifications() {
                   <Calendar className="w-4 h-4" />
                   {new Date(suggestion.createdAt).toLocaleDateString()}
                 </div>
-                {suggestion.versionName && (
-                  <div className="flex items-center gap-1">
-                    {isVersionOrphaned(suggestion.versionName) ? (
-                      <div className="flex items-center gap-1 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-300 px-3 py-1 rounded-full">
-                        <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
-                        <span className="text-xs font-semibold text-orange-700">
-                          Orphaned: {suggestion.versionName}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-300 px-3 py-1.5 rounded-full shadow-sm">
-                        <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                        <span className="text-xs font-semibold text-emerald-700">
-                          Version: {suggestion.versionName}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
+              {suggestion.versionName && (
+                <div className="mb-2">
+                  {isVersionOrphaned(suggestion.versionName) ? (
+                    <div className="inline-flex items-center gap-1 bg-gradient-to-r from-orange-50 to-red-50 border border-orange-300 px-2 py-1 rounded-full">
+                      <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                      <span className="text-xs font-semibold text-orange-700">
+                        Orphaned: {suggestion.versionName}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-300 px-2 py-1 rounded-full shadow-sm">
+                      <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                      <span className="text-xs font-semibold text-emerald-700">
+                        Version: {suggestion.versionName}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <div className="flex-shrink-0">
               {getStatusBadge(suggestion.status)}
@@ -388,15 +390,34 @@ export default function Notifications() {
           <p className="mt-2 text-gray-600">Review and manage contributor suggestions and recent activity.</p>
         </div>
 
-        {/* Comments Section */}
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Bell className="h-5 w-5" />
-              Recent Comments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-8">
+            <TabsTrigger value="comments" className="flex items-center gap-2">
+              <Bell className="h-4 w-4" />
+              Comments
+              <Badge variant="outline" className="ml-1">
+                {Array.isArray(unreadComments) ? unreadComments.length : 0}
+              </Badge>
+            </TabsTrigger>
+            <TabsTrigger value="suggestions" className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4" />
+              Suggestions
+              <Badge variant="outline" className="ml-1">
+                {pendingSuggestions.length}
+              </Badge>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="comments">
+            {/* Comments Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="h-5 w-5" />
+                  Recent Comments
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
             {/* New Comments */}
             <div className="mb-8">
               <div className="flex items-center gap-3 mb-6">
@@ -506,19 +527,21 @@ export default function Notifications() {
                   </CardContent>
                 </Card>
               )}
-            </div>
-          </CardContent>
-        </Card>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-        {/* Suggestions Management Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
-              Suggestions Management
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <TabsContent value="suggestions">
+          {/* Suggestions Management Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                Suggestions Management
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
             {/* Pending Suggestions */}
             <div className="mb-8">
               <div className="flex items-center gap-3 mb-6">
@@ -580,10 +603,12 @@ export default function Notifications() {
                   </CardContent>
                 </Card>
               )}
-            </div>
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </main>
+  </div>
   );
 }
