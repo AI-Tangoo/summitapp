@@ -34,6 +34,9 @@ import {
 } from "@shared/schema";
 import { getCostReport } from "./middleware/cost-monitoring";
 import { nanoid } from "nanoid";
+import { db } from "./db";
+import { agendaVersions } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -336,34 +339,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Special route for rename operations only - no cache clearing to prevent UI freezing
+  // Special route for rename operations only - completely isolated from cache system
   app.put("/api/agenda/versions/:id/rename", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
     try {
       const { id } = req.params;
       const { name } = req.body;
       
-      // Import cache control functions
-      const { disableCacheOperations, enableCacheOperations } = await import('./middleware/aggressive-optimization');
+      console.log(`🏷️ ISOLATED RENAME: Renaming agenda version ${id} to: "${name}"`);
       
-      // Temporarily disable all cache operations to prevent UI freezing
-      disableCacheOperations();
+      // Direct database update bypassing all cache mechanisms
+      const [updatedVersion] = await db
+        .update(agendaVersions)
+        .set({ name, updatedAt: new Date() })
+        .where(eq(agendaVersions.id, parseInt(id)))
+        .returning();
       
-      console.log(`🏷️ Renaming agenda version ${id} to: "${name}"`);
-      const version = await storage.updateAgendaVersion(parseInt(id), { name });
+      console.log(`✅ ISOLATED RENAME SUCCESS: ${updatedVersion.name} (ID: ${updatedVersion.id})`);
       
-      console.log(`✅ Successfully renamed agenda version: ${version.name} (ID: ${version.id})`);
-      
-      // Re-enable cache operations after successful rename
-      setTimeout(() => {
-        enableCacheOperations();
-      }, 1000); // 1 second delay to ensure all async operations complete
-      
-      res.json(version);
+      // Return immediately without any cache operations
+      res.json(updatedVersion);
     } catch (error) {
-      console.error("Error renaming agenda version:", error);
-      // Re-enable cache operations on error too
-      const { enableCacheOperations } = await import('./middleware/aggressive-optimization');
-      enableCacheOperations();
+      console.error("Error in isolated rename:", error);
       res.status(500).json({ error: "Failed to rename agenda version" });
     }
   });

@@ -100,6 +100,7 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Enhanced Orphaned Detection**: Fixed false "Orphaned from" labels by properly checking if agenda versions still exist rather than using incorrect sessionId logic
 - **Improved Suggestion UI/UX**: Complete redesign of suggestion cards with better visual hierarchy, enhanced version labels, and professional action buttons
 - **Notifications Page Enhancement**: Rebuilt notifications page with uniform card heights for consistent grid layout, "Show More" popup functionality for lengthy suggestions, emerald green gradient for active versions, orange gradient for orphaned versions, and resolved all TypeScript errors and React key warnings
+- **Critical UI Freeze Bug Resolution**: Fixed version rename operations that were making the entire UI unclickable by implementing isolated rename endpoint that bypasses all cache mechanisms and performs direct database operations without triggering system-wide cache clearing
 
 ### Cost Optimization Implementation (July 13, 2025)
 - **Database Connection Pooling**: Implemented optimized connection pool with limits (max: 5, min: 1, idle timeout: 30s)
