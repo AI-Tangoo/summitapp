@@ -65,7 +65,12 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],
     enabled: canViewVersions,
+    staleTime: 0, // Always treat as stale to force fresh data
+    gcTime: 0, // Don't cache data
   });
+
+  // Log versions when they change
+  console.log(`📋 Frontend: Currently showing ${versions.length} versions:`, versions.map((v: AgendaVersion) => `${v.id}:${v.name}(${v.status})`));
 
   const createVersionMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -154,21 +159,22 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     onSuccess: (_, deletedVersionId) => {
       console.log(`🧹 Frontend: Clearing cache after deleting version ${deletedVersionId}`);
       
-      // Nuclear cache clearing - remove all version and agenda related queries
-      queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      // Nuclear cache clearing - remove ALL queries entirely
+      queryClient.clear();
       
-      // Force refetch of versions to update dropdown immediately
-      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      // Force complete refetch after clearing
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
+      }, 100);
       
       // If we deleted the currently selected version, switch to another version
       if (selectedVersionId === deletedVersionId) {
         // Find a remaining version from the current versions list (excluding deleted one)
         const remainingVersions = versions.filter(v => v.id !== deletedVersionId);
         if (remainingVersions.length > 0) {
-          onVersionChange(remainingVersions[0].id);
+          setTimeout(() => {
+            onVersionChange(remainingVersions[0].id);
+          }, 200);
         }
       }
       
