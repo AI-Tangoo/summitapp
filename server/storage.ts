@@ -1,6 +1,7 @@
 import {
   users,
   agendaItems,
+  agendaVersions,
   draftAgendaItems,
   speakers,
   speakerComments,
@@ -17,6 +18,8 @@ import {
   type UpsertUser,
   type AgendaItem,
   type InsertAgendaItem,
+  type AgendaVersion,
+  type InsertAgendaVersion,
   type DraftAgendaItem,
   type InsertDraftAgendaItem,
   type Speaker,
@@ -62,9 +65,21 @@ export interface IStorage {
   markInviteAsUsed(token: string, userId: string): Promise<void>;
   createUserDirectly(email: string, role: string, createdBy: string): Promise<User>;
   
-  // Agenda management
-  getAgendaItems(): Promise<AgendaItem[]>;
-  getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]>;
+  // Agenda version management
+  getAgendaVersions(): Promise<AgendaVersion[]>;
+  getActiveAgendaVersions(): Promise<AgendaVersion[]>;
+  getAgendaVersion(id: number): Promise<AgendaVersion | undefined>;
+  createAgendaVersion(version: InsertAgendaVersion): Promise<AgendaVersion>;
+  updateAgendaVersion(id: number, version: Partial<InsertAgendaVersion>): Promise<AgendaVersion>;
+  deleteAgendaVersion(id: number): Promise<void>;
+  duplicateAgendaVersion(sourceVersionId: number, newVersionName: string): Promise<AgendaVersion>;
+  finalizeAgendaVersion(versionId: number): Promise<AgendaVersion>;
+  checkImplicitFinalization(): Promise<void>;
+  
+  // Agenda management (now version-aware)
+  getAgendaItems(versionId?: number): Promise<AgendaItem[]>;
+  getAgendaItemsByDay(dayId: string, versionId?: number): Promise<AgendaItem[]>;
+  getAgendaItemsByVersion(versionId: number): Promise<AgendaItem[]>;
   createAgendaItem(item: InsertAgendaItem): Promise<AgendaItem>;
   updateAgendaItem(id: number, item: Partial<InsertAgendaItem>): Promise<AgendaItem>;
   deleteAgendaItem(id: number): Promise<void>;
@@ -409,23 +424,124 @@ export class DatabaseStorage implements IStorage {
 
 
 
-  async getAgendaItems(): Promise<AgendaItem[]> {
+  // Agenda version management methods
+  async getAgendaVersions(): Promise<AgendaVersion[]> {
+    return await db.select().from(agendaVersions).orderBy(asc(agendaVersions.id));
+  }
+
+  async getActiveAgendaVersions(): Promise<AgendaVersion[]> {
+    return await db.select().from(agendaVersions).where(eq(agendaVersions.status, 'active')).orderBy(asc(agendaVersions.id));
+  }
+
+  async getAgendaVersion(id: number): Promise<AgendaVersion | undefined> {
+    const [version] = await db.select().from(agendaVersions).where(eq(agendaVersions.id, id));
+    return version;
+  }
+
+  async createAgendaVersion(version: InsertAgendaVersion): Promise<AgendaVersion> {
+    const [newVersion] = await db
+      .insert(agendaVersions)
+      .values(version)
+      .returning();
+    return newVersion;
+  }
+
+  async updateAgendaVersion(id: number, version: Partial<InsertAgendaVersion>): Promise<AgendaVersion> {
+    const [updatedVersion] = await db
+      .update(agendaVersions)
+      .set({ ...version, updatedAt: new Date() })
+      .where(eq(agendaVersions.id, id))
+      .returning();
+    return updatedVersion;
+  }
+
+  async deleteAgendaVersion(id: number): Promise<void> {
+    // First delete all agenda items belonging to this version
+    await db.delete(agendaItems).where(eq(agendaItems.versionId, id));
+    // Then delete the version
+    await db.delete(agendaVersions).where(eq(agendaVersions.id, id));
+    // Check for implicit finalization
+    await this.checkImplicitFinalization();
+  }
+
+  async duplicateAgendaVersion(sourceVersionId: number, newVersionName: string): Promise<AgendaVersion> {
+    // Create new version
+    const [newVersion] = await db
+      .insert(agendaVersions)
+      .values({ name: newVersionName, status: 'active' })
+      .returning();
+
+    // Get all agenda items from source version
+    const sourceItems = await db.select().from(agendaItems).where(eq(agendaItems.versionId, sourceVersionId));
+
+    // Duplicate each agenda item to the new version
+    for (const item of sourceItems) {
+      const { id, versionId, createdAt, ...itemData } = item;
+      await db.insert(agendaItems).values({
+        ...itemData,
+        versionId: newVersion.id,
+        itemId: `${item.itemId}_v${newVersion.id}`, // Make itemId unique
+      });
+    }
+
+    return newVersion;
+  }
+
+  async finalizeAgendaVersion(versionId: number): Promise<AgendaVersion> {
+    // Set all other versions to hidden
+    await db
+      .update(agendaVersions)
+      .set({ status: 'hidden', updatedAt: new Date() })
+      .where(sql`id != ${versionId}`);
+
+    // Set the chosen version to finalized
+    const [finalizedVersion] = await db
+      .update(agendaVersions)
+      .set({ status: 'finalized', updatedAt: new Date() })
+      .where(eq(agendaVersions.id, versionId))
+      .returning();
+
+    return finalizedVersion;
+  }
+
+  async checkImplicitFinalization(): Promise<void> {
+    const activeVersions = await this.getActiveAgendaVersions();
+    
+    if (activeVersions.length === 1) {
+      // Automatically finalize the last remaining active version
+      await this.finalizeAgendaVersion(activeVersions[0].id);
+      console.log(`🎯 Automatically finalized version "${activeVersions[0].name}" as it's the only remaining active version`);
+    }
+  }
+
+  async getAgendaItems(versionId?: number): Promise<AgendaItem[]> {
     // CRITICAL: Cache disabled for real-time agenda updates
     console.log('🔄 Fetching fresh agenda items directly from database');
-    const { db } = await import("./db");
-    const { asc } = await import("drizzle-orm");
     
-    // Fetch ALL agenda items without artificial limits
-    const items = await db.select().from(agendaItems).orderBy(asc(agendaItems.position));
+    let query = db.select().from(agendaItems);
     
-    console.log(`📋 Returning ${items.length} total agenda items`);
+    if (versionId) {
+      query = query.where(eq(agendaItems.versionId, versionId));
+    }
+    
+    const items = await query.orderBy(asc(agendaItems.position));
+    
+    console.log(`📋 Returning ${items.length} total agenda items${versionId ? ` for version ${versionId}` : ''}`);
     return items;
   }
 
-  async getAgendaItemsByDay(dayId: string): Promise<AgendaItem[]> {
-    const { db } = await import("./db");
-    const { eq, asc } = await import("drizzle-orm");
-    return await db.select().from(agendaItems).where(eq(agendaItems.dayId, dayId)).orderBy(asc(agendaItems.position));
+  async getAgendaItemsByVersion(versionId: number): Promise<AgendaItem[]> {
+    return await db.select().from(agendaItems).where(eq(agendaItems.versionId, versionId)).orderBy(asc(agendaItems.position));
+  }
+
+  async getAgendaItemsByDay(dayId: string, versionId?: number): Promise<AgendaItem[]> {
+    let whereCondition = eq(agendaItems.dayId, dayId);
+    
+    if (versionId) {
+      whereCondition = and(whereCondition, eq(agendaItems.versionId, versionId));
+    }
+    
+    return await db.select().from(agendaItems).where(whereCondition).orderBy(asc(agendaItems.position));
   }
 
   async createAgendaItem(item: InsertAgendaItem): Promise<AgendaItem> {

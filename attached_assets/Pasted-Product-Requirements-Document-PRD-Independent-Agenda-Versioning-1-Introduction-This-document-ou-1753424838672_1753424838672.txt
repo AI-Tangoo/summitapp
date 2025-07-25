@@ -1,0 +1,232 @@
+Product Requirements Document (PRD): Independent Agenda Versioning
+1. Introduction
+
+This document outlines the requirements for adding a robust, independent versioning feature to the Tango Sync Summit 2025 agenda planning tool. The goal is to allow Admins to create up to three distinct, self-contained agenda versions, duplicate existing versions to create new ones, and manage (hide/delete) these versions independently. Each version will have its own set of sessions, completely disconnected from other versions once duplicated.
+
+2. Goals
+
+Enable Admins to iterate on agenda plans by creating entirely separate versions.
+
+Provide a clear mechanism to duplicate an existing agenda as a starting point for a new version.
+
+Allow flexible management of versions (create, hide, delete).
+
+Ensure that each version's sessions are completely independent copies, allowing for significant divergence.
+
+Implement an implicit finalization rule where the last remaining active version automatically becomes final.
+
+Maintain the existing intuitive user interface and workflow for agenda viewing and session editing.
+
+3. User Stories
+
+As an Admin, I want to create a "Version 1" of the agenda as my initial working draft.
+
+As an Admin, I want to duplicate "Version 1" to create "Version 2" so I can experiment with significant changes without affecting Version 1.
+
+As an Admin, I want to duplicate an existing version (e.g., Version 2) to create "Version 3" to explore another alternative.
+
+As an Admin, I want to view a specific version (e.g., Version 2) of the agenda so I can see its unique schedule and sessions.
+
+As an Admin, I want to add, edit, or delete a session within the currently active version without affecting sessions in other versions.
+
+As an Admin, I want to be able to hide a specific version so it's no longer visible in the general selection list, but not permanently deleted.
+
+As an Admin, I want to be able to delete a specific version (e.g., Version 2) so that it and all its associated sessions are permanently removed from the system.
+
+As an Admin, I expect whichever version remains the single active (not hidden, not deleted) one to automatically become the final agenda.
+
+As an Admin, I want all active (not hidden) versions of the agenda to be viewable by all users (not just editors) before finalization, so that stakeholders can provide feedback.
+
+4. Functional Requirements
+
+4.1. Agenda Version Management
+
+FR.1.1. Initial Version: The system shall start with a default "Version 1" automatically created.
+
+FR.1.2. Maximum Versions: The system shall support a maximum of 3 distinct agenda versions at any given time.
+
+FR.1.3. Create New Version (Duplication):
+
+FR.1.3.1. Trigger: An Admin shall have a clear UI action (e.g., "Create New Version") to initiate the creation process.
+
+FR.1.3.2. Source Selection: Upon creation, the Admin shall be prompted to select an existing version to duplicate (e.g., "Duplicate Version 1," "Duplicate Version 2").
+
+FR.1.3.3. Duplication Logic: When a version is duplicated, the system shall create a complete, independent copy of all sessions belonging to the source version. Each copied session will receive a new unique ID and be exclusively associated with the newly created version. There will be no inherent "connection" or synchronization between sessions across different versions.
+
+FR.1.3.4. Naming: Newly created versions shall be automatically assigned an incremental name (e.g., "Version 2," "Version 3"). Consider allowing Admins to rename versions (future enhancement).
+
+FR.1.3.5. Limit Enforcement: If 3 versions already exist, the "Create New Version" option shall be disabled or inform the Admin of the limit.
+
+FR.1.4. Hide Version:
+
+FR.1.4.1. Trigger: An Admin shall have a clear UI action (e.g., a toggle or button) to hide an existing version.
+
+FR.1.4.2. Effect: Hidden versions will no longer appear in the primary version selection dropdown for general users or Admins, but their data will be retained.
+
+FR.1.4.3. Unhide: An Admin shall be able to unhide a previously hidden version via a dedicated management interface.
+
+FR.1.4.4. Implicit Finalization Trigger: If hiding a version results in only one active (not hidden, not deleted) version remaining, then that remaining version shall automatically become the final agenda (refer to FR.4.4).
+
+FR.1.5. Delete Version:
+
+FR.1.5.1. Trigger: An Admin shall have a clear UI action (e.g., a "Delete" button next to each version) to delete a version.
+
+FR.1.5.2. Confirmation: A confirmation dialog must appear, warning that all sessions associated with that version will be permanently deleted.
+
+FR.1.5.3. Cascading Delete: Upon confirmation, the selected version and all its associated agenda sessions shall be permanently deleted from the database.
+
+FR.1.5.4. Cannot Delete Last: The last remaining active version cannot be deleted.
+
+FR.1.5.5. Implicit Finalization Trigger: If deleting a version results in only one active (not hidden, not deleted) version remaining, then that remaining version shall automatically become the final agenda (refer to FR.4.4).
+
+4.2. Session Management within Versions
+
+FR.2.1. Add Session: When adding a new session, it shall automatically be assigned to the currently active version being viewed by the Admin. There will be no "version assignment" prompt for new sessions, as they are implicitly part of the current view.
+
+FR.2.2. Edit Session: When an Admin edits an existing session, all changes (Title, Description, Speakers, Day, Start Time, End Time, Duration) shall apply only to that specific session within the currently active version. There will be no cross-version linking or synchronization.
+
+FR.2.3. Delete Session: When an Admin deletes an existing session, it shall be deleted only from the currently active version.
+
+4.3. Agenda View and Filtering
+
+FR.3.1. Version Selector: A prominent UI element (e.g., a dropdown or toggle buttons) shall be added near the "Complete View • 5 Days" / "Core Summit (3 Days)" filters to allow all users to switch between viewing the available (not hidden) versions.
+
+FR.3.2. Dynamic Display: The agenda display shall dynamically update to show only the sessions assigned to the currently selected version.
+
+FR.3.3. Active Version Indication: The currently selected version name (e.g., "Viewing: Version 1") should be clearly displayed.
+
+4.4. Finalizing a Version
+
+FR.4.1. Explicit Finalize Action (Admin Only): An Admin shall have a clear action button (e.g., "Finalize Agenda").
+
+FR.4.2. Explicit Version Selection for Finalization: Upon clicking "Finalize Agenda," the system shall prompt the Admin to select which currently active version they wish to finalize. This action explicitly sets the chosen version as final.
+
+FR.4.3. Post-Finalization State (General): Once any version is finalized (either explicitly via FR.4.2 or implicitly via FR.4.4):
+
+Only the sessions from the finalized version will be displayed.
+
+All other versions (and their sessions) will become inaccessible for viewing and editing (they are essentially archived, not deleted, unless explicitly deleted by an Admin).
+
+The "Add Session" and "Edit Session" functionalities will apply only to the finalized version.
+
+The version selection UI will disappear, and the agenda will consistently display the finalized version.
+
+A clear visual indicator (e.g., "Final Agenda") should be displayed.
+
+The ability to revert to an earlier non-finalized version should be considered for a future release (Out of scope for initial release).
+
+FR.4.4. Implicit Finalization Rule: Last Active Version Becomes Final: If, at any point, the number of active (not hidden, not deleted) versions becomes exactly one, then that single remaining active version shall automatically transition to the "final" state. This state will trigger the "Post-Finalization State" (FR.4.3) for that specific version.
+
+5. Non-Functional Requirements
+
+Performance: Duplicating versions (especially large agendas) should be performant. Agenda display and session editing should remain responsive.
+
+Usability: The version management and selection processes must be intuitive for Admins and viewers. The implicit finalization should be clearly communicated to the Admin.
+
+Data Integrity: Duplication must create clean, independent copies. Deletion must reliably remove all associated sessions without affecting other versions. Finalization must correctly set the state.
+
+Security: Only Admins should have the ability to create, hide, delete, add/edit/delete sessions, or finalize agenda versions. Viewing of different versions should be accessible to all users without requiring specific edit permissions.
+
+Scalability: The system should be able to handle up to 3 versions and a reasonable number of sessions within each version.
+
+6. User Interface (UI) / User Experience (UX) - Design Considerations
+
+Version Selector:
+
+Placement: Near existing filters like "Complete View • 5 Days."
+
+Interaction: A dropdown menu clearly listing "Version 1," "Version 2," "Version 3" (or whichever are active).
+
+Visibility: This selector should be visible and functional for all users viewing the agenda.
+
+Admin Version Management Area:
+
+A new dedicated section or modal, accessible only to Admins, for managing versions.
+
+This area would contain:
+
+"Create New Version" button (disabled if 3 versions exist).
+
+A list of existing versions, each with:
+
+Version name (e.g., "Version 1").
+
+"Hide/Unhide" toggle or button.
+
+"Delete" button (with confirmation).
+
+Option to select source version when creating a new one.
+
+Notification for Implicit Finalization: When a version becomes final automatically due to being the last active one, a clear, persistent notification (e.g., a banner at the top of the page) should inform the Admin: "The agenda has been finalized to [Version Name] as it is the only remaining active version."
+
+Add Session Modal:
+
+No change to existing modal structure needed for version assignment, as new sessions are added to the active view.
+
+Edit Session Modal:
+
+No change to existing modal structure needed for version-specific time fields, as all session data is now unique to its version.
+
+Finalize Button:
+
+Prominent placement, perhaps next to "Add Session" and "Download PDF."
+
+Confirmation modal before explicit finalization.
+
+Visibility: This button and its functionality should only be accessible to Admins, and might be dynamically hidden or changed if a version is implicitly finalized.
+
+7. Technical Considerations (High-Level)
+
+Database Schema:
+
+A versions table: id, name (e.g., "Version 1"), status (active/hidden/finalized). This status field will be crucial for the implicit finalization.
+
+The sessions table will need a version_id foreign key. Each session record will belong exclusively to one version_id.
+
+When duplicating a version, new records for all sessions will be created in the sessions table, each linked to the new_version_id.
+
+API Endpoints:
+
+New API endpoints for: create_version, hide_version, delete_version, finalize_version.
+
+Existing add_session, edit_session, delete_session, get_sessions endpoints will need to accept/filter by version_id. All session edits will implicitly apply to the version_id passed or inferred.
+
+Logic within hide_version and delete_version endpoints to check the count of active versions. If it drops to 1, then that single remaining version is marked final via the same logic path as explicit finalization.
+
+Frontend Logic:
+
+Role-based access control (RBAC) to show/hide Admin version management tools and action buttons.
+
+State management to track the current_active_version_id and the finalized_version_id (or is_finalized status of versions).
+
+Logic for deep copying session data when a new version is created.
+
+Conditional rendering of the agenda grid based on the current_active_version_id.
+
+Implementation of the implicit finalization check and subsequent UI state changes upon hiding/deleting versions.
+
+Displaying the notification for implicit finalization.
+
+8. Open Questions / Future Considerations
+
+Should Admins be able to rename versions beyond "Version 1," "Version 2," etc.?
+
+What is the specific workflow for "unhiding" a version?
+
+Should there be a confirmation for hiding a version?
+
+Detailed UI design for the "Admin Version Management Area."
+
+Consider undo/redo functionality for version changes (complex, likely future).
+
+If a version is hidden and then unhidden, and another version was finalized due to that hiding, what happens? (Assume the final status persists unless an explicit 'revert finalization' feature is added later, to avoid unexpected changes.)
+
+9. Success Metrics
+
+Successful implementation and deployment of independent version management.
+
+Admins can easily create and manage distinct agenda drafts.
+
+No accidental cross-version data corruption reported.
+
+Positive user feedback on the clarity and flexibility of versioning, including the implicit finalization.

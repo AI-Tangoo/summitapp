@@ -1,0 +1,355 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Copy, Check, Trash2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface AgendaVersion {
+  id: number;
+  name: string;
+  status: 'active' | 'hidden' | 'finalized';
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface VersionSelectorProps {
+  selectedVersionId?: number;
+  onVersionChange: (versionId: number) => void;
+}
+
+export function VersionSelector({ selectedVersionId, onVersionChange }: VersionSelectorProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [newVersionName, setNewVersionName] = useState("");
+  const [duplicateVersionName, setDuplicateVersionName] = useState("");
+  const [sourceVersionId, setSourceVersionId] = useState<number | null>(null);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+
+  // Only show to admin+ users - check for valid user object first
+  const canManageVersions = user && user.role && ['super_admin', 'admin'].includes(user.role);
+  const canViewVersions = user && user.role && ['super_admin', 'admin', 'approver'].includes(user.role);
+
+  const { data: versions = [] } = useQuery<AgendaVersion[]>({
+    queryKey: ['/api/agenda/versions/active'],
+    enabled: canViewVersions,
+  });
+
+  const createVersionMutation = useMutation({
+    mutationFn: async (name: string) => {
+      return await apiRequest('/api/agenda/versions', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      setNewVersionName("");
+      setShowCreateDialog(false);
+      toast({
+        title: "Success",
+        description: "New agenda version created successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create version",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const duplicateVersionMutation = useMutation({
+    mutationFn: async ({ sourceId, name }: { sourceId: number; name: string }) => {
+      return await apiRequest(`/api/agenda/versions/${sourceId}/duplicate`, {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      setDuplicateVersionName("");
+      setSourceVersionId(null);
+      setShowDuplicateDialog(false);
+      toast({
+        title: "Success",
+        description: "Agenda version duplicated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to duplicate version",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteVersionMutation = useMutation({
+    mutationFn: async (versionId: number) => {
+      return await apiRequest(`/api/agenda/versions/${versionId}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      toast({
+        title: "Success",
+        description: "Agenda version deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete version",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const finalizeVersionMutation = useMutation({
+    mutationFn: async (versionId: number) => {
+      return await apiRequest(`/api/agenda/versions/${versionId}/finalize`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      toast({
+        title: "Success",
+        description: "Agenda version finalized successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to finalize version",
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (!canViewVersions || versions.length === 0) {
+    return null;
+  }
+
+  const selectedVersion = versions.find(v => v.id === selectedVersionId);
+
+  return (
+    <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="flex items-center gap-2">
+        <Label className="text-sm font-medium">Agenda Version:</Label>
+        <Select
+          value={selectedVersionId?.toString() || ""}
+          onValueChange={(value) => onVersionChange(parseInt(value))}
+        >
+          <SelectTrigger className="w-[200px]">
+            <SelectValue placeholder="Select version" />
+          </SelectTrigger>
+          <SelectContent>
+            {versions.map((version) => (
+              <SelectItem key={version.id} value={version.id.toString()}>
+                <div className="flex items-center gap-2">
+                  <span>{version.name}</span>
+                  <Badge
+                    variant={
+                      version.status === 'finalized' ? 'default' :
+                      version.status === 'active' ? 'secondary' : 'outline'
+                    }
+                    className="text-xs"
+                  >
+                    {version.status}
+                  </Badge>
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {canManageVersions && (
+        <div className="flex items-center gap-2">
+          {/* Create new version */}
+          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+            <DialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1"
+                disabled={versions.length >= 3}
+              >
+                <Plus className="h-4 w-4" />
+                New Version
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Agenda Version</DialogTitle>
+                <DialogDescription>
+                  Create a new empty agenda version. Maximum 3 active versions allowed.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="name" className="text-right">
+                    Name
+                  </Label>
+                  <Input
+                    id="name"
+                    value={newVersionName}
+                    onChange={(e) => setNewVersionName(e.target.value)}
+                    className="col-span-3"
+                    placeholder="e.g., Version 2"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  type="submit"
+                  onClick={() => createVersionMutation.mutate(newVersionName)}
+                  disabled={!newVersionName.trim() || createVersionMutation.isPending}
+                >
+                  {createVersionMutation.isPending ? "Creating..." : "Create Version"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* Duplicate version */}
+          <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+            <DialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1"
+                disabled={versions.length >= 3}
+              >
+                <Copy className="h-4 w-4" />
+                Duplicate
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Duplicate Agenda Version</DialogTitle>
+                <DialogDescription>
+                  Create a copy of an existing agenda version with all its sessions.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="source" className="text-right">
+                    Source
+                  </Label>
+                  <Select
+                    value={sourceVersionId?.toString() || ""}
+                    onValueChange={(value) => setSourceVersionId(parseInt(value))}
+                  >
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Select version to duplicate" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {versions.map((version) => (
+                        <SelectItem key={version.id} value={version.id.toString()}>
+                          {version.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="duplicate-name" className="text-right">
+                    New Name
+                  </Label>
+                  <Input
+                    id="duplicate-name"
+                    value={duplicateVersionName}
+                    onChange={(e) => setDuplicateVersionName(e.target.value)}
+                    className="col-span-3"
+                    placeholder="e.g., Version 2 Copy"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  type="submit"
+                  onClick={() => {
+                    if (sourceVersionId && duplicateVersionName.trim()) {
+                      duplicateVersionMutation.mutate({
+                        sourceId: sourceVersionId,
+                        name: duplicateVersionName,
+                      });
+                    }
+                  }}
+                  disabled={
+                    !sourceVersionId || 
+                    !duplicateVersionName.trim() || 
+                    duplicateVersionMutation.isPending
+                  }
+                >
+                  {duplicateVersionMutation.isPending ? "Duplicating..." : "Duplicate Version"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* Finalize version */}
+          {selectedVersion && selectedVersion.status === 'active' && (
+            <Button
+              variant="default"
+              size="sm"
+              className="gap-1"
+              onClick={() => finalizeVersionMutation.mutate(selectedVersion.id)}
+              disabled={finalizeVersionMutation.isPending}
+            >
+              <Check className="h-4 w-4" />
+              {finalizeVersionMutation.isPending ? "Finalizing..." : "Finalize"}
+            </Button>
+          )}
+
+          {/* Delete version */}
+          {selectedVersion && versions.length > 1 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="gap-1"
+              onClick={() => {
+                if (confirm(`Are you sure you want to delete "${selectedVersion.name}"? This will permanently delete all sessions in this version.`)) {
+                  deleteVersionMutation.mutate(selectedVersion.id);
+                }
+              }}
+              disabled={deleteVersionMutation.isPending}
+            >
+              <Trash2 className="h-4 w-4" />
+              {deleteVersionMutation.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

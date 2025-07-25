@@ -24,9 +24,10 @@ interface SessionModalProps {
   selectedDay?: string;
   startTime?: string;
   onSessionCreated?: () => void;
+  selectedVersionId?: number;
 }
 
-export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated }: SessionModalProps) {
+export default function SessionModal({ isOpen, onClose, selectedDay, startTime, onSessionCreated, selectedVersionId }: SessionModalProps) {
   const [formData, setFormData] = useState({
     title: '',
     duration: '30',
@@ -123,6 +124,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
 
     const newItem = {
       itemId: nanoid(),
+      versionId: selectedVersionId || 1, // Include versionId
       title: formData.title,
       duration: parseInt(formData.duration),
       startTime: formData.startTime,

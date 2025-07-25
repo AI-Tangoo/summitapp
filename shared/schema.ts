@@ -2,9 +2,19 @@ import { pgTable, text, serial, integer, boolean, timestamp, json, index, varcha
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Agenda versions table for managing multiple independent agenda drafts
+export const agendaVersions = pgTable("agenda_versions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // e.g., "Version 1", "Version 2", "Version 3"
+  status: text("status").notNull().default("active"), // active, hidden, finalized
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const agendaItems = pgTable("agenda_items", {
   id: serial("id").primaryKey(),
-  itemId: text("item_id").notNull().unique(),
+  versionId: integer("version_id").references(() => agendaVersions.id).notNull(),
+  itemId: text("item_id").notNull(),
   title: text("title").notNull(),
   duration: integer("duration").notNull(),
   startTime: text("start_time"), // Format: "HH:MM" or "YYYY-MM-DD HH:MM"
@@ -22,7 +32,10 @@ export const agendaItems = pgTable("agenda_items", {
   // Tile color theme
   color: text("color").default("blue"), // blue, emerald, amber, purple, indigo
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => [
+  index("idx_agenda_items_version").on(table.versionId),
+  index("idx_agenda_items_day_version").on(table.dayId, table.versionId),
+]);
 
 export const speakers = pgTable("speakers", {
   id: serial("id").primaryKey(),
@@ -87,6 +100,11 @@ export const summitButtons = pgTable("summit_buttons", {
 export const insertAgendaItemSchema = createInsertSchema(agendaItems).omit({
   id: true,
   createdAt: true,
+});
+
+// Update the agenda item schema to require versionId for new items
+export const createAgendaItemSchema = insertAgendaItemSchema.extend({
+  versionId: z.number().int().positive("Version ID is required"),
 });
 
 export const insertSpeakerSchema = createInsertSchema(speakers).omit({
@@ -330,3 +348,13 @@ export type InsertSessionColor = z.infer<typeof insertSessionColorSchema>;
 export type SessionColor = typeof sessionColors.$inferSelect;
 export type InsertSummitButton = z.infer<typeof insertSummitButtonSchema>;
 export type SummitButton = typeof summitButtons.$inferSelect;
+
+// Agenda version schema definitions
+export const insertAgendaVersionSchema = createInsertSchema(agendaVersions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertAgendaVersion = z.infer<typeof insertAgendaVersionSchema>;
+export type AgendaVersion = typeof agendaVersions.$inferSelect;

@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
+import { VersionSelector } from "@/components/agenda/version-selector";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,16 +14,18 @@ import { FileText } from "lucide-react";
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
   const { canEditContent, user, isProposer } = useAuth();
   const queryClient = useQueryClient();
 
-  // Live agenda items with custom fetcher to ensure JSON response
+  // Live agenda items with custom fetcher to ensure JSON response (version-aware)
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: ['/api/agenda', refreshKey],
+    queryKey: ['/api/agenda', selectedVersionId, refreshKey],
     queryFn: async () => {
-      console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now());
+      console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
       const timestamp = Date.now();
-      const response = await fetch(`/api/agenda?_t=${timestamp}`, {
+      const versionParam = selectedVersionId ? `&versionId=${selectedVersionId}` : '';
+      const response = await fetch(`/api/agenda?_t=${timestamp}${versionParam}`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
@@ -44,16 +47,7 @@ export default function Agenda() {
       }
       
       const data = await response.json();
-      console.log('📋 Successfully fetched agenda:', Array.isArray(data) ? data.length : typeof data);
-      
-      // Debug UI Test Session in the raw response
-      if (Array.isArray(data)) {
-        const testSession = data.find(item => item.title === 'UI Test Session');
-        console.log('🔍 UI Test Session in fresh API response:', !!testSession);
-        if (testSession) {
-          console.log('🎯 Raw API UI Test Session data:', testSession);
-        }
-      }
+      console.log('📋 Successfully fetched agenda:', Array.isArray(data) ? data.length : typeof data, 'for version:', selectedVersionId);
       
       return Array.isArray(data) ? data : [];
     },
@@ -89,9 +83,10 @@ export default function Agenda() {
 
   const handleDownloadPDF = async () => {
     try {
-      // Fetch fresh data directly from API with cache-busting timestamp
+      // Fetch fresh data directly from API with cache-busting timestamp and version
       const timestamp = Date.now();
-      const response = await fetch(`/api/agenda?_t=${timestamp}`, {
+      const versionParam = selectedVersionId ? `&versionId=${selectedVersionId}` : '';
+      const response = await fetch(`/api/agenda?_t=${timestamp}${versionParam}`, {
         cache: 'no-cache',
         headers: {
           'Cache-Control': 'no-cache',
@@ -102,7 +97,7 @@ export default function Agenda() {
         throw new Error('Failed to fetch agenda data');
       }
       const freshAgendaItems = await response.json();
-      console.log('Fresh agenda data fetched for PDF:', freshAgendaItems.length, 'items');
+      console.log('Fresh agenda data fetched for PDF:', freshAgendaItems.length, 'items for version:', selectedVersionId);
       
       // Log first item to verify we have latest data
       if (freshAgendaItems.length > 0) {
@@ -129,7 +124,11 @@ export default function Agenda() {
         </p>
       </section>
 
-
+      {/* Version Selector */}
+      <VersionSelector 
+        selectedVersionId={selectedVersionId}
+        onVersionChange={setSelectedVersionId}
+      />
 
       {/* Agenda Content */}
       {agendaLoading ? (
@@ -147,14 +146,17 @@ export default function Agenda() {
             console.log('🔄 AgendaBoard data change - background refresh only');
             // No visual refresh - let React Query handle updates smoothly
           }}
+          selectedVersionId={selectedVersionId}
+          onVersionChange={setSelectedVersionId}
         />
       )}
 
-      {/* Session Modal */}
+      {/* Session Modal - pass selectedVersionId */}
       <SessionModal 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSessionCreated={forceRefresh}
+        selectedVersionId={selectedVersionId}
       />
     </main>
   );

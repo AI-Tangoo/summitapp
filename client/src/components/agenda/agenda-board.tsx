@@ -51,6 +51,8 @@ interface AgendaBoardProps {
   onAddSession?: () => void;
   onDownloadPDF?: () => void;
   onDataChange?: () => void;
+  selectedVersionId?: number;
+  onVersionChange?: (versionId: number) => void;
 }
 
 interface AgendaResource {

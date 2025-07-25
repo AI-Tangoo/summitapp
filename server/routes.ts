@@ -243,18 +243,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Working agenda endpoint - bypasses authentication for now
+  // Agenda version management routes
+  app.get("/api/agenda/versions", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req: any, res) => {
+    try {
+      const versions = await storage.getAgendaVersions();
+      res.json(versions);
+    } catch (error) {
+      console.error("Error fetching agenda versions:", error);
+      res.status(500).json({ error: "Failed to get agenda versions" });
+    }
+  });
+
+  app.get("/api/agenda/versions/active", isAuthenticated, requireRole(['super_admin', 'admin', 'approver']), async (req: any, res) => {
+    try {
+      const versions = await storage.getActiveAgendaVersions();
+      res.json(versions);
+    } catch (error) {
+      console.error("Error fetching active agenda versions:", error);
+      res.status(500).json({ error: "Failed to get active agenda versions" });
+    }
+  });
+
+  app.post("/api/agenda/versions", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { name } = req.body;
+      
+      if (!name) {
+        return res.status(400).json({ error: "Version name is required" });
+      }
+
+      // Check if we already have 3 active versions
+      const activeVersions = await storage.getActiveAgendaVersions();
+      if (activeVersions.length >= 3) {
+        return res.status(400).json({ error: "Maximum 3 active versions allowed" });
+      }
+
+      const version = await storage.createAgendaVersion({ name, status: 'active' });
+      res.status(201).json(version);
+    } catch (error) {
+      console.error("Error creating agenda version:", error);
+      res.status(500).json({ error: "Failed to create agenda version" });
+    }
+  });
+
+  app.post("/api/agenda/versions/:id/duplicate", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { name } = req.body;
+      
+      if (!name) {
+        return res.status(400).json({ error: "New version name is required" });
+      }
+
+      // Check if we already have 3 active versions
+      const activeVersions = await storage.getActiveAgendaVersions();
+      if (activeVersions.length >= 3) {
+        return res.status(400).json({ error: "Maximum 3 active versions allowed" });
+      }
+
+      const newVersion = await storage.duplicateAgendaVersion(parseInt(id), name);
+      res.status(201).json(newVersion);
+    } catch (error) {
+      console.error("Error duplicating agenda version:", error);
+      res.status(500).json({ error: "Failed to duplicate agenda version" });
+    }
+  });
+
+  app.put("/api/agenda/versions/:id", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { name, status } = req.body;
+      
+      const version = await storage.updateAgendaVersion(parseInt(id), { name, status });
+      res.json(version);
+    } catch (error) {
+      console.error("Error updating agenda version:", error);
+      res.status(500).json({ error: "Failed to update agenda version" });
+    }
+  });
+
+  app.delete("/api/agenda/versions/:id", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteAgendaVersion(parseInt(id));
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting agenda version:", error);
+      res.status(500).json({ error: "Failed to delete agenda version" });
+    }
+  });
+
+  app.post("/api/agenda/versions/:id/finalize", isAuthenticated, requireRole(['super_admin', 'admin']), async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const finalizedVersion = await storage.finalizeAgendaVersion(parseInt(id));
+      res.json(finalizedVersion);
+    } catch (error) {
+      console.error("Error finalizing agenda version:", error);
+      res.status(500).json({ error: "Failed to finalize agenda version" });
+    }
+  });
+
+  // Working agenda endpoint - now version-aware
   app.get("/api/agenda", async (req: any, res) => {
     try {
       console.log('🔍 GET /api/agenda - fetching from database');
       console.log('Request headers:', req.headers['accept']);
       
-      // Get items directly from storage
-      const items = await storage.getAgendaItems();
+      const versionId = req.query.versionId ? parseInt(req.query.versionId) : undefined;
       
-      console.log(`📋 Fetched ${items.length} agenda items from database`);
+      // Get items directly from storage
+      const items = await storage.getAgendaItems(versionId);
+      
+      console.log(`📋 Fetched ${items.length} agenda items from database${versionId ? ` for version ${versionId}` : ''}`);
       if (items.length > 0) {
-        console.log('Sample item:', { id: items[0].id, title: items[0].title, dayId: items[0].dayId });
+        console.log('Sample item:', { id: items[0].id, title: items[0].title, dayId: items[0].dayId, versionId: items[0].versionId });
       }
       
       // Ensure proper JSON response
@@ -269,7 +372,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/agenda/day/:dayId", isAuthenticated, async (req, res) => {
     try {
       const { dayId } = req.params;
-      const items = await storage.getAgendaItemsByDay(dayId);
+      const versionId = req.query.versionId ? parseInt(req.query.versionId as string) : undefined;
+      const items = await storage.getAgendaItemsByDay(dayId, versionId);
       res.json(items);
     } catch (error) {
       console.log(`Error getting agenda items for day: ${error}`);
@@ -288,11 +392,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Empty request body received");
         return res.status(400).json({ error: "Request body is empty" });
       }
+
+      // Require versionId for new agenda items
+      if (!req.body.versionId) {
+        console.error("Version ID is required for new agenda items");
+        return res.status(400).json({ error: "Version ID is required" });
+      }
       
       // Generate all required fields with proper defaults
       const itemId = `agenda-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       const dataWithDefaults = {
         itemId,
+        versionId: parseInt(req.body.versionId),
         title: req.body.title || 'New Session',
         duration: parseInt(req.body.duration) || 30,
         startTime: req.body.startTime || '09:00',
