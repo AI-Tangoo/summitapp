@@ -28,7 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, EyeOff } from "lucide-react";
+import { Plus, Copy, Check, Trash2, MoreHorizontal, Edit2, Lock, Unlock, EyeOff, Calendar, Clock, CheckCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -374,242 +374,256 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const selectedVersion = versions.find(v => v.id === selectedVersionId);
 
   return (
-    <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-      <div className="flex items-center gap-2">
-        <Label className="text-sm font-medium">Agenda Version:</Label>
-        <Select
-          value={selectedVersionId?.toString() || ""}
-          onValueChange={(value) => onVersionChange(parseInt(value))}
-        >
-          <SelectTrigger className="w-[280px]">
-            <SelectValue placeholder="Select version" />
-          </SelectTrigger>
-          <SelectContent>
-            {versions.map((version) => (
-              <SelectItem key={version.id} value={version.id.toString()}>
-                <div className="flex items-center gap-2">
-                  <span>{version.name}</span>
-                  <Badge
-                    variant={
-                      version.status === 'finalized' ? 'default' :
-                      version.status === 'active' ? 'secondary' : 'outline'
-                    }
-                    className="text-xs"
-                  >
-                    {version.status}
-                  </Badge>
+    <div className="mb-6">
+      {/* Modern Version Cards */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200/50">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-blue-600" />
+            <h3 className="text-lg font-semibold text-gray-800">Agenda Versions</h3>
+          </div>
+          {canManageVersions && (
+            <div className="flex gap-2">
+              <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="bg-orange-500 hover:bg-orange-600 text-white">
+                    <Plus className="h-4 w-4 mr-1" />
+                    New Version
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Version</DialogTitle>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name" className="text-right">
+                        Name
+                      </Label>
+                      <Input
+                        id="name"
+                        value={newVersionName}
+                        onChange={(e) => setNewVersionName(e.target.value)}
+                        className="col-span-3"
+                        placeholder="Enter version name"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      onClick={() => createVersionMutation.mutate(newVersionName)}
+                      disabled={!newVersionName.trim() || createVersionMutation.isPending}
+                    >
+                      {createVersionMutation.isPending ? "Creating..." : "Create Version"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              
+              <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline">
+                    <Copy className="h-4 w-4 mr-1" />
+                    Duplicate
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Duplicate Version</DialogTitle>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="source" className="text-right">
+                        Source
+                      </Label>
+                      <Select value={sourceVersionId?.toString() || ""} onValueChange={(value) => setSourceVersionId(parseInt(value))}>
+                        <SelectTrigger className="col-span-3">
+                          <SelectValue placeholder="Select source version" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {versions.map((version) => (
+                            <SelectItem key={version.id} value={version.id.toString()}>
+                              {version.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="newName" className="text-right">
+                        New Name
+                      </Label>
+                      <Input
+                        id="newName"
+                        value={duplicateVersionName}
+                        onChange={(e) => setDuplicateVersionName(e.target.value)}
+                        className="col-span-3"
+                        placeholder="Enter new version name"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      onClick={() => {
+                        if (sourceVersionId && duplicateVersionName.trim()) {
+                          duplicateVersionMutation.mutate({
+                            sourceId: sourceVersionId,
+                            name: duplicateVersionName,
+                          });
+                        }
+                      }}
+                      disabled={!duplicateVersionName.trim() || !sourceVersionId || duplicateVersionMutation.isPending}
+                    >
+                      {duplicateVersionMutation.isPending ? "Duplicating..." : "Duplicate Version"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+          )}
+        </div>
+        
+        {/* Version Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {versions.map((version) => {
+            const isSelected = selectedVersionId === version.id;
+            const isActive = version.status === 'active';
+            const isFinalized = version.status === 'finalized';
+            const isHidden = version.status === 'hidden';
+            
+            return (
+              <div
+                key={version.id}
+                className={`
+                  relative p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md
+                  ${isSelected 
+                    ? 'border-blue-500 bg-blue-50 shadow-lg ring-2 ring-blue-200' 
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                  }
+                  ${isHidden ? 'opacity-60' : ''}
+                `}
+                onClick={() => onVersionChange(version.id)}
+              >
+                {/* Header */}
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex-1">
+                    <h4 className={`font-semibold truncate ${isSelected ? 'text-blue-900' : 'text-gray-800'}`}>
+                      {version.name}
+                    </h4>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge 
+                        variant={isActive ? 'default' : isFinalized ? 'secondary' : 'outline'}
+                        className={`text-xs ${
+                          isActive ? 'bg-green-100 text-green-700 border-green-300' :
+                          isFinalized ? 'bg-blue-100 text-blue-700 border-blue-300' :
+                          'bg-gray-100 text-gray-600 border-gray-300'
+                        }`}
+                      >
+                        {isActive && <div className="w-2 h-2 bg-green-500 rounded-full mr-1" />}
+                        {isFinalized && <Lock className="h-3 w-3 mr-1" />}
+                        {isHidden && <EyeOff className="h-3 w-3 mr-1" />}
+                        {version.status}
+                      </Badge>
+                    </div>
+                  </div>
+                  
+                  {canManageVersions && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 w-8 p-0 hover:bg-gray-100"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onClick={(e) => { 
+                          e.stopPropagation(); 
+                          setRenameVersionId(version.id);
+                          setRenameVersionName(version.name);
+                          setShowRenameDialog(true);
+                        }}>
+                          <Edit2 className="h-4 w-4 mr-2" />
+                          Rename
+                        </DropdownMenuItem>
+                        {version.status === 'active' && (
+                          <DropdownMenuItem onClick={(e) => { 
+                            e.stopPropagation(); 
+                            finalizeVersionMutation.mutate(version.id); 
+                          }}>
+                            <Lock className="h-4 w-4 mr-2" />
+                            Finalize
+                          </DropdownMenuItem>
+                        )}
+                        {version.status === 'finalized' && (
+                          <DropdownMenuItem onClick={(e) => { 
+                            e.stopPropagation(); 
+                            unfinalizeVersionMutation.mutate(version.id); 
+                          }}>
+                            <Unlock className="h-4 w-4 mr-2" />
+                            Unfinalize
+                          </DropdownMenuItem>
+                        )}
+                        {version.status === 'active' && (
+                          <DropdownMenuItem onClick={(e) => { 
+                            e.stopPropagation(); 
+                            hideVersionMutation.mutate(version.id); 
+                          }}>
+                            <EyeOff className="h-4 w-4 mr-2" />
+                            Hide
+                          </DropdownMenuItem>
+                        )}
+                        {version.status === 'hidden' && (
+                          <DropdownMenuItem onClick={(e) => { 
+                            e.stopPropagation(); 
+                            showVersionMutation.mutate(version.id); 
+                          }}>
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Make Active
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem 
+                          onClick={(e) => { 
+                            e.stopPropagation(); 
+                            if (confirm(`Are you sure you want to delete "${version.name}"? This will permanently delete all sessions in this version.`)) {
+                              deleteVersionMutation.mutate(version.id);
+                            }
+                          }}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+                
+                {/* Metadata */}
+                <div className="flex items-center gap-4 text-xs text-gray-500 mt-3">
+                  <div className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    {new Date(version.updatedAt).toLocaleDateString()}
+                  </div>
+                </div>
+                
+                {/* Selected Indicator */}
+                {isSelected && (
+                  <div className="absolute top-2 right-2">
+                    <div className="w-3 h-3 bg-blue-500 rounded-full border-2 border-white shadow-sm" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Version Actions Dropdown */}
-      {canManageVersions && selectedVersion && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onClick={() => {
-                setRenameVersionId(selectedVersion.id);
-                setRenameVersionName(selectedVersion.name);
-                setShowRenameDialog(true);
-              }}
-            >
-              <Edit2 className="mr-2 h-4 w-4" />
-              Rename
-            </DropdownMenuItem>
-            
-            {selectedVersion.status === 'active' && (
-              <DropdownMenuItem
-                onClick={() => finalizeVersionMutation.mutate(selectedVersion.id)}
-              >
-                <Lock className="mr-2 h-4 w-4" />
-                Finalize
-              </DropdownMenuItem>
-            )}
-            
-            {selectedVersion.status === 'finalized' && (
-              <DropdownMenuItem
-                onClick={() => unfinalizeVersionMutation.mutate(selectedVersion.id)}
-              >
-                <Unlock className="mr-2 h-4 w-4" />
-                Unfinalize
-              </DropdownMenuItem>
-            )}
-            
-            {selectedVersion.status === 'hidden' && (
-              <DropdownMenuItem
-                onClick={() => showVersionMutation.mutate(selectedVersion.id)}
-              >
-                <Unlock className="mr-2 h-4 w-4" />
-                Make Active
-              </DropdownMenuItem>
-            )}
-            
-            {selectedVersion.status !== 'hidden' && (
-              <DropdownMenuItem
-                onClick={() => hideVersionMutation.mutate(selectedVersion.id)}
-              >
-                <EyeOff className="mr-2 h-4 w-4" />
-                Hide Version
-              </DropdownMenuItem>
-            )}
-            
-            <DropdownMenuSeparator />
-            
-            {versions.length > 1 && selectedVersion.status !== 'finalized' && (
-              <DropdownMenuItem
-                onClick={() => {
-                  if (confirm(`Are you sure you want to delete "${selectedVersion.name}"? This will permanently delete all sessions in this version.`)) {
-                    console.log(`🗑️ Frontend: User confirmed deletion of version ${selectedVersion.id} (${selectedVersion.name})`);
-                    deleteVersionMutation.mutate(selectedVersion.id);
-                  }
-                }}
-                disabled={deleteVersionMutation.isPending}
-                className="text-red-600"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                {deleteVersionMutation.isPending ? "Deleting..." : "Delete"}
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
 
-      {canManageVersions && (
-        <div className="flex items-center gap-2">
-          {/* Create new version */}
-          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-            <DialogTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1"
-                disabled={false}
-              >
-                <Plus className="h-4 w-4" />
-                New Version
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create New Agenda Version</DialogTitle>
-                <DialogDescription>
-                  Create a new empty agenda version.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="name" className="text-right">
-                    Name
-                  </Label>
-                  <Input
-                    id="name"
-                    value={newVersionName}
-                    onChange={(e) => setNewVersionName(e.target.value)}
-                    className="col-span-3"
-                    placeholder="e.g., Version 2"
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="submit"
-                  onClick={() => createVersionMutation.mutate(newVersionName)}
-                  disabled={!newVersionName.trim() || createVersionMutation.isPending}
-                >
-                  {createVersionMutation.isPending ? "Creating..." : "Create Version"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          {/* Duplicate version */}
-          <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
-            <DialogTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1"
-                disabled={false}
-              >
-                <Copy className="h-4 w-4" />
-                Duplicate
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Duplicate Agenda Version</DialogTitle>
-                <DialogDescription>
-                  Create a copy of an existing agenda version with all its sessions.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="source" className="text-right">
-                    Source
-                  </Label>
-                  <Select
-                    value={sourceVersionId?.toString() || ""}
-                    onValueChange={(value) => setSourceVersionId(parseInt(value))}
-                  >
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Select version to duplicate" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {versions.map((version) => (
-                        <SelectItem key={version.id} value={version.id.toString()}>
-                          {version.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="duplicate-name" className="text-right">
-                    New Name
-                  </Label>
-                  <Input
-                    id="duplicate-name"
-                    value={duplicateVersionName}
-                    onChange={(e) => setDuplicateVersionName(e.target.value)}
-                    className="col-span-3"
-                    placeholder="e.g., Version 2 Copy"
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="submit"
-                  onClick={() => {
-                    if (sourceVersionId && duplicateVersionName.trim()) {
-                      duplicateVersionMutation.mutate({
-                        sourceId: sourceVersionId,
-                        name: duplicateVersionName,
-                      });
-                    }
-                  }}
-                  disabled={
-                    !sourceVersionId || 
-                    !duplicateVersionName.trim() || 
-                    duplicateVersionMutation.isPending
-                  }
-                >
-                  {duplicateVersionMutation.isPending ? "Duplicating..." : "Duplicate Version"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-
-        </div>
-      )}
 
       {/* Rename Dialog */}
       <Dialog open={showRenameDialog} onOpenChange={setShowRenameDialog}>
