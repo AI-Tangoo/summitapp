@@ -588,14 +588,20 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   const renameVersionMutation = useMutation({
     mutationFn: async ({ versionId, name }: { versionId: number; name: string }) => {
+      console.log('🚀 Starting rename mutation for version', versionId, 'to name:', name);
+      
       // Direct API call without cache manipulation to prevent UI freeze
       const result = await apiRequest(`/api/agenda/versions/${versionId}/rename`, {
         method: 'PUT',
         body: JSON.stringify({ name }),
       });
+      
+      console.log('✅ Rename API call completed, result:', result);
       return result;
     },
     onSuccess: (data, variables) => {
+      console.log('🎉 onSuccess triggered for rename mutation, data:', data);
+      
       // Close dialog immediately to prevent UI freeze
       setShowRenameDialog(false);
       setRenameVersionName("");
@@ -607,10 +613,11 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
         description: `Version renamed to "${data.name}"`,
       });
       
-      // NO CACHE OPERATIONS AT ALL - let natural refetch handle it
-      console.log('✅ Rename successful, relying on natural refresh');
+      console.log('✅ Rename success handler completed');
     },
     onError: (error: any) => {
+      console.error('❌ Rename mutation error:', error);
+      
       setShowRenameDialog(false);
       setRenameVersionName("");
       setRenameVersionId(null);
@@ -620,6 +627,9 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
         description: error.message || "Failed to rename version",
         variant: "destructive",
       });
+    },
+    onSettled: () => {
+      console.log('🏁 Rename mutation settled (completed)');
     },
   });
 
