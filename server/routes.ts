@@ -246,7 +246,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Agenda version management routes
   app.get("/api/agenda/versions", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor', 'viewer']), async (req: any, res) => {
     try {
-      const userRole = req.user.claims?.role || 'viewer';
+      const userId = req.user.claims?.sub;
+      const userFromDb = await storage.getUser(userId);
+      const userRole = userFromDb?.role || req.user.claims?.role || 'viewer';
+      console.log(`🔍 User ID: ${userId}, DB role: ${userFromDb?.role}, Claims role: ${req.user.claims?.role}, Final role: ${userRole}`);
       const versions = await storage.getAgendaVersionsForRole(userRole);
       res.json(versions);
     } catch (error) {

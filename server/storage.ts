@@ -434,7 +434,13 @@ export class DatabaseStorage implements IStorage {
   async getAgendaVersionsForRole(userRole: string): Promise<AgendaVersion[]> {
     console.log(`🔍 getAgendaVersionsForRole called with role: ${userRole}`);
     
-    if (['super_admin', 'admin', 'approver'].includes(userRole)) {
+    if (userRole === 'super_admin') {
+      // Super admins can see ALL versions including hidden ones
+      const versions = await db.select().from(agendaVersions)
+        .orderBy(asc(agendaVersions.id));
+      console.log(`📋 Super admin user - returning ${versions.length} ALL versions:`, versions.map(v => `${v.id}:${v.name}(${v.status})`));
+      return versions;
+    } else if (['admin', 'approver'].includes(userRole)) {
       // Admin+ can see all non-hidden versions (active + finalized)
       const versions = await db.select().from(agendaVersions)
         .where(ne(agendaVersions.status, 'hidden'))
