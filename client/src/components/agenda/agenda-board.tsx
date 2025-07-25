@@ -688,21 +688,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
   }, []);
   
   const agendaByDay = useMemo(() => {
-    console.log('🔄 REBUILDING agendaByDay with', agendaItems?.length || 0, 'items at', new Date().toISOString(), 'renderKey:', forceRenderKey);
-    
-    // Debug raw agendaItems to see if UI Test Session is there
-    if (agendaItems) {
-      const testSession = agendaItems.find((item: any) => item.title === 'UI Test Session');
-      console.log('🔍 Raw agendaItems contains UI Test Session:', !!testSession);
-      if (testSession) {
-        console.log('🎯 UI Test Session raw data:', testSession);
-      }
-    }
+    console.log('🔄 Smooth agendaByDay update with', agendaItems?.length || 0, 'items for version:', selectedVersionId);
     
     if (!agendaItems) return {};
     
-    // Force fresh object creation to prevent stale references
-    const freshItems = JSON.parse(JSON.stringify(agendaItems));
+    // Use stable reference to prevent calendar grid rebuild
+    const freshItems = agendaItems;
     console.log('🔄 Using fresh items copy to prevent stale data');
     
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
@@ -752,9 +743,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
       day.items.sort((a, b) => a.position - b.position);
     });
     
-    console.log('✅ Built agendaByDay with renderKey:', forceRenderKey, grouped);
+    console.log('✅ Smooth agendaByDay update for version:', selectedVersionId, grouped);
     return grouped;
-  }, [agendaItems, forceRenderKey]);
+  }, [agendaItems, selectedVersionId]);
 
   // Delete mutation with optimistic update
   const deleteMutation = useMutation({
@@ -1192,7 +1183,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     : dayDurations;
 
   return (
-    <div key={`agenda-board-complete-${forceRenderKey}-${JSON.stringify(agendaItems?.slice(0, 3)?.map(i => i.startTime))}`} className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
+    <div key={`agenda-board-stable-${selectedVersionId}`} className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Unified Sticky Header Container */}
       <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
         {/* Premium Executive Header */}
@@ -1332,7 +1323,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           {/* Premium Day Columns */}
           {filteredDays.map((dayInfo) => (
-            <div key={`day-${dayInfo.dayId}-${forceRenderKey}`} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+            <div key={`day-${dayInfo.dayId}-stable`} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
               {Array.from({ length: 18 }, (_, i) => (
@@ -1368,7 +1359,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     }
                   }
                   
-                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, renderKey=${forceRenderKey}, itemId=${freshItem.id}`);
+                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, version=${selectedVersionId}, itemId=${freshItem.id}`);
                   
                   // Debug specific item we're testing
                   if (freshItem.title === 'UI Test Session') {
@@ -1452,9 +1443,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
                         viewStartMinutes,
                         minutesFromViewStart,
                         topPosition,
-                        renderKey: forceRenderKey,
+                        version: selectedVersionId,
                         originalStartTimeFromItem: session.startTime ? `${Math.floor(session.startTime/60)}:${(session.startTime%60).toString().padStart(2, '0')}` : 'calculated',
-                        tileKey: `tile-${session.id}-${forceRenderKey}-${session.startTime}-${session.facilitator || 'no-facilitator'}`
+                        tileKey: `tile-${session.id}-stable-${session.startTime}-${session.facilitator || 'no-facilitator'}`
                       });
                     }
                     
@@ -1481,7 +1472,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     
                     return (
                       <div
-                        key={`tile-${session.id}-${forceRenderKey}-${session.startTime}-${session.facilitator || 'no-facilitator'}`}
+                        key={`tile-${session.id}-stable-${session.startTime}-${session.facilitator || 'no-facilitator'}`}
                         className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
@@ -2364,6 +2355,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
   
   </div>
 );
+}, (prevProps, nextProps) => {
+  // Only re-render if agenda items or version actually changed
+  return (
+    prevProps.selectedVersionId === nextProps.selectedVersionId &&
+    JSON.stringify(prevProps.agendaItems) === JSON.stringify(nextProps.agendaItems) &&
+    prevProps.isReadOnly === nextProps.isReadOnly
+  );
 });
 
 export default AgendaBoard;
