@@ -73,25 +73,26 @@ export default function Agenda() {
     if (!agendaLoading && agendaItems && preservedScrollY !== null) {
       console.log('🎯 Restoring scroll position to:', preservedScrollY);
       
-      // Use multiple timing methods to ensure scroll restoration works
-      const restoreScroll = () => {
+      // Force immediate scroll restoration
+      window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
+      
+      // Use a timeout to ensure DOM is fully rendered
+      setTimeout(() => {
         window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
-      };
-      
-      // Immediate restoration
-      restoreScroll();
-      
-      // Delayed restoration to handle any layout shifts
-      requestAnimationFrame(() => {
-        restoreScroll();
-        setTimeout(restoreScroll, 50);
-        setTimeout(restoreScroll, 100);
-      });
+      }, 0);
       
       // Clear the preserved scroll position
       setPreservedScrollY(null);
     }
   }, [agendaLoading, agendaItems, preservedScrollY]);
+
+  // Additional effect to handle scroll preservation during loading
+  useEffect(() => {
+    if (agendaLoading && preservedScrollY !== null) {
+      // Maintain scroll position during loading
+      window.scrollTo({ top: preservedScrollY, behavior: 'instant' });
+    }
+  }, [agendaLoading, preservedScrollY]);
 
   // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
@@ -153,7 +154,17 @@ export default function Agenda() {
           const currentScrollY = window.scrollY;
           console.log('💾 Preserving scroll position:', currentScrollY);
           
+          // Store scroll position and prevent auto-scroll
           setPreservedScrollY(currentScrollY);
+          
+          // Use history.pushState to prevent browser scroll restoration
+          const currentState = window.history.state;
+          window.history.replaceState(
+            { ...currentState, scrollY: currentScrollY }, 
+            '', 
+            window.location.href
+          );
+          
           setSelectedVersionId(newVersionId);
         }}
       />
