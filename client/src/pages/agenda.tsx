@@ -13,15 +13,15 @@ import { FileText } from "lucide-react";
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  // Removed refreshKey - using stable query key to prevent component unmounting
   const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Live agenda items with custom fetcher to ensure JSON response (version-aware)
+  // Live agenda items with stable query key to prevent component unmounting
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: ['/api/agenda', selectedVersionId, refreshKey],
+    queryKey: ['/api/agenda'],
     queryFn: async () => {
       console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
       const timestamp = Date.now();
@@ -65,7 +65,7 @@ export default function Agenda() {
     hasData: !!agendaItems,
     dataType: typeof agendaItems,
     error: error?.message,
-    refreshKey 
+    selectedVersionId 
   });
 
   // Handle smooth scroll restoration without transitions
@@ -139,14 +139,15 @@ export default function Agenda() {
       {/* Version Selector */}
       <VersionSelector 
         selectedVersionId={selectedVersionId}
-        onVersionChange={(newVersionId) => {
+        onVersionChange={async (newVersionId) => {
           // Preserve current scroll position
           const currentScrollY = window.scrollY;
           console.log('💾 Preserving scroll position:', currentScrollY);
           setPreservedScrollY(currentScrollY);
           
-          // Change version without transition effects
+          // Change version and trigger manual refetch to avoid component unmounting
           setSelectedVersionId(newVersionId);
+          await refetch();
         }}
       />
 
