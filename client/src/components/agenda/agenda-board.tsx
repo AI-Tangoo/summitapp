@@ -425,7 +425,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
       queryClient.clear();
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      setForceRenderKey(Date.now());
       
       console.log('🔄 Tile edit saved - implementing page refresh for consistency');
       
@@ -660,7 +659,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   );
 
   // Group agenda items by day - force refresh with current timestamp  
-  const [forceRenderKey, setForceRenderKey] = useState(0);
+
   
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
@@ -671,21 +670,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
     }
   }, [agendaItems]);
   
-  // Track render key changes for debugging only
-  useEffect(() => {
-    console.log('🔑 ForceRenderKey changed:', forceRenderKey);
-  }, [forceRenderKey]);
+
   const [isUpdating, setIsUpdating] = useState(false);
   
-  // Expose force update function globally for session creation
-  useEffect(() => {
-    window.agendaBoardForceUpdate = () => {
-      setForceRenderKey(Date.now());
-    };
-    return () => {
-      delete window.agendaBoardForceUpdate;
-    };
-  }, []);
+
   
   const agendaByDay = useMemo(() => {
     console.log('🔄 Smooth agendaByDay update with', agendaItems?.length || 0, 'items for version:', selectedVersionId);
@@ -724,7 +712,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           title: item.title,
           startTime: item.startTime,
           dayId: item.dayId,
-          renderKey: forceRenderKey
+          version: selectedVersionId
         });
       }
       
@@ -773,11 +761,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
-      setForceRenderKey(prev => prev + 1);
+      // Removed force render - rely on React Query invalidation
     },
     onSettled: async () => {
       // Force immediate UI updates
-      setForceRenderKey(Date.now());
       await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
       
@@ -814,8 +801,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
         ) || [];
       });
       
-      // Force visual re-render
-      setForceRenderKey(prev => prev + 1);
+      // Removed force render - rely on React Query optimistic updates
       
       return { previousAgenda };
     },
@@ -824,7 +810,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       if (context?.previousAgenda) {
         queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
-      setForceRenderKey(prev => prev + 1);
+      // Removed force render - rely on React Query invalidation
     },
     onSuccess: async () => {
       console.log('🚀 Update mutation success - forcing parent refresh');
@@ -846,7 +832,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
     },
     onSettled: async () => {
       // Secondary refresh as backup
-      setForceRenderKey(Date.now());
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -857,7 +842,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
       return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
     onSuccess: async () => {
-      setForceRenderKey(prev => prev + 1);
       queryClient.removeQueries({ queryKey: ['/api/agenda'] });
       await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
@@ -1366,7 +1350,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     console.log('🎯 UI Test Session DETAILED DEBUG:', {
                       originalStartTime: freshItem.startTime,
                       convertedStartTime: sessionStartTime,
-                      renderKey: forceRenderKey,
+                      version: selectedVersionId,
                       itemData: freshItem
                     });
                   }
@@ -1445,7 +1429,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                         topPosition,
                         version: selectedVersionId,
                         originalStartTimeFromItem: session.startTime ? `${Math.floor(session.startTime/60)}:${(session.startTime%60).toString().padStart(2, '0')}` : 'calculated',
-                        tileKey: `tile-${session.id}-stable-${session.startTime}-${session.facilitator || 'no-facilitator'}`
+                        tileKey: `tile-${session.id}`
                       });
                     }
                     
