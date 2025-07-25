@@ -293,10 +293,8 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onSuccess: () => {
-      // Aggressively clear all version-related cache and force refetch
-      queryClient.removeQueries({ queryKey: ['/api/agenda/versions'] });
+      // Use gentle cache invalidation that won't break component state
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       queryClient.invalidateQueries({ queryKey: ['/api/suggestions'] });
       
