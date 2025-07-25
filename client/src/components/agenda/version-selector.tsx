@@ -320,16 +320,21 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
         body: JSON.stringify({ name }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       // Close dialog immediately to prevent UI freeze
       setShowRenameDialog(false);
       setRenameVersionName("");
       setRenameVersionId(null);
       
-      // Use a small delay before cache invalidation to prevent UI blocking
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
-      }, 100);
+      // Update cache manually instead of invalidating to prevent UI blocking
+      queryClient.setQueryData<AgendaVersion[]>(['/api/agenda/versions'], (oldVersions) => {
+        if (!oldVersions) return oldVersions;
+        return oldVersions.map(version => 
+          version.id === variables.versionId 
+            ? { ...version, name: variables.name }
+            : version
+        );
+      });
       
       toast({
         title: "Success",

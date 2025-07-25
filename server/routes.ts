@@ -344,9 +344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔄 Updating agenda version ${id}: name="${name}", status="${status}"`);
       const version = await storage.updateAgendaVersion(parseInt(id), { name, status });
       
-      // Only clear version-related cache for rename operations
-      clearRequestCache('agenda-versions');
-      clearRequestCache('agenda:versions:all');
+      // No cache clearing for rename operations to prevent UI freezing
       
       console.log(`✅ Successfully updated agenda version: ${version.name} (ID: ${version.id})`);
       res.json(version);
