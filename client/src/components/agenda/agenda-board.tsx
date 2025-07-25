@@ -110,10 +110,12 @@ function OverallSuggestionDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-500 text-white shadow-lg hover:shadow-2xl hover:scale-105 transition-all duration-300 border-0 relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          <MessageSquare className="w-4 h-4 mr-2 relative z-10" />
-          <span className="relative z-10 font-semibold">Suggest Overall Changes</span>
+        <Button
+          variant="outline"
+          className="border-tangoo-primary text-tangoo-primary hover:bg-tangoo-primary hover:text-white"
+        >
+          <MessageSquare className="w-4 h-4 mr-2" />
+          Suggest Overall Changes
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
@@ -1230,9 +1232,7 @@ export default function AgendaBoard({
             
             {/* Overall Agenda Suggestion Button for Contributors */}
             {canMakeSuggestions && (
-              <div className="bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border border-purple-200 rounded-xl px-6 py-4">
-                <OverallSuggestionDialog />
-              </div>
+              <OverallSuggestionDialog />
             )}
 
           </div>
