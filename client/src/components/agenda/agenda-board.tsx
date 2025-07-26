@@ -1198,44 +1198,201 @@ const AgendaBoard = React.memo(function AgendaBoard({
     }
   };
 
-  // Mobile full-screen session modal component
+  // Mobile full-screen session modal component with desktop-inspired design
   const MobileSessionModal = ({ sessionId }: { sessionId: string }) => {
     const session = agendaItems?.find(item => item.id.toString() === sessionId);
     if (!session) return null;
 
+    // Get session color styling to match desktop
+    const backgroundColor = 
+      session.color === 'Cherry Red' ? '#dc2626' : 
+      session.color === 'Sunset Orange' ? '#ea580c' : 
+      session.color === 'Golden Yellow' ? '#d97706' : 
+      session.color === 'Fresh Green' ? '#16a34a' : 
+      session.color === 'Ocean Blue' ? '#2563eb' : 
+      session.color === 'Royal Purple' ? '#9333ea' : 
+      session.color === 'Dusty Rose' ? '#e11d48' : 
+      session.color === 'Teal Blue' ? '#0891b2' : 
+      session.color === 'Lime Green' ? '#84cc16' : 
+      session.color === 'Coral Pink' ? '#f97316' : 
+      session.color === 'Lavender' ? '#8b5cf6' : 
+      session.color === 'Sky Blue' ? '#0ea5e9' : 
+      session.color === 'Mint Green' ? '#10b981' : 
+      session.color === 'Peach' ? '#fb7185' : 
+      session.color === 'Olive Green' ? '#65a30d' : 
+      session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6';
+
     return (
-      <div className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-          <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center">
-            <h2 className="text-lg font-bold text-slate-800 truncate">{session.title}</h2>
-            <button
-              onClick={() => setMobileFullScreen(null)}
-              className="p-2 hover:bg-gray-100 rounded-full"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="p-6 space-y-4">
-            <div className="flex items-center justify-between text-sm text-slate-600">
-              <span>{session.startTime} - {session.endTime}</span>
-              <span>{session.duration} min</span>
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200/60">
+          {/* Enhanced Header with Color Accent */}
+          <div 
+            className="relative p-6 text-white"
+            style={{ backgroundColor }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
+            <div className="relative flex justify-between items-start">
+              <div className="flex-1 pr-4">
+                <h2 className="text-xl font-bold leading-tight mb-2" style={{
+                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                  textShadow: '0 2px 4px rgba(0, 0, 0, 0.3)'
+                }}>
+                  {session.title}
+                </h2>
+                {/* Time and Duration Badge */}
+                <div className="flex items-center space-x-3 text-white/90">
+                  <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span className="text-sm font-medium">{session.startTime}</span>
+                  </div>
+                  <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span className="text-sm font-medium">{session.duration} min</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setMobileFullScreen(null)}
+                className="p-2 text-white/70 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 hover:rotate-90"
+              >
+                <X className="w-6 h-6" />
+              </button>
             </div>
-            {session.facilitator && (
-              <div>
-                <h3 className="font-semibold text-slate-700 mb-1">Facilitator</h3>
-                <p className="text-slate-600">{session.facilitator}</p>
+          </div>
+
+          {/* Content Section with Desktop-Style Layout */}
+          <div className="p-6 space-y-6 overflow-y-auto max-h-[60vh]">
+            
+            {/* Facilitator Section - Enhanced Design */}
+            {session.facilitator && session.facilitator.trim() && (
+              <div className="bg-slate-50/60 rounded-2xl p-4 border border-slate-100">
+                <div className="flex items-center space-x-3 mb-2">
+                  <div className="w-8 h-8 bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl flex items-center justify-center">
+                    <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="font-bold text-xs text-slate-500 uppercase tracking-wider">Facilitator</div>
+                    <div className="font-semibold text-slate-800">{session.facilitator}</div>
+                  </div>
+                </div>
               </div>
             )}
-            {session.objective && (
-              <div>
-                <h3 className="font-semibold text-slate-700 mb-1">Objective</h3>
-                <p className="text-slate-600">{session.objective}</p>
+
+            {/* Location Section */}
+            {session.location && session.location.trim() && (
+              <div className="bg-blue-50/60 rounded-2xl p-4 border border-blue-100">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl flex items-center justify-center">
+                    <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="font-bold text-xs text-slate-500 uppercase tracking-wider">Location</div>
+                    <div className="font-semibold text-slate-800">{session.location}</div>
+                  </div>
+                </div>
               </div>
             )}
-            {session.description && (
-              <div>
-                <h3 className="font-semibold text-slate-700 mb-1">Description</h3>
-                <div className="text-slate-600">{renderRichText(session.description)}</div>
+
+            {/* Objective Section - Enhanced with Icon */}
+            {session.objective && session.objective.trim() && (
+              <div className="bg-emerald-50/60 rounded-2xl p-4 border border-emerald-100">
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-bold text-xs text-slate-500 uppercase tracking-wider mb-2">Objective</div>
+                    <div className="text-slate-700 leading-relaxed">{session.objective}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Description Section - Enhanced Typography */}
+            {session.description && session.description.trim() && (
+              <div className="bg-amber-50/60 rounded-2xl p-4 border border-amber-100">
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-amber-100 to-amber-200 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-bold text-xs text-slate-500 uppercase tracking-wider mb-2">Description</div>
+                    <div className="text-slate-700 leading-relaxed">{renderRichText(session.description)}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Resource Links Section - Desktop Style CTA Buttons */}
+            {(session.clickupUrl || session.notesUrl || session.slidesUrl) && (
+              <div className="bg-slate-50/60 rounded-2xl p-4 border border-slate-100">
+                <div className="flex items-center space-x-2 mb-4">
+                  <div className="w-8 h-8 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-xl flex items-center justify-center">
+                    <svg className="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </div>
+                  <div className="font-bold text-xs text-slate-500 uppercase tracking-wider">Resources</div>
+                </div>
+                <div className="grid grid-cols-1 gap-3">
+                  {/* ClickUP Button */}
+                  {session.clickupUrl && (
+                    <a
+                      href={session.clickupUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:shadow-lg active:scale-95"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                      <span>Open ClickUP</span>
+                    </a>
+                  )}
+                  
+                  {/* Notes Button */}
+                  {session.notesUrl && (
+                    <a
+                      href={session.notesUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-medium hover:from-green-600 hover:to-green-700 transition-all duration-200 hover:shadow-lg active:scale-95"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span>Open Notes</span>
+                    </a>
+                  )}
+                  
+                  {/* Slides Button */}
+                  {session.slidesUrl && (
+                    <a
+                      href={session.slidesUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-xl font-medium hover:from-purple-600 hover:to-purple-700 transition-all duration-200 hover:shadow-lg active:scale-95"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 4V2a1 1 0 011-1h8a1 1 0 011 1v2h4a1 1 0 011 1v14a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h4z" />
+                      </svg>
+                      <span>Open Slides</span>
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
