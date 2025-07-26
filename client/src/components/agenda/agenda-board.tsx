@@ -1658,68 +1658,56 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     const isFixed = !!fixedPopover;
     
-    // Smart positioning: determine if popover should appear on left or right
-    const popoverWidth = 384; // w-96 = 24rem = 384px
+    // Google Calendar-style positioning: larger popover, closer to tile
+    const popoverWidth = isInEditMode ? 520 : 450; // Larger popover for better UX
     const screenWidth = window.innerWidth;
     const screenHeight = window.innerHeight;
     
     // Calculate available space in each direction
     const spaceOnRight = screenWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
-    const spaceBelow = screenHeight - popoverData.rect.top;
+    const spaceBelow = screenHeight - popoverData.rect.bottom;
     const spaceAbove = popoverData.rect.top;
     
-    // Horizontal positioning
-    const showOnLeft = spaceOnRight < popoverWidth + 32 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 32);
+    // Smart horizontal positioning - closer to tile, like Google Calendar
+    const showOnLeft = spaceOnRight < popoverWidth + 16 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 16);
     const leftPosition = showOnLeft 
-      ? `${Math.max(16, popoverData.rect.left - popoverWidth - 16)}px`
-      : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 16)}px`;
+      ? `${Math.max(16, popoverData.rect.left - popoverWidth - 8)}px`  // Only 8px gap from tile
+      : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 8)}px`; // Only 8px gap from tile
     
-    // Vertical positioning - always ensure popover fits in viewport
-    const maxAvailableHeight = Math.max(200, screenHeight - 64); // Minimum 200px, with 32px margin on top/bottom
-    let topPosition = popoverData.rect.top;
+    // Vertical positioning - align with tile center, ensure viewport fit
+    const tileCenterY = popoverData.rect.top + (popoverData.rect.height / 2);
+    const estimatedContentHeight = isInEditMode ? Math.min(700, screenHeight * 0.85) : Math.min(500, screenHeight * 0.7);
+    let topPosition = tileCenterY - (estimatedContentHeight / 2);
     
-    // If popover would extend beyond bottom, adjust position
-    const estimatedContentHeight = Math.min(600, maxAvailableHeight); // Reasonable estimate
-    if (topPosition + estimatedContentHeight > screenHeight - 32) {
-      topPosition = Math.max(32, screenHeight - estimatedContentHeight - 32);
+    // Ensure popover fits in viewport with padding
+    const viewportPadding = 20;
+    if (topPosition < viewportPadding) {
+      topPosition = viewportPadding;
+    } else if (topPosition + estimatedContentHeight > screenHeight - viewportPadding) {
+      topPosition = screenHeight - estimatedContentHeight - viewportPadding;
     }
-    
-    // Ensure popover doesn't go above screen
-    topPosition = Math.max(32, topPosition);
     
     return (
       <div 
-        className={`fixed bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/60 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
-          isInEditMode ? 'w-[500px]' : 'w-96'
+        className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
+          isInEditMode ? 'w-[520px]' : 'w-[450px]'
         }`}
         data-popover="fixed"
         style={{
           left: leftPosition,
           top: `${topPosition}px`,
-          height: isInEditMode 
-            ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
-            : `${Math.min(400, screenHeight - topPosition - 32)}px`,
-          maxHeight: isInEditMode 
-            ? `${Math.min(Math.max(600, screenHeight * 0.8), screenHeight - topPosition - 32)}px`
-            : `${Math.min(400, screenHeight - topPosition - 32)}px`
+          height: `${estimatedContentHeight}px`,
+          maxHeight: `${estimatedContentHeight}px`,
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
         }}
-
       >
-        {/* Arrow indicator - positioned relative to tile */}
         <div 
-          className={`absolute w-3 h-3 bg-white/95 border border-slate-200/60 transform rotate-45 ${
-            showOnLeft ? 'right-[-6px] border-l-0 border-b-0' : 'left-[-6px] border-r-0 border-t-0'
-          }`}
-          style={{
-            top: `${Math.max(8, Math.min(popoverData.rect.top - topPosition + 12, 32))}px`
-          }}
-        />
-        <div 
-          className={`overflow-y-auto popover-scroll ${isInEditMode ? 'p-3' : 'p-6'}`} 
+          className={`overflow-y-auto popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
           style={{ 
-            height: isInEditMode ? 'calc(100% - 10px)' : 'calc(100% - 20px)',
-            maxHeight: isInEditMode ? 'calc(100% - 10px)' : 'calc(100% - 20px)'
+            height: '100%',
+            maxHeight: '100%'
           }}
         >
           <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
@@ -1846,9 +1834,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     setFixedPopover(null);
                     setEditMode(null);
                   }}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-slate-500 hover:to-slate-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                  title="Close"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
                 </button>
               </div>
             </div>
