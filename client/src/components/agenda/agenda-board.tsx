@@ -1801,19 +1801,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       </svg>
                       <span>Save</span>
                     </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditMode(null);
-                        setEditFormData({});
-                      }}
-                      className="flex items-center space-x-2 px-3 py-2 bg-gray-500 text-white rounded-lg text-sm font-medium hover:bg-gray-600 transition-colors"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                      <span>Cancel</span>
-                    </button>
+
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
