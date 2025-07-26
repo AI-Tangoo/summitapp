@@ -98,27 +98,33 @@ export default function Header() {
                       </Link>
                     ))}
                   </nav>
-                ) : (
-                  // Mobile navigation - show menu hint
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
-                    <div className="flex flex-col space-y-0.5">
-                      <div className="w-4 h-0.5 bg-blue-600 rounded"></div>
-                      <div className="w-4 h-0.5 bg-blue-600 rounded"></div>
-                      <div className="w-4 h-0.5 bg-blue-600 rounded"></div>
-                    </div>
-                    <span className="text-sm font-medium text-blue-700">Menu</span>
-                  </div>
-                )}
+                ) : null}
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className={`relative ${isMobile ? 'h-8 w-8' : 'h-10 w-10'} rounded-full`}>
-                      <Avatar className={`${isMobile ? 'h-8 w-8' : 'h-10 w-10'}`}>
-                        <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-                        <AvatarFallback className={`${isMobile ? 'text-xs' : ''}`}>
-                          {user?.firstName?.[0]}{user?.lastName?.[0]}
-                        </AvatarFallback>
-                      </Avatar>
+                    <Button variant="ghost" className={`relative ${isMobile ? 'h-10 w-auto px-3' : 'h-10 w-10'} rounded-full ${isMobile ? 'bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200' : ''}`}>
+                      {isMobile ? (
+                        <div className="flex items-center gap-2">
+                          <div className="flex flex-col space-y-0.5">
+                            <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                            <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                            <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                          </div>
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
+                            <AvatarFallback className="text-xs">
+                              {user?.firstName?.[0]}{user?.lastName?.[0]}
+                            </AvatarFallback>
+                          </Avatar>
+                        </div>
+                      ) : (
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
+                          <AvatarFallback>
+                            {user?.firstName?.[0]}{user?.lastName?.[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className={`${isMobile ? 'w-64' : 'w-56'}`} align="end">

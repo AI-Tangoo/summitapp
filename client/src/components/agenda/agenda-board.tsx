@@ -1582,7 +1582,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       
       {/* Mobile Session List - Clean List View */}
       {isMobile ? (
-        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
+        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth', overscrollBehavior: 'contain' }}>
           <div className="space-y-4">
             {(() => {
               const currentDay = agendaByDay[dayKeys[currentDayIndex]];
@@ -2160,7 +2160,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           }}
         >
           <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
-          {/* Elegant Header with Action Buttons */}
+          {/* Clean White Header with Professional Styling */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
               {isInEditMode ? (
@@ -2185,7 +2185,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   </div>
                 </div>
               ) : (
-                <h3 className="font-bold text-slate-900 text-lg leading-tight break-words pr-2 flex-1">
+                <h3 className="font-bold text-slate-900 text-xl leading-tight break-words pr-2 flex-1">
                   {item.title}
                 </h3>
               )}
