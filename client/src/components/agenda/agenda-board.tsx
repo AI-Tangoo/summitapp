@@ -1225,49 +1225,47 @@ const AgendaBoard = React.memo(function AgendaBoard({
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200/60">
-          {/* Enhanced Header with Color Accent */}
-          <div 
-            className="relative p-6 text-white"
-            style={{ backgroundColor }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
-            <div className="relative flex justify-between items-start">
+          {/* Clean White Header with Professional Styling */}
+          <div className="p-6 bg-white border-b border-slate-100">
+            <div className="flex justify-between items-start">
               <div className="flex-1 pr-4">
-                <h2 className="text-xl font-bold leading-tight mb-2" style={{
-                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                  textShadow: '0 2px 4px rgba(0, 0, 0, 0.3)'
+                <h2 className="text-xl font-bold leading-tight mb-3 text-slate-900" style={{
+                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif'
                 }}>
                   {session.title}
                 </h2>
-                {/* Time and Duration Badge */}
-                <div className="flex flex-wrap items-center gap-2 text-white/90">
-                  <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
-                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span className="text-sm font-medium whitespace-nowrap">{session.startTime}</span>
-                  </div>
-                  {session.endTime && (
-                    <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
+                {/* Time and Duration Information */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {session.startTime && (
+                    <div className="flex items-center space-x-1 bg-gradient-to-r from-green-50 to-green-100 text-green-700 rounded-lg px-3 py-1.5">
                       <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
-                      <span className="text-sm font-medium whitespace-nowrap">{session.endTime}</span>
+                      <span className="text-sm font-semibold">{session.startTime}</span>
                     </div>
                   )}
-                  <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
+                  {session.endTime && (
+                    <div className="flex items-center space-x-1 bg-gradient-to-r from-red-50 to-red-100 text-red-700 rounded-lg px-3 py-1.5">
+                      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span className="text-sm font-semibold">{session.endTime}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center space-x-1 bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-lg px-3 py-1.5">
                     <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span className="text-sm font-medium whitespace-nowrap">{session.duration} min</span>
+                    <span className="text-sm font-semibold">{session.duration} min</span>
                   </div>
                 </div>
               </div>
               <button
                 onClick={() => setMobileFullScreen(null)}
-                className="p-2 text-white/70 hover:text-white hover:bg-white/20 rounded-xl transition-all duration-200 hover:rotate-90"
+                className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-slate-500 hover:to-slate-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                title="Close"
               >
-                <X className="w-6 h-6" />
+                <X className="w-6 h-6 transition-transform group-hover:rotate-90" />
               </button>
             </div>
           </div>
