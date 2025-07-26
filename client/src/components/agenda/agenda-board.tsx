@@ -1415,219 +1415,84 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
       
-      {/* Mobile Single-Day Calendar Grid */}
+      {/* Mobile Session List - Clean List View */}
       {isMobile ? (
-        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-          <div className="grid shadow-inner relative" style={{ 
-            minHeight: `${18 * 60 + 48}px`, // Smaller height for mobile
-            gridTemplateColumns: `48px 1fr` // Compact time column + single day
-          }}>
-            {/* Mobile Compact Time Column */}
-            <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
-              {Array.from({ length: 18 }, (_, i) => {
-                const hour = 6 + i;
-                const hourNumber = hour.toString();
-                const showTimeLabel = hour !== 6;
-                
-                return (
-                  <div key={hour} className="h-[60px] border-b border-slate-100/60 px-1 relative">
-                    {showTimeLabel && (
-                      <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                        <div className="text-sm font-semibold text-slate-700 leading-none">
-                          {hourNumber}
-                        </div>
-                      </div>
-                    )}
-                    <div className="absolute top-0 right-0 w-1 h-px bg-slate-200"></div>
-                  </div>
-                );
-              })}
-            </div>
-            
-            {/* Mobile Single Day Column */}
+        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6">
+          <div className="space-y-4">
             {(() => {
               const currentDay = agendaByDay[dayKeys[currentDayIndex]];
               if (!currentDay?.items || currentDay.items.length === 0) {
                 return (
-                  <div className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 flex items-center justify-center">
-                    <div className="text-center py-12">
-                      <div className="text-gray-400 text-lg mb-2">No sessions scheduled</div>
-                      <p className="text-gray-500 text-sm">for {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}</p>
-                    </div>
+                  <div className="text-center py-12">
+                    <div className="text-gray-400 text-lg mb-2">No sessions scheduled</div>
+                    <p className="text-gray-500 text-sm">for {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}</p>
                   </div>
                 );
               }
-              
-              return (
-                <div className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+
+              // Sort sessions chronologically
+              const sortedItems = currentDay.items.sort((a, b) => {
+                const parseTime = (timeStr: string) => {
+                  if (!timeStr) return 0;
+                  const [time, period] = timeStr.split(' ');
+                  const [hours, minutes] = time.split(':').map(Number);
+                  let hour24 = hours;
+                  if (period === 'PM' && hours !== 12) hour24 += 12;
+                  if (period === 'AM' && hours === 12) hour24 = 0;
+                  return hour24 * 60 + (minutes || 0);
+                };
+                
+                return parseTime(a.startTime) - parseTime(b.startTime);
+              });
+
+              return sortedItems.map((session: AgendaItem) => (
+                <div
+                  key={session.id}
+                  onClick={() => setMobileFullScreen(session.id.toString())}
+                  className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/60 p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl"
+                  style={{
+                    borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' : 
+                                   session.color === 'Sunset Orange' ? '#ea580c' : 
+                                   session.color === 'Golden Yellow' ? '#d97706' : 
+                                   session.color === 'Fresh Green' ? '#16a34a' : 
+                                   session.color === 'Ocean Blue' ? '#2563eb' : 
+                                   session.color === 'Royal Purple' ? '#9333ea' : 
+                                   session.color === 'Dusty Rose' ? '#e11d48' : 
+                                   session.color === 'Teal Blue' ? '#0891b2' : 
+                                   session.color === 'Lime Green' ? '#84cc16' : 
+                                   session.color === 'Coral Pink' ? '#f97316' : 
+                                   session.color === 'Lavender' ? '#8b5cf6' : 
+                                   session.color === 'Sky Blue' ? '#0ea5e9' : 
+                                   session.color === 'Mint Green' ? '#10b981' : 
+                                   session.color === 'Peach' ? '#fb7185' : 
+                                   session.color === 'Olive Green' ? '#65a30d' : 
+                                   session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6',
+                    borderLeftWidth: '5px'
+                  }}
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-bold text-slate-800 text-lg flex-1 pr-3 leading-tight">
+                      {session.title}
+                    </h3>
+                    <div className="text-right text-sm text-slate-500 flex-shrink-0 bg-slate-50 rounded-lg px-3 py-2">
+                      <div className="font-semibold text-slate-700">{session.startTime}</div>
+                      <div className="text-xs">{session.duration} min</div>
+                    </div>
+                  </div>
                   
-                  {/* Mobile Time Grid - 18 hours (6 AM to 11 PM) */}
-                  {Array.from({ length: 18 }, (_, i) => (
-                    <div key={i} className="h-[60px] border-b border-slate-100/40"></div>
-                  ))}
+                  {session.facilitator && (
+                    <div className="text-sm text-slate-600 mb-3 bg-slate-50/60 rounded-lg p-3">
+                      <span className="font-semibold text-slate-700">Facilitator:</span> {session.facilitator}
+                    </div>
+                  )}
                   
-                  {/* Mobile Session Tiles - Anti-Overlap System */}
-                  {(() => {
-                    const dayItems = currentDay.items
-                      .sort((a, b) => {
-                        // Parse start times and sort chronologically
-                        const parseTime = (timeStr: string) => {
-                          if (!timeStr) return 0;
-                          const [time, period] = timeStr.split(' ');
-                          const [hours, minutes] = time.split(':').map(Number);
-                          let hour24 = hours;
-                          if (period === 'PM' && hours !== 12) hour24 += 12;
-                          if (period === 'AM' && hours === 12) hour24 = 0;
-                          return hour24 * 60 + (minutes || 0);
-                        };
-                        
-                        return parseTime(a.startTime) - parseTime(b.startTime);
-                      });
-
-                    // Anti-overlap algorithm: track occupied space and position tiles intelligently
-                    const occupiedSpaces: Array<{top: number, bottom: number, column: number}> = [];
-                    const maxColumns = 3; // Max 3 columns for mobile
-                    
-                    return dayItems.map((session, sessionIndex) => {
-                      // Calculate position and height for mobile tiles
-                      const startTime = session.startTime;
-                      const duration = session.duration || 60;
-                      
-                      let topPosition = 0;
-                      let tileHeight = Math.max(80, Math.min((duration / 60) * 60, 200)); // Min 80px, max 200px height
-                      
-                      if (startTime) {
-                        const [time, period] = startTime.split(' ');
-                        const [hours, minutes] = time.split(':').map(Number);
-                        let hour24 = hours;
-                        
-                        if (period === 'PM' && hours !== 12) {
-                          hour24 += 12;
-                        } else if (period === 'AM' && hours === 12) {
-                          hour24 = 0;
-                        }
-                        
-                        const hoursFromStart = hour24 - 6;
-                        const minutesFromStart = (minutes || 0);
-                        topPosition = (hoursFromStart * 60) + minutesFromStart;
-                        
-                        if (topPosition < 0) topPosition = 0;
-                        if (topPosition > (18 * 60)) topPosition = 18 * 60 - tileHeight;
-                      }
-
-                      // Find available column to prevent overlapping
-                      let column = 0;
-                      const proposedBottom = topPosition + tileHeight;
-                      
-                      for (let col = 0; col < maxColumns; col++) {
-                        const hasOverlap = occupiedSpaces.some(space => 
-                          space.column === col && 
-                          ((topPosition >= space.top && topPosition < space.bottom) ||
-                           (proposedBottom > space.top && proposedBottom <= space.bottom) ||
-                           (topPosition <= space.top && proposedBottom >= space.bottom))
-                        );
-                        
-                        if (!hasOverlap) {
-                          column = col;
-                          break;
-                        }
-                      }
-                      
-                      // Record this tile's space
-                      occupiedSpaces.push({
-                        top: topPosition,
-                        bottom: proposedBottom,
-                        column: column
-                      });
-
-                      // Calculate horizontal positioning based on column
-                      const columnWidth = 100 / maxColumns;
-                      const leftPercent = (column * columnWidth) + 1;
-                      const rightPercent = 100 - ((column + 1) * columnWidth) + 1;
-
-                      // Mobile-optimized tile styling with same color system as desktop
-                      const backgroundColor = 
-                        session.color === 'Cherry Red' ? '#dc2626' : 
-                        session.color === 'Sunset Orange' ? '#ea580c' : 
-                        session.color === 'Golden Yellow' ? '#d97706' : 
-                        session.color === 'Fresh Green' ? '#16a34a' : 
-                        session.color === 'Ocean Blue' ? '#2563eb' : 
-                        session.color === 'Royal Purple' ? '#9333ea' : 
-                        session.color === 'Dusty Rose' ? '#e11d48' : 
-                        session.color === 'Teal Blue' ? '#0891b2' : 
-                        session.color === 'Lime Green' ? '#84cc16' : 
-                        session.color === 'Coral Pink' ? '#f97316' : 
-                        session.color === 'Lavender' ? '#8b5cf6' : 
-                        session.color === 'Sky Blue' ? '#0ea5e9' : 
-                        session.color === 'Mint Green' ? '#10b981' : 
-                        session.color === 'Peach' ? '#fb7185' : 
-                        session.color === 'Olive Green' ? '#65a30d' : 
-                        session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6';
-
-                      return (
-                        <div
-                          key={session.id}
-                          className="absolute rounded-xl shadow-lg cursor-pointer transition-all duration-200 hover:shadow-xl hover:scale-[1.02] active:scale-95 border-2 border-white/20 backdrop-blur-sm"
-                          style={{
-                            top: `${topPosition}px`,
-                            left: `${leftPercent}%`,
-                            right: `${rightPercent}%`,
-                            height: `${tileHeight}px`,
-                            backgroundColor,
-                            zIndex: 10 + sessionIndex, // Unique z-index for each tile
-                            minHeight: '80px',
-                            maxWidth: `${columnWidth - 2}%`,
-                          }}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setMobileFullScreen(session.id.toString());
-                          }}
-                        >
-                          <div className="p-3 h-full flex flex-col justify-between text-white relative">
-                            {/* Title - Always show for mobile */}
-                            <div 
-                              className="font-bold text-sm leading-tight text-left"
-                              style={{
-                                fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                textShadow: '0 2px 4px rgba(0, 0, 0, 0.4)',
-                                overflow: 'hidden',
-                                display: '-webkit-box',
-                                WebkitLineClamp: column > 0 ? 3 : 2, // More lines for narrower tiles
-                                WebkitBoxOrient: 'vertical'
-                              }}
-                              title={session.title}
-                            >
-                              {session.title}
-                            </div>
-                            
-                            {/* Time badge - Always show start time */}
-                            {startTime && (
-                              <div 
-                                className="text-white font-semibold text-xs leading-tight text-center bg-black/40 px-2 py-1 rounded-lg border border-white/30 mt-2"
-                                style={{
-                                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                  backdropFilter: 'blur(8px)',
-                                  textShadow: '0 1px 2px rgba(0, 0, 0, 0.6)'
-                                }}
-                              >
-                                {startTime}
-                                {duration && duration !== 60 && (
-                                  <div className="text-xs opacity-90 mt-0.5">{duration}min</div>
-                                )}
-                              </div>
-                            )}
-                            
-                            {/* Column indicator for debugging - remove in production */}
-                            {column > 0 && (
-                              <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-white/60 text-xs"></div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    });
-                  })()}
+                  {session.objective && (
+                    <div className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                      {session.objective}
+                    </div>
+                  )}
                 </div>
-              );
+              ));
             })()}
           </div>
         </div>
