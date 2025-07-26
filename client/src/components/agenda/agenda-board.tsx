@@ -1466,7 +1466,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     <div key={i} className="h-[60px] border-b border-slate-100/40"></div>
                   ))}
                   
-                  {/* Mobile Session Tiles - Chronologically Ordered */}
+                  {/* Mobile Session Tiles - Anti-Overlap System */}
                   {(() => {
                     const dayItems = currentDay.items
                       .sort((a, b) => {
@@ -1484,13 +1484,17 @@ const AgendaBoard = React.memo(function AgendaBoard({
                         return parseTime(a.startTime) - parseTime(b.startTime);
                       });
 
-                    return dayItems.map((session) => {
+                    // Anti-overlap algorithm: track occupied space and position tiles intelligently
+                    const occupiedSpaces: Array<{top: number, bottom: number, column: number}> = [];
+                    const maxColumns = 3; // Max 3 columns for mobile
+                    
+                    return dayItems.map((session, sessionIndex) => {
                       // Calculate position and height for mobile tiles
                       const startTime = session.startTime;
                       const duration = session.duration || 60;
                       
                       let topPosition = 0;
-                      let tileHeight = Math.max(60, (duration / 60) * 60); // Minimum 60px height
+                      let tileHeight = Math.max(80, Math.min((duration / 60) * 60, 200)); // Min 80px, max 200px height
                       
                       if (startTime) {
                         const [time, period] = startTime.split(' ');
@@ -1510,6 +1514,36 @@ const AgendaBoard = React.memo(function AgendaBoard({
                         if (topPosition < 0) topPosition = 0;
                         if (topPosition > (18 * 60)) topPosition = 18 * 60 - tileHeight;
                       }
+
+                      // Find available column to prevent overlapping
+                      let column = 0;
+                      const proposedBottom = topPosition + tileHeight;
+                      
+                      for (let col = 0; col < maxColumns; col++) {
+                        const hasOverlap = occupiedSpaces.some(space => 
+                          space.column === col && 
+                          ((topPosition >= space.top && topPosition < space.bottom) ||
+                           (proposedBottom > space.top && proposedBottom <= space.bottom) ||
+                           (topPosition <= space.top && proposedBottom >= space.bottom))
+                        );
+                        
+                        if (!hasOverlap) {
+                          column = col;
+                          break;
+                        }
+                      }
+                      
+                      // Record this tile's space
+                      occupiedSpaces.push({
+                        top: topPosition,
+                        bottom: proposedBottom,
+                        column: column
+                      });
+
+                      // Calculate horizontal positioning based on column
+                      const columnWidth = 100 / maxColumns;
+                      const leftPercent = (column * columnWidth) + 1;
+                      const rightPercent = 100 - ((column + 1) * columnWidth) + 1;
 
                       // Mobile-optimized tile styling with same color system as desktop
                       const backgroundColor = 
@@ -1533,29 +1567,32 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       return (
                         <div
                           key={session.id}
-                          className="absolute left-1 right-1 rounded-lg shadow-md cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-95 border border-white/30"
+                          className="absolute rounded-xl shadow-lg cursor-pointer transition-all duration-200 hover:shadow-xl hover:scale-[1.02] active:scale-95 border-2 border-white/20 backdrop-blur-sm"
                           style={{
                             top: `${topPosition}px`,
+                            left: `${leftPercent}%`,
+                            right: `${rightPercent}%`,
                             height: `${tileHeight}px`,
                             backgroundColor,
-                            zIndex: 10,
-                            minHeight: '60px'
+                            zIndex: 10 + sessionIndex, // Unique z-index for each tile
+                            minHeight: '80px',
+                            maxWidth: `${columnWidth - 2}%`,
                           }}
                           onClick={(e) => {
                             e.preventDefault();
                             setMobileFullScreen(session.id.toString());
                           }}
                         >
-                          <div className="p-2 h-full flex flex-col justify-start text-white">
+                          <div className="p-3 h-full flex flex-col justify-between text-white relative">
                             {/* Title - Always show for mobile */}
                             <div 
-                              className="font-bold text-sm leading-tight mb-1 text-left"
+                              className="font-bold text-sm leading-tight text-left"
                               style={{
                                 fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',
+                                textShadow: '0 2px 4px rgba(0, 0, 0, 0.4)',
                                 overflow: 'hidden',
                                 display: '-webkit-box',
-                                WebkitLineClamp: 2,
+                                WebkitLineClamp: column > 0 ? 3 : 2, // More lines for narrower tiles
                                 WebkitBoxOrient: 'vertical'
                               }}
                               title={session.title}
@@ -1563,18 +1600,26 @@ const AgendaBoard = React.memo(function AgendaBoard({
                               {session.title}
                             </div>
                             
-                            {/* Time badge for sessions > 45 minutes */}
-                            {duration > 45 && startTime && (
+                            {/* Time badge - Always show start time */}
+                            {startTime && (
                               <div 
-                                className="text-white font-medium text-xs leading-tight text-left bg-black/30 px-2 py-1 rounded border border-white/20 mt-auto"
+                                className="text-white font-semibold text-xs leading-tight text-center bg-black/40 px-2 py-1 rounded-lg border border-white/30 mt-2"
                                 style={{
                                   fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                  backdropFilter: 'blur(4px)',
-                                  textShadow: '0 1px 1px rgba(0, 0, 0, 0.5)'
+                                  backdropFilter: 'blur(8px)',
+                                  textShadow: '0 1px 2px rgba(0, 0, 0, 0.6)'
                                 }}
                               >
-                                {startTime} ({duration} min)
+                                {startTime}
+                                {duration && duration !== 60 && (
+                                  <div className="text-xs opacity-90 mt-0.5">{duration}min</div>
+                                )}
                               </div>
+                            )}
+                            
+                            {/* Column indicator for debugging - remove in production */}
+                            {column > 0 && (
+                              <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-white/60 text-xs"></div>
                             )}
                           </div>
                         </div>
