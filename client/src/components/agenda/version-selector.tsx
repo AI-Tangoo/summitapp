@@ -699,21 +699,80 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   const selectedVersion = versions.find(v => v.id === selectedVersionId);
 
+  // Mobile-specific simple version selector
+  if (isMobile) {
+    return (
+      <div className="mb-6 mx-4">
+        <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl p-4 border border-slate-200/40 shadow-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-sm">
+              <Calendar className="h-4 w-4 text-white" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-800">Agenda Version</h3>
+          </div>
+          
+          {/* Simple Version Dropdown for Mobile */}
+          <Select 
+            value={selectedVersionId?.toString() || ""} 
+            onValueChange={(value) => onVersionChange(parseInt(value))}
+          >
+            <SelectTrigger className="w-full bg-white border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <SelectValue placeholder="Select agenda version">
+                {selectedVersion ? (
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${
+                      selectedVersion.status === 'active' ? 'bg-emerald-500' : 
+                      selectedVersion.status === 'finalized' ? 'bg-blue-500' : 
+                      'bg-slate-400'
+                    }`} />
+                    <span className="font-medium">{selectedVersion.name}</span>
+                    <span className="text-xs text-slate-500 ml-1">
+                      ({selectedVersion.status})
+                    </span>
+                  </div>
+                ) : (
+                  "Select version"
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {versions.map((version) => (
+                <SelectItem key={version.id} value={version.id.toString()}>
+                  <div className="flex items-center gap-2 w-full">
+                    <div className={`w-2 h-2 rounded-full ${
+                      version.status === 'active' ? 'bg-emerald-500' : 
+                      version.status === 'finalized' ? 'bg-blue-500' : 
+                      'bg-slate-400'
+                    }`} />
+                    <span className="font-medium">{version.name}</span>
+                    <span className="text-xs text-slate-500 ml-auto">
+                      ({version.status})
+                    </span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`mb-8 ${isMobile ? 'mx-4' : ''}`} style={{ scrollBehavior: 'auto' }}>
+    <div className="mb-8" style={{ scrollBehavior: 'auto' }}>
       {/* Elegant Version Management Header */}
-      <div className={`bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl ${isMobile ? 'p-4' : 'p-6'} border border-slate-200/40 shadow-sm`}>
-        <div className={`flex items-center justify-between ${isMobile ? 'mb-4' : 'mb-6'}`}>
+      <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl p-6 border border-slate-200/40 shadow-sm">
+        <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-sm">
               <Calendar className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h3 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-slate-800`}>Agenda Versions</h3>
-              {!isMobile && <p className="text-sm text-slate-500 mt-0.5">Manage your summit planning versions</p>}
+              <h3 className="text-xl font-semibold text-slate-800">Agenda Versions</h3>
+              <p className="text-sm text-slate-500 mt-0.5">Manage your summit planning versions</p>
             </div>
           </div>
-          {canManageVersions && !isMobile && (
+          {canManageVersions && (
             <div className="flex gap-3">
               <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
                 <DialogTrigger asChild>
