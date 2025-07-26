@@ -1249,42 +1249,59 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {/* Mobile full-screen session modal */}
       {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
 
-      {/* Mobile Day Navigation Header - shown only on mobile */}
+      {/* Mobile Optimized Day Navigation Header */}
       {isMobile && (
-        <div className="sticky top-0 z-50 bg-white border-b border-slate-200 px-4 py-3">
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => navigateDay('prev')}
-              disabled={currentDayIndex === 0}
-              className={`p-2 rounded-lg ${
-                currentDayIndex === 0
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-blue-600 hover:bg-blue-50'
-              }`}
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            
-            <div className="text-center">
-              <h2 className="text-lg font-bold text-slate-800">
-                {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {currentDayIndex + 1} of {dayKeys.length}
-              </p>
+        <div className="sticky top-0 z-50 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg">
+          <div className="px-4 py-4">
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => navigateDay('prev')}
+                disabled={currentDayIndex === 0}
+                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+
+              <div className="text-center flex-1 px-4">
+                <h2 className="font-bold text-white text-xl tracking-wide">
+                  {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}
+                </h2>
+                <div className="flex items-center justify-center space-x-4 mt-1">
+                  <p className="text-blue-100 text-sm font-medium">
+                    {(() => {
+                      const currentDay = agendaByDay[dayKeys[currentDayIndex]];
+                      return currentDay?.items ? `${currentDay.items.length} sessions` : 'No sessions';
+                    })()}
+                  </p>
+                  <div className="text-blue-200 text-xs">
+                    {currentDayIndex + 1} of {dayKeys.length}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigateDay('next')}
+                disabled={currentDayIndex === dayKeys.length - 1}
+                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
             </div>
             
-            <button
-              onClick={() => navigateDay('next')}
-              disabled={currentDayIndex === dayKeys.length - 1}
-              className={`p-2 rounded-lg ${
-                currentDayIndex === dayKeys.length - 1
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-blue-600 hover:bg-blue-50'
-              }`}
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+            {/* Mobile Day Indicators */}
+            <div className="flex justify-center space-x-2 mt-3">
+              {dayKeys.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setCurrentDayIndex(index)}
+                  className={`w-2 h-2 rounded-full transition-all duration-200 ${
+                    index === currentDayIndex 
+                      ? 'bg-white shadow-sm' 
+                      : 'bg-white/30 hover:bg-white/50'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -1398,58 +1415,174 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
       
-      {/* Mobile Session List - List view for mobile */}
+      {/* Mobile Single-Day Calendar Grid */}
       {isMobile ? (
-        <div className="flex-1 overflow-auto bg-white px-4 py-6">
-          <div className="space-y-4">
+        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+          <div className="grid shadow-inner relative" style={{ 
+            minHeight: `${18 * 60 + 48}px`, // Smaller height for mobile
+            gridTemplateColumns: `48px 1fr` // Compact time column + single day
+          }}>
+            {/* Mobile Compact Time Column */}
+            <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+              {Array.from({ length: 18 }, (_, i) => {
+                const hour = 6 + i;
+                const hourNumber = hour.toString();
+                const showTimeLabel = hour !== 6;
+                
+                return (
+                  <div key={hour} className="h-[60px] border-b border-slate-100/60 px-1 relative">
+                    {showTimeLabel && (
+                      <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                        <div className="text-sm font-semibold text-slate-700 leading-none">
+                          {hourNumber}
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute top-0 right-0 w-1 h-px bg-slate-200"></div>
+                  </div>
+                );
+              })}
+            </div>
+            
+            {/* Mobile Single Day Column */}
             {(() => {
               const currentDay = agendaByDay[dayKeys[currentDayIndex]];
               if (!currentDay?.items || currentDay.items.length === 0) {
                 return (
-                  <div className="text-center py-12">
-                    <div className="text-gray-400 text-lg mb-2">No sessions scheduled</div>
-                    <p className="text-gray-500 text-sm">for {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}</p>
+                  <div className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 flex items-center justify-center">
+                    <div className="text-center py-12">
+                      <div className="text-gray-400 text-lg mb-2">No sessions scheduled</div>
+                      <p className="text-gray-500 text-sm">for {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}</p>
+                    </div>
                   </div>
                 );
               }
+              
+              return (
+                <div className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+                  
+                  {/* Mobile Time Grid - 18 hours (6 AM to 11 PM) */}
+                  {Array.from({ length: 18 }, (_, i) => (
+                    <div key={i} className="h-[60px] border-b border-slate-100/40"></div>
+                  ))}
+                  
+                  {/* Mobile Session Tiles - Chronologically Ordered */}
+                  {(() => {
+                    const dayItems = currentDay.items
+                      .sort((a, b) => {
+                        // Parse start times and sort chronologically
+                        const parseTime = (timeStr: string) => {
+                          if (!timeStr) return 0;
+                          const [time, period] = timeStr.split(' ');
+                          const [hours, minutes] = time.split(':').map(Number);
+                          let hour24 = hours;
+                          if (period === 'PM' && hours !== 12) hour24 += 12;
+                          if (period === 'AM' && hours === 12) hour24 = 0;
+                          return hour24 * 60 + (minutes || 0);
+                        };
+                        
+                        return parseTime(a.startTime) - parseTime(b.startTime);
+                      });
 
-              return currentDay.items.map((session: AgendaItem) => (
-                <div
-                  key={session.id}
-                  onClick={() => setMobileFullScreen(session.id.toString())}
-                  className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm active:scale-95 transition-transform duration-200"
-                  style={{
-                    borderLeftColor: session.color === 'blue' ? '#3b82f6' : 
-                                   session.color === 'Cherry Red' ? '#dc2626' :
-                                   session.color === 'Aura Indigo' ? '#6366f1' :
-                                   session.color === 'Olive Green' ? '#65a30d' : 
-                                   session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6',
-                    borderLeftWidth: '4px'
-                  }}
-                >
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-semibold text-slate-800 text-lg flex-1 pr-2">
-                      {session.title}
-                    </h3>
-                    <div className="text-right text-sm text-slate-500 flex-shrink-0">
-                      <div>{session.startTime}</div>
-                      <div>{session.duration} min</div>
-                    </div>
-                  </div>
-                  
-                  {session.facilitator && (
-                    <div className="text-sm text-slate-600 mb-2">
-                      <span className="font-medium">Facilitator:</span> {session.facilitator}
-                    </div>
-                  )}
-                  
-                  {session.objective && (
-                    <div className="text-sm text-slate-600 line-clamp-2">
-                      {session.objective}
-                    </div>
-                  )}
+                    return dayItems.map((session) => {
+                      // Calculate position and height for mobile tiles
+                      const startTime = session.startTime;
+                      const duration = session.duration || 60;
+                      
+                      let topPosition = 0;
+                      let tileHeight = Math.max(60, (duration / 60) * 60); // Minimum 60px height
+                      
+                      if (startTime) {
+                        const [time, period] = startTime.split(' ');
+                        const [hours, minutes] = time.split(':').map(Number);
+                        let hour24 = hours;
+                        
+                        if (period === 'PM' && hours !== 12) {
+                          hour24 += 12;
+                        } else if (period === 'AM' && hours === 12) {
+                          hour24 = 0;
+                        }
+                        
+                        const hoursFromStart = hour24 - 6;
+                        const minutesFromStart = (minutes || 0);
+                        topPosition = (hoursFromStart * 60) + minutesFromStart;
+                        
+                        if (topPosition < 0) topPosition = 0;
+                        if (topPosition > (18 * 60)) topPosition = 18 * 60 - tileHeight;
+                      }
+
+                      // Mobile-optimized tile styling with same color system as desktop
+                      const backgroundColor = 
+                        session.color === 'Cherry Red' ? '#dc2626' : 
+                        session.color === 'Sunset Orange' ? '#ea580c' : 
+                        session.color === 'Golden Yellow' ? '#d97706' : 
+                        session.color === 'Fresh Green' ? '#16a34a' : 
+                        session.color === 'Ocean Blue' ? '#2563eb' : 
+                        session.color === 'Royal Purple' ? '#9333ea' : 
+                        session.color === 'Dusty Rose' ? '#e11d48' : 
+                        session.color === 'Teal Blue' ? '#0891b2' : 
+                        session.color === 'Lime Green' ? '#84cc16' : 
+                        session.color === 'Coral Pink' ? '#f97316' : 
+                        session.color === 'Lavender' ? '#8b5cf6' : 
+                        session.color === 'Sky Blue' ? '#0ea5e9' : 
+                        session.color === 'Mint Green' ? '#10b981' : 
+                        session.color === 'Peach' ? '#fb7185' : 
+                        session.color === 'Olive Green' ? '#65a30d' : 
+                        session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6';
+
+                      return (
+                        <div
+                          key={session.id}
+                          className="absolute left-1 right-1 rounded-lg shadow-md cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-95 border border-white/30"
+                          style={{
+                            top: `${topPosition}px`,
+                            height: `${tileHeight}px`,
+                            backgroundColor,
+                            zIndex: 10,
+                            minHeight: '60px'
+                          }}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setMobileFullScreen(session.id.toString());
+                          }}
+                        >
+                          <div className="p-2 h-full flex flex-col justify-start text-white">
+                            {/* Title - Always show for mobile */}
+                            <div 
+                              className="font-bold text-sm leading-tight mb-1 text-left"
+                              style={{
+                                fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',
+                                overflow: 'hidden',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical'
+                              }}
+                              title={session.title}
+                            >
+                              {session.title}
+                            </div>
+                            
+                            {/* Time badge for sessions > 45 minutes */}
+                            {duration > 45 && startTime && (
+                              <div 
+                                className="text-white font-medium text-xs leading-tight text-left bg-black/30 px-2 py-1 rounded border border-white/20 mt-auto"
+                                style={{
+                                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                  backdropFilter: 'blur(4px)',
+                                  textShadow: '0 1px 1px rgba(0, 0, 0, 0.5)'
+                                }}
+                              >
+                                {startTime} ({duration} min)
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
-              ));
+              );
             })()}
           </div>
         </div>
