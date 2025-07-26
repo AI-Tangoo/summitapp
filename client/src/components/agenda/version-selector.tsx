@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import * as React from "react";
+import { useMobile } from "@/hooks/useMobile";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -295,6 +296,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isMobile } = useMobile();
   const [newVersionName, setNewVersionName] = useState("");
   const [duplicateVersionName, setDuplicateVersionName] = useState("");
   const [sourceVersionId, setSourceVersionId] = useState<number | null>(null);
@@ -698,17 +700,17 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const selectedVersion = versions.find(v => v.id === selectedVersionId);
 
   return (
-    <div className="mb-8" style={{ scrollBehavior: 'auto' }}>
+    <div className={`mb-8 ${isMobile ? 'mx-4' : ''}`} style={{ scrollBehavior: 'auto' }}>
       {/* Elegant Version Management Header */}
-      <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl p-6 border border-slate-200/40 shadow-sm">
-        <div className="flex items-center justify-between mb-6">
+      <div className={`bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl ${isMobile ? 'p-4' : 'p-6'} border border-slate-200/40 shadow-sm`}>
+        <div className={`flex items-center justify-between ${isMobile ? 'mb-4' : 'mb-6'}`}>
           <div className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-sm">
               <Calendar className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-semibold text-slate-800">Agenda Versions</h3>
-              <p className="text-sm text-slate-500 mt-0.5">Manage your summit planning versions</p>
+              <h3 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-slate-800`}>Agenda Versions</h3>
+              {!isMobile && <p className="text-sm text-slate-500 mt-0.5">Manage your summit planning versions</p>}
             </div>
           </div>
           {canManageVersions && (

@@ -1240,26 +1240,26 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   {session.title}
                 </h2>
                 {/* Time and Duration Badge */}
-                <div className="flex items-center space-x-3 text-white/90">
+                <div className="flex flex-wrap items-center gap-2 text-white/90">
                   <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span className="text-sm font-medium">{session.startTime}</span>
+                    <span className="text-sm font-medium whitespace-nowrap">{session.startTime}</span>
                   </div>
                   {session.endTime && (
                     <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
-                      <span className="text-sm font-medium">{session.endTime}</span>
+                      <span className="text-sm font-medium whitespace-nowrap">{session.endTime}</span>
                     </div>
                   )}
                   <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span className="text-sm font-medium">{session.duration} min</span>
+                    <span className="text-sm font-medium whitespace-nowrap">{session.duration} min</span>
                   </div>
                 </div>
               </div>
@@ -1582,7 +1582,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       
       {/* Mobile Session List - Clean List View */}
       {isMobile ? (
-        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6">
+        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
           <div className="space-y-4">
             {(() => {
               const currentDay = agendaByDay[dayKeys[currentDayIndex]];
@@ -2042,8 +2042,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
     if (!session) return null;
     
     return (
-      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto">
+      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
           <div className="p-6">
             <div className="flex justify-between items-start mb-4">
               <h2 className="text-xl font-bold text-slate-800 flex-1 pr-4">

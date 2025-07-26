@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useScrollDirection } from "@/hooks/useScrollDirection";
+import { useMobile } from "@/hooks/useMobile";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -11,6 +12,7 @@ export default function Header() {
   const [location] = useLocation();
   const { user, isAuthenticated, canManageUsers, canApproveProposals } = useAuth();
   const { isVisible } = useScrollDirection();
+  const { isMobile } = useMobile();
 
   const navItems = [
     { path: "/", label: "Home", requireAuth: true },
@@ -59,53 +61,62 @@ export default function Header() {
       }`}
       style={{ boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}
     >
-      <div className="container mx-auto px-6 py-4">
+      <div className={`container mx-auto ${isMobile ? 'px-4 py-3' : 'px-6 py-4'}`}>
         <div className="flex justify-between items-center">
           <Link href="/">
-            <div className="flex items-center space-x-4 cursor-pointer">
-              <div className="h-8 w-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center">
-                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <div className="flex items-center space-x-3 cursor-pointer">
+              <div className={`${isMobile ? 'h-7 w-7' : 'h-8 w-8'} bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center`}>
+                <svg className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'} text-white`} viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">Tangoo Sync Summit 2025</h1>
+              <h1 className={`${isMobile ? 'text-lg' : 'text-xl'} font-bold text-gray-900 dark:text-white`}>
+                {isMobile ? 'Tangoo Summit' : 'Tangoo Sync Summit 2025'}
+              </h1>
             </div>
           </Link>
           
-          <div className="flex items-center space-x-4">
+          <div className={`flex items-center ${isMobile ? 'space-x-2' : 'space-x-4'}`}>
             {isAuthenticated ? (
               <>
-                <nav className="flex space-x-1">
-                  {visibleNavItems.map((item) => (
-                    <Link key={item.path} href={item.path}>
-                      <button
-                        className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-                          location === item.path 
-                            ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg" 
-                            : "text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        {item.label}
-                        {item.path === '/admin' && (
-                          <Shield className="ml-1 h-4 w-4 inline" />
-                        )}
-                      </button>
-                    </Link>
-                  ))}
-                </nav>
+                {!isMobile ? (
+                  <nav className="flex space-x-1">
+                    {visibleNavItems.map((item) => (
+                      <Link key={item.path} href={item.path}>
+                        <button
+                          className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
+                            location === item.path 
+                              ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg" 
+                              : "text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 dark:hover:bg-gray-800"
+                          }`}
+                        >
+                          {item.label}
+                          {item.path === '/admin' && (
+                            <Shield className="ml-1 h-4 w-4 inline" />
+                          )}
+                        </button>
+                      </Link>
+                    ))}
+                  </nav>
+                ) : (
+                  // Mobile navigation - just show current page
+                  <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {visibleNavItems.find(item => item.path === location)?.label || 'Home'}
+                  </div>
+                )}
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                      <Avatar className="h-10 w-10">
+                    <Button variant="ghost" className={`relative ${isMobile ? 'h-8 w-8' : 'h-10 w-10'} rounded-full`}>
+                      <Avatar className={`${isMobile ? 'h-8 w-8' : 'h-10 w-10'}`}>
                         <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-                        <AvatarFallback>
+                        <AvatarFallback className={`${isMobile ? 'text-xs' : ''}`}>
                           {user?.firstName?.[0]}{user?.lastName?.[0]}
                         </AvatarFallback>
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56" align="end">
+                  <DropdownMenuContent className={`${isMobile ? 'w-64' : 'w-56'}`} align="end">
                     <div className="px-3 py-2">
                       <p className="text-sm font-medium">{user?.firstName} {user?.lastName}</p>
                       <p className="text-xs text-gray-500">{user?.email}</p>
@@ -114,6 +125,26 @@ export default function Header() {
                       </Badge>
                     </div>
                     <DropdownMenuSeparator />
+                    
+                    {/* Mobile navigation menu */}
+                    {isMobile && (
+                      <>
+                        {visibleNavItems.map((item) => (
+                          <DropdownMenuItem key={item.path} asChild>
+                            <Link href={item.path}>
+                              <div className={`flex items-center gap-2 cursor-pointer w-full ${
+                                location === item.path ? 'font-semibold text-blue-700' : ''
+                              }`}>
+                                {item.path === '/admin' && <Shield className="h-4 w-4" />}
+                                {item.label}
+                              </div>
+                            </Link>
+                          </DropdownMenuItem>
+                        ))}
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    
                     <DropdownMenuItem asChild>
                       <a
                         href="/api/logout"
