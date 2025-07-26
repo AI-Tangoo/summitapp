@@ -2036,57 +2036,127 @@ const AgendaBoard = React.memo(function AgendaBoard({
   </div>
       )}
   
-  {/* Mobile Full-Screen Modal */}
+  {/* Mobile Full-Screen Modal - Clean White Design */}
   {isMobile && mobileFullScreen && (() => {
     const session = agendaItems.find(item => item.id.toString() === mobileFullScreen);
     if (!session) return null;
     
     return (
       <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" style={{ WebkitOverflowScrolling: 'touch' }}>
-        <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
-          <div className="p-6">
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-xl font-bold text-slate-800 flex-1 pr-4">
-                {session.title}
-              </h2>
-              <button
-                onClick={() => setMobileFullScreen(null)}
-                className="p-2 text-slate-400 hover:text-slate-600 rounded-lg"
-              >
-                <X className="w-6 h-6" />
-              </button>
+        <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-auto shadow-2xl border border-slate-200/50" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
+          <div className="p-8">
+            {/* Clean White Header with Professional Styling */}
+            <div className="border-b border-slate-100 pb-4 mb-6">
+              <div className="flex justify-between items-start mb-3">
+                <h2 className="text-2xl font-bold text-slate-900 flex-1 pr-4 leading-tight">
+                  {session.title}
+                </h2>
+                <button
+                  onClick={() => setMobileFullScreen(null)}
+                  className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-slate-500 hover:to-slate-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                  title="Close"
+                >
+                  <X className="w-6 h-6 transition-transform group-hover:rotate-90" />
+                </button>
+              </div>
             </div>
             
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="font-medium text-slate-600">Start:</span>
-                  <div className="text-slate-800">{session.startTime}</div>
-                </div>
-                <div>
-                  <span className="font-medium text-slate-600">Duration:</span>
-                  <div className="text-slate-800">{session.duration} minutes</div>
-                </div>
+            {/* Professional Information Display with Icons */}
+            <div className="space-y-5 text-sm">
+              {/* Timing Information */}
+              <div className="grid grid-cols-2 gap-4">
+                {/* Start Time */}
+                {session.startTime && (
+                  <div className="flex items-center space-x-2 text-slate-600">
+                    <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
+                      <div className="font-semibold">{session.startTime}</div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* End Time */}
+                {session.endTime && (
+                  <div className="flex items-center space-x-2 text-slate-600">
+                    <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
+                      <div className="font-semibold">{session.endTime}</div>
+                    </div>
+                  </div>
+                )}
               </div>
-              
-              {session.facilitator && (
-                <div>
-                  <span className="font-medium text-slate-600">Facilitator:</span>
-                  <div className="text-slate-800 mt-1">{session.facilitator}</div>
+
+              {/* Duration and Facilitator */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center space-x-2 text-slate-600">
+                  <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
+                    <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="font-medium text-xs text-slate-500 uppercase">Duration</div>
+                    <div className="font-semibold">{session.duration} minutes</div>
+                  </div>
                 </div>
-              )}
-              
+                
+                {/* Facilitator */}
+                {session.facilitator && session.facilitator.trim() && (
+                  <div className="flex items-start space-x-2 text-slate-600">
+                    <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-xs text-slate-500 uppercase">Facilitator</div>
+                      <div className="font-semibold break-words leading-tight">{session.facilitator}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Learning Objectives */}
               {session.objective && (
-                <div>
-                  <span className="font-medium text-slate-600">Objective:</span>
-                  <div className="text-slate-800 mt-1 leading-relaxed">{session.objective}</div>
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
+                  </div>
+                  <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
+                    {renderRichText(session.objective)}
+                  </div>
                 </div>
               )}
-              
+
+              {/* Description */}
               {session.description && (
-                <div>
-                  <span className="font-medium text-slate-600">Description:</span>
-                  <div className="text-slate-800 mt-1 leading-relaxed">{session.description}</div>
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-5 h-5 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
+                  </div>
+                  <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
+                    {renderRichText(session.description)}
+                  </div>
                 </div>
               )}
             </div>
