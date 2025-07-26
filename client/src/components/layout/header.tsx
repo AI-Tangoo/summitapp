@@ -1,16 +1,20 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useScrollDirection } from "@/hooks/useScrollDirection";
+import { useDeviceDetection } from "@/hooks/useDeviceDetection";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Shield, LogOut } from "lucide-react";
+import { Shield, LogOut, Menu, X } from "lucide-react";
+import { useState } from "react";
 
 export default function Header() {
   const [location] = useLocation();
   const { user, isAuthenticated, canManageUsers, canApproveProposals } = useAuth();
   const { isVisible } = useScrollDirection();
+  const { isMobile, isIOS } = useDeviceDetection();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
     { path: "/", label: "Home", requireAuth: true },
@@ -54,45 +58,66 @@ export default function Header() {
 
   return (
     <header 
-      className={`bg-white dark:bg-gray-900 shadow-md fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out ${
+      className={`bg-white/95 backdrop-blur-md dark:bg-gray-900/95 shadow-md fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out ${
         isVisible ? 'translate-y-0' : '-translate-y-full'
-      }`}
-      style={{ boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}
+      } ${isIOS ? 'pt-safe-area-inset-top' : ''}`}
+      style={{ 
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+        paddingTop: isIOS ? 'env(safe-area-inset-top)' : undefined
+      }}
     >
-      <div className="container mx-auto px-6 py-4">
+      <div className={`container mx-auto ${isMobile ? 'px-4 py-3' : 'px-6 py-4'}`}>
         <div className="flex justify-between items-center">
           <Link href="/">
-            <div className="flex items-center space-x-4 cursor-pointer">
-              <div className="h-8 w-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center">
-                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <div className="flex items-center space-x-3 cursor-pointer">
+              <div className={`${isMobile ? 'h-7 w-7' : 'h-8 w-8'} bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center`}>
+                <svg className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'} text-white`} viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">Tangoo Sync Summit 2025</h1>
+              {!isMobile && (
+                <h1 className="text-xl font-bold text-gray-900 dark:text-white">Tangoo Sync Summit 2025</h1>
+              )}
+              {isMobile && (
+                <h1 className="text-lg font-bold text-gray-900 dark:text-white">Summit 2025</h1>
+              )}
             </div>
           </Link>
           
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
             {isAuthenticated ? (
               <>
-                <nav className="flex space-x-1">
-                  {visibleNavItems.map((item) => (
-                    <Link key={item.path} href={item.path}>
-                      <button
-                        className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-                          location === item.path 
-                            ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg" 
-                            : "text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        {item.label}
-                        {item.path === '/admin' && (
-                          <Shield className="ml-1 h-4 w-4 inline" />
-                        )}
-                      </button>
-                    </Link>
-                  ))}
-                </nav>
+                {/* Desktop Navigation */}
+                {!isMobile && (
+                  <nav className="flex space-x-1">
+                    {visibleNavItems.map((item) => (
+                      <Link key={item.path} href={item.path}>
+                        <button
+                          className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
+                            location === item.path 
+                              ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg" 
+                              : "text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 dark:hover:bg-gray-800"
+                          }`}
+                        >
+                          {item.label}
+                          {item.path === '/admin' && (
+                            <Shield className="ml-1 h-4 w-4 inline" />
+                          )}
+                        </button>
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+
+                {/* Mobile Menu Button */}
+                {isMobile && (
+                  <button
+                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    className="p-2 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                  </button>
+                )}
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -137,6 +162,33 @@ export default function Header() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Navigation Menu */}
+      {isMobile && mobileMenuOpen && (
+        <div className="bg-white/95 backdrop-blur-md dark:bg-gray-900/95 border-t border-gray-200 dark:border-gray-700">
+          <div className="container mx-auto px-4 py-3">
+            <nav className="flex flex-col space-y-2">
+              {visibleNavItems.map((item) => (
+                <Link key={item.path} href={item.path}>
+                  <button
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`w-full text-left px-4 py-3 rounded-lg font-medium transition-all duration-300 flex items-center ${
+                      location === item.path 
+                        ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg" 
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 dark:hover:bg-gray-800"
+                    }`}
+                  >
+                    {item.label}
+                    {item.path === '/admin' && (
+                      <Shield className="ml-2 h-4 w-4" />
+                    )}
+                  </button>
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

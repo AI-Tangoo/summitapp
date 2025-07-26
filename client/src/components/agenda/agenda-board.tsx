@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
+import { useDeviceDetection } from "@/hooks/useDeviceDetection";
 import { useToast } from "@/hooks/use-toast";
 import type { AgendaItem, SessionColor } from "@shared/schema";
 import { renderRichText } from "@/lib/rich-text-renderer";
@@ -357,14 +358,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
-
-
+  const { isMobile, isIOS } = useDeviceDetection();
 
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
-  const [summitView, setSummitView] = useState<'full' | 'core'>('full');
+  // Default to day-by-day view (core) for mobile iOS devices, full view for desktop
+  const [summitView, setSummitView] = useState<'full' | 'core'>(isMobile && isIOS ? 'core' : 'full');
   const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
@@ -1175,44 +1176,54 @@ const AgendaBoard = React.memo(function AgendaBoard({
     <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Unified Sticky Header Container */}
       <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
-        {/* Premium Executive Header */}
-        <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
-          <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-6">
+        {/* Mobile-Responsive Executive Header */}
+        <div className={`bg-white/80 backdrop-blur-sm flex-shrink-0 ${
+          isMobile ? 'px-4 py-4' : 'px-8 py-6'
+        }`}>
+          <div className={`flex items-center justify-between ${isMobile ? 'flex-col space-y-3' : ''}`}>
+          <div className={`flex items-center ${isMobile ? 'space-x-3' : 'space-x-6'}`}>
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className={`bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg ${
+                isMobile ? 'w-6 h-6' : 'w-8 h-8'
+              }`}>
+                <svg className={`text-white ${isMobile ? 'w-4 h-4' : 'w-5 h-5'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
-                <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
+                <h1 className={`font-bold text-slate-900 tracking-tight ${
+                  isMobile ? 'text-lg' : 'text-2xl'
+                }`}>
+                  {isMobile ? 'Sync Summit 2025' : 'Tangoo Sync Summit 2025'}
+                </h1>
+                <p className={`text-slate-600 ${isMobile ? 'text-xs mt-0' : 'text-sm mt-0.5'}`}>
+                  {isMobile ? 'Planning Calendar' : 'Strategic Planning Calendar'}
+                </p>
               </div>
             </div>
             
-            {/* Premium View Selector */}
+            {/* Mobile-Optimized View Selector */}
             <div className="flex items-center space-x-3">
-              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+              <div className={`bg-white border border-slate-200 rounded-xl p-1 shadow-sm ${isMobile ? 'text-xs' : ''}`}>
                 <button
                   onClick={() => setSummitView('full')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                  className={`${isMobile ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm'} rounded-lg transition-all ${
                     summitView === 'full' 
                       ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
                       : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
                   }`}
                 >
-                  Complete View • 5 Days
+                  {isMobile ? '5 Days' : 'Complete View • 5 Days'}
                 </button>
                 <button
                   onClick={() => setSummitView('core')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                  className={`${isMobile ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm'} rounded-lg transition-all ${
                     summitView === 'core' 
                       ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
                       : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
                   }`}
                 >
-                  Core Summit (3 Days)
+                  {isMobile ? '3 Days' : 'Core Summit (3 Days)'}
                 </button>
               </div>
             </div>
@@ -1690,11 +1701,24 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     return (
       <div 
-        className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
-          isInEditMode ? 'w-[520px]' : 'w-[450px]'
+        className={`fixed bg-white/98 backdrop-blur-xl shadow-2xl border transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
+          isMobile && isIOS 
+            ? 'inset-0 rounded-none border-none' 
+            : `rounded-3xl border-slate-200/50 ${isInEditMode ? 'w-[520px]' : 'w-[450px]'}`
         }`}
         data-popover="fixed"
-        style={{
+        style={isMobile && isIOS ? {
+          // Full-screen on iOS mobile
+          left: '0',
+          top: '0',
+          width: '100vw',
+          height: '100vh',
+          maxHeight: '100vh',
+          paddingTop: 'env(safe-area-inset-top)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+          background: 'white'
+        } : {
+          // Desktop positioning
           left: leftPosition,
           top: `${topPosition}px`,
           height: `${estimatedContentHeight}px`,
@@ -1704,7 +1728,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
         }}
       >
         <div 
-          className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
+          className={`overflow-y-auto overflow-x-hidden popover-scroll ${
+            isMobile && isIOS 
+              ? 'p-4 pt-16' // Add top padding for safe area on mobile
+              : isInEditMode ? 'p-4' : 'p-8'
+          }`} 
           style={{ 
             height: '100%',
             maxHeight: '100%',
@@ -1712,11 +1740,31 @@ const AgendaBoard = React.memo(function AgendaBoard({
             maxWidth: '100%'
           }}
         >
+          {/* Mobile iOS Header with Close Button */}
+          {isMobile && isIOS && (
+            <div className="fixed top-0 left-0 right-0 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-10" 
+                 style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
+              <h2 className="text-lg font-semibold text-slate-900 truncate flex-1 mr-4">
+                {item.title}
+              </h2>
+              <button
+                onClick={() => setFixedPopover(null)}
+                className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 transition-colors"
+                aria-label="Close"
+              >
+                <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          )}
+
           <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
-          {/* Elegant Header with Action Buttons */}
-          <div className="border-b border-slate-100 pb-4">
-            <div className="flex items-start justify-between mb-3">
-              {isInEditMode ? (
+            {/* Elegant Header with Action Buttons - Hidden on mobile since we have the fixed header */}
+            {!(isMobile && isIOS) && (
+            <div className="border-b border-slate-100 pb-4">
+              <div className="flex items-start justify-between mb-3">
+                {isInEditMode ? (
                 <div className="flex-1 mr-4">
                   <div className="relative">
                     <textarea
@@ -1978,7 +2026,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 )}
               </div>
             )}
-          </div>
           
           {/* Content Sections */}
           <div className="space-y-4">
@@ -2316,13 +2363,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
             )
           )}
           </div>
+          )}
         </div>
       </div>
     );
   })()}
   
   </div>
-);
+  );
 }, (prevProps, nextProps) => {
   // Allow updates only when agenda content actually changes, not when version ID changes
   return JSON.stringify(prevProps.agendaItems) === JSON.stringify(nextProps.agendaItems);
