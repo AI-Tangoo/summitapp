@@ -33,7 +33,7 @@ function getColorFromId(colorId: string): string {
   return colorMap[colorId.toLowerCase() as keyof typeof colorMap] || '#6b7280';
 }
 
-// Group agenda items by day for mobile
+// Group agenda items by day
 function groupAgendaByDay(items: AgendaItem[]) {
   const groupedItems: Record<string, { label: string; items: AgendaItem[] }> = {
     'day-1': { label: 'Day 1', items: [] },
@@ -58,7 +58,7 @@ function groupAgendaByDay(items: AgendaItem[]) {
   return groupedItems;
 }
 
-export default function AgendaBoard({ 
+const AgendaBoard = React.memo(function AgendaBoard({ 
   agendaItems = [], 
   isReadOnly = false 
 }: AgendaBoardProps) {
@@ -149,7 +149,55 @@ export default function AgendaBoard({
     </div>
   );
 
-  // Desktop Calendar Grid - Full Implementation
+  // Mobile View
+  const MobileView = () => (
+    <div className="flex-1 overflow-auto">
+      <div className="p-4 space-y-3">
+        {agendaByDay[selectedMobileDay]?.items?.map((item: AgendaItem) => (
+          <div
+            key={item.id}
+            onClick={() => setFullScreenSession(item)}
+            className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-medium text-gray-900 text-base leading-tight">{item.title}</h3>
+              <div className="text-sm text-gray-500 font-medium">{item.duration}min</div>
+            </div>
+            
+            {item.startTime && (
+              <div className="text-sm text-blue-600 font-medium mb-2">
+                {item.startTime} - {calculateEndTime(item.startTime, item.duration)}
+              </div>
+            )}
+            
+            {item.facilitator && (
+              <div className="text-sm text-gray-600 mb-2">
+                <span className="font-medium">Facilitator:</span> {item.facilitator}
+              </div>
+            )}
+            
+            {item.objective && (
+              <div className="text-sm text-gray-700 line-clamp-2">
+                {item.objective.replace(/<[^>]*>/g, '')}
+              </div>
+            )}
+            
+            <div className="flex items-center justify-between mt-3">
+              <div 
+                className="px-2 py-1 rounded text-xs font-medium text-white"
+                style={{ backgroundColor: getColorFromId(item.color) }}
+              >
+                {item.color}
+              </div>
+              <div className="text-xs text-gray-400">Tap for details</div>
+            </div>
+          </div>
+        )) || <div className="text-center text-gray-500 py-8">No sessions for this day</div>}
+      </div>
+    </div>
+  );
+
+  // Desktop Calendar Grid - Full Original Implementation
   const DesktopCalendar = () => (
     <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
       <div className="grid shadow-inner relative" style={{ 
@@ -244,54 +292,9 @@ export default function AgendaBoard({
       
       {isMobile && <MobileDaySelector />}
       
-      {isMobile ? (
-        <div className="flex-1 overflow-auto">
-          <div className="p-4 space-y-3">
-            {agendaByDay[selectedMobileDay]?.items?.map((item: AgendaItem) => (
-              <div
-                key={item.id}
-                onClick={() => setFullScreenSession(item)}
-                className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-medium text-gray-900 text-base leading-tight">{item.title}</h3>
-                  <div className="text-sm text-gray-500 font-medium">{item.duration}min</div>
-                </div>
-                
-                {item.startTime && (
-                  <div className="text-sm text-blue-600 font-medium mb-2">
-                    {item.startTime} - {calculateEndTime(item.startTime, item.duration)}
-                  </div>
-                )}
-                
-                {item.facilitator && (
-                  <div className="text-sm text-gray-600 mb-2">
-                    <span className="font-medium">Facilitator:</span> {item.facilitator}
-                  </div>
-                )}
-                
-                {item.objective && (
-                  <div className="text-sm text-gray-700 line-clamp-2">
-                    {item.objective.replace(/<[^>]*>/g, '')}
-                  </div>
-                )}
-                
-                <div className="flex items-center justify-between mt-3">
-                  <div 
-                    className="px-2 py-1 rounded text-xs font-medium text-white"
-                    style={{ backgroundColor: getColorFromId(item.color) }}
-                  >
-                    {item.color}
-                  </div>
-                  <div className="text-xs text-gray-400">Tap for details</div>
-                </div>
-              </div>
-            )) || <div className="text-center text-gray-500 py-8">No sessions for this day</div>}
-          </div>
-        </div>
-      ) : (
-        <DesktopCalendar />
-      )}
+      {isMobile ? <MobileView /> : <DesktopCalendar />}
     </div>
   );
-}
+});
+
+export default AgendaBoard;

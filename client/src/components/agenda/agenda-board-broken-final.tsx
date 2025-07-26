@@ -1812,10 +1812,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
                         </div>
                       </div>
                     );
-                  });
-                });
-              })()}
-            </div>
+                  })
+                )}
+              </div>
           </div>
         </div>
       )}
