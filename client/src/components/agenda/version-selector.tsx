@@ -713,7 +713,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
               {!isMobile && <p className="text-sm text-slate-500 mt-0.5">Manage your summit planning versions</p>}
             </div>
           </div>
-          {canManageVersions && (
+          {canManageVersions && !isMobile && (
             <div className="flex gap-3">
               <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
                 <DialogTrigger asChild>
