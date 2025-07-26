@@ -1,0 +1,30 @@
+Enhancing Replit's Mobile Experience (Dedicated Mobile Version with Desktop UI/UX Parity)
+We aim to significantly enhance the Replit mobile experience for ALL mobile users (iOS, Android, and web-responsive views), with a focus on improving usability and design when accessed from any smartphone or tablet. It is crucial that these mobile-specific changes are applied ONLY to a dedicated mobile version/responsive view and do NOT affect the existing desktop version in any way.
+
+The primary objective for the mobile version is to replicate the design language and user interface (UI) of the desktop version as closely as possible, while intelligently adapting it for the mobile form factor, touch interactions, and respecting platform-specific nuances (e.g., Android's Material Design guidelines, iOS's Human Interface Guidelines) where they enhance the user experience without sacrificing brand consistency. This means the visual style, color palettes, typography, iconography, and overall "feel" of the desktop application should be seamlessly translated to the mobile environment. The goal is to make these improvements while retaining the core functionality and overall user experience of the mobile version, avoiding any radical changes to the established look and feel of Replit.
+
+Here are the key areas for improvement in the mobile version:
+
+Agenda Planner Optimization for Mobile, Reflecting Desktop UI:
+
+Default Day-by-Day View: The agenda planner should default to a day-by-day view when accessed on any mobile device. This will provide a clearer and more focused overview for mobile users, replacing multi-day views. The visual presentation of this day-by-day view should draw directly from the existing desktop agenda's design elements and organization, scaled and optimized appropriately for mobile screens.
+
+Full-Screen Session Details (Desktop-Inspired): When a user taps on an agenda session, the session details should open in a full-screen modal or view, similar to how events are displayed in Google Calendar (for both iOS and Android). The design and layout of these session details should directly reflect the corresponding full session view on the desktop, adapting elements for touch and various screen sizes while maintaining the same information hierarchy and visual style.
+
+Mobile-Adapted Header, Aligned with Desktop Design:
+
+The application header in the mobile version should be adapted for all mobile platforms, ensuring it feels native (e.g., accommodating safe areas, status bars) and optimized for common mobile screen dimensions and UI patterns. Crucially, its visual design (e.g., logos, primary navigation elements, color scheme, font usage) should be a direct, scaled, and touch-optimized representation of the desktop header, maintaining brand recognition across devices.
+
+Speakers Page Enhancement for Mobile, Maintaining Desktop Visuals:
+
+The speakers page in the mobile version should be optimized for all mobile devices. This involves reviewing the layout, image display, text readability, and navigation to ensure it is user-friendly and visually appealing on various mobile screen sizes. All visual components (e.g., speaker cards, image styles, text formatting) should consistently reflect the desktop version's design, scaled and arranged for optimal mobile viewing.
+
+Important Considerations:
+
+Strict Separation from Desktop: All changes outlined above are exclusively for the mobile version(s). The desktop version of Replit must remain completely unchanged.
+
+Design and UI Consistency is Paramount: The overriding principle is to port the existing desktop UI/UX to the mobile environment. This means maintaining Replit's brand identity, visual aesthetics, component styling, and overall user flow where feasible, while intelligently adapting for mobile interaction paradigms (e.g., touch gestures, smaller screens, mobile-specific navigation patterns like bottom navigation bars for Android or tab bars for iOS when appropriate).
+
+No Core Functionality Changes: The improvements should focus solely on presentation and usability enhancements for the mobile platform. All existing functionalities from the desktop version must be present and function identically on the mobile version.
+
+The overall user flow and interaction patterns in the mobile version should remain consistent with the desktop version where possible, only deviating when necessary to provide a truly optimized, yet visually familiar, mobile experience across all devices.

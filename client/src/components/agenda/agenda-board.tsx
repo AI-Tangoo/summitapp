@@ -3,12 +3,13 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useMobile } from "@/hooks/useMobile";
 import type { AgendaItem, SessionColor } from "@shared/schema";
 import { renderRichText } from "@/lib/rich-text-renderer";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -357,6 +358,20 @@ const AgendaBoard = React.memo(function AgendaBoard({
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
+  const { isMobile, isTablet } = useMobile();
+  
+  // Mobile-specific state
+  const [currentDayIndex, setCurrentDayIndex] = useState(0);
+  const [mobileFullScreen, setMobileFullScreen] = useState<string | null>(null);
+  
+  const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+  const dayTitles = {
+    'day-1': 'Day 1: Sep 9',
+    'day-2': 'Day 2: Sep 10', 
+    'day-3': 'Day 3: Sep 11',
+    'day-4': 'Day 4: Sep 12',
+    'day-5': 'Day 5: Sep 13'
+  };
 
 
 
@@ -1167,14 +1182,116 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const maxDuration = Math.max(...dayDurations.map(d => d.totalMinutes));
   
   // Premium view filtering
-  const filteredDays = summitView === 'core' 
-    ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
-    : dayDurations;
+  // Filter days based on view mode and mobile state
+  const filteredDays = isMobile 
+    ? dayDurations.filter(day => day.dayId === dayKeys[currentDayIndex])
+    : summitView === 'core' 
+      ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
+      : dayDurations;
+
+  // Mobile day navigation handlers
+  const navigateDay = (direction: 'prev' | 'next') => {
+    if (direction === 'prev' && currentDayIndex > 0) {
+      setCurrentDayIndex(currentDayIndex - 1);
+    } else if (direction === 'next' && currentDayIndex < dayKeys.length - 1) {
+      setCurrentDayIndex(currentDayIndex + 1);
+    }
+  };
+
+  // Mobile full-screen session modal component
+  const MobileSessionModal = ({ sessionId }: { sessionId: string }) => {
+    const session = agendaItems?.find(item => item.id.toString() === sessionId);
+    if (!session) return null;
+
+    return (
+      <div className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div className="sticky top-0 bg-white border-b p-4 flex justify-between items-center">
+            <h2 className="text-lg font-bold text-slate-800 truncate">{session.title}</h2>
+            <button
+              onClick={() => setMobileFullScreen(null)}
+              className="p-2 hover:bg-gray-100 rounded-full"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="flex items-center justify-between text-sm text-slate-600">
+              <span>{session.startTime} - {session.endTime}</span>
+              <span>{session.duration} min</span>
+            </div>
+            {session.facilitator && (
+              <div>
+                <h3 className="font-semibold text-slate-700 mb-1">Facilitator</h3>
+                <p className="text-slate-600">{session.facilitator}</p>
+              </div>
+            )}
+            {session.objective && (
+              <div>
+                <h3 className="font-semibold text-slate-700 mb-1">Objective</h3>
+                <p className="text-slate-600">{session.objective}</p>
+              </div>
+            )}
+            {session.description && (
+              <div>
+                <h3 className="font-semibold text-slate-700 mb-1">Description</h3>
+                <div className="text-slate-600">{renderRichText(session.description)}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
-      {/* Unified Sticky Header Container */}
-      <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
+      {/* Mobile full-screen session modal */}
+      {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
+
+      {/* Mobile Day Navigation Header - shown only on mobile */}
+      {isMobile && (
+        <div className="sticky top-0 z-50 bg-white border-b border-slate-200 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => navigateDay('prev')}
+              disabled={currentDayIndex === 0}
+              className={`p-2 rounded-lg ${
+                currentDayIndex === 0
+                  ? 'text-gray-400 cursor-not-allowed'
+                  : 'text-blue-600 hover:bg-blue-50'
+              }`}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            
+            <div className="text-center">
+              <h2 className="text-lg font-bold text-slate-800">
+                {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {currentDayIndex + 1} of {dayKeys.length}
+              </p>
+            </div>
+            
+            <button
+              onClick={() => navigateDay('next')}
+              disabled={currentDayIndex === dayKeys.length - 1}
+              className={`p-2 rounded-lg ${
+                currentDayIndex === dayKeys.length - 1
+                  ? 'text-gray-400 cursor-not-allowed'
+                  : 'text-blue-600 hover:bg-blue-50'
+              }`}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Unified Sticky Header Container - Desktop only */}
+      {!isMobile && (
+        <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
         {/* Premium Executive Header */}
         <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
           <div className="flex items-center justify-between">
@@ -1250,36 +1367,95 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
         </div>
         
-        {/* Day Headers Row */}
-        <div className="bg-white border-b border-slate-200/60 shadow-sm">
-          <div className="grid" style={{ 
-            gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-          }}>
-            {/* Time Column Header */}
-            <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
-            </div>
-            
-            {/* Day Headers */}
-            {filteredDays.map((dayInfo) => (
-              <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                  <div>
-                    <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+        {/* Day Headers Row - Desktop only */}
+        {!isMobile && (
+          <div className="bg-white border-b border-slate-200/60 shadow-sm">
+            <div className="grid" style={{ 
+              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+            }}>
+              {/* Time Column Header */}
+              <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
+                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
+              </div>
+              
+              {/* Day Headers */}
+              {filteredDays.map((dayInfo) => (
+                <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+        )}
+        </div>
+      )}
+      
+      {/* Mobile Session List - List view for mobile */}
+      {isMobile ? (
+        <div className="flex-1 overflow-auto bg-white px-4 py-6">
+          <div className="space-y-4">
+            {(() => {
+              const currentDay = agendaByDay[dayKeys[currentDayIndex]];
+              if (!currentDay?.items || currentDay.items.length === 0) {
+                return (
+                  <div className="text-center py-12">
+                    <div className="text-gray-400 text-lg mb-2">No sessions scheduled</div>
+                    <p className="text-gray-500 text-sm">for {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}</p>
+                  </div>
+                );
+              }
+
+              return currentDay.items.map((session: AgendaItem) => (
+                <div
+                  key={session.id}
+                  onClick={() => setMobileFullScreen(session.id.toString())}
+                  className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm active:scale-95 transition-transform duration-200"
+                  style={{
+                    borderLeftColor: session.color === 'blue' ? '#3b82f6' : 
+                                   session.color === 'Cherry Red' ? '#dc2626' :
+                                   session.color === 'Aura Indigo' ? '#6366f1' :
+                                   session.color === 'Olive Green' ? '#65a30d' : 
+                                   session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6',
+                    borderLeftWidth: '4px'
+                  }}
+                >
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="font-semibold text-slate-800 text-lg flex-1 pr-2">
+                      {session.title}
+                    </h3>
+                    <div className="text-right text-sm text-slate-500 flex-shrink-0">
+                      <div>{session.startTime}</div>
+                      <div>{session.duration} min</div>
+                    </div>
+                  </div>
+                  
+                  {session.facilitator && (
+                    <div className="text-sm text-slate-600 mb-2">
+                      <span className="font-medium">Facilitator:</span> {session.facilitator}
+                    </div>
+                  )}
+                  
+                  {session.objective && (
+                    <div className="text-sm text-slate-600 line-clamp-2">
+                      {session.objective}
+                    </div>
+                  )}
+                </div>
+              ));
+            })()}
           </div>
         </div>
-      </div>
-      
-      {/* Premium Executive Calendar Grid */}
-      <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+      ) : (
+        /* Desktop Calendar Grid */
+        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
           minHeight: `${18 * 80 + 64}px`,
           gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
@@ -1648,6 +1824,67 @@ const AgendaBoard = React.memo(function AgendaBoard({
       ))}
     </div>
   </div>
+      )}
+  
+  {/* Mobile Full-Screen Modal */}
+  {isMobile && mobileFullScreen && (() => {
+    const session = agendaItems.find(item => item.id.toString() === mobileFullScreen);
+    if (!session) return null;
+    
+    return (
+      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto">
+          <div className="p-6">
+            <div className="flex justify-between items-start mb-4">
+              <h2 className="text-xl font-bold text-slate-800 flex-1 pr-4">
+                {session.title}
+              </h2>
+              <button
+                onClick={() => setMobileFullScreen(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="font-medium text-slate-600">Start:</span>
+                  <div className="text-slate-800">{session.startTime}</div>
+                </div>
+                <div>
+                  <span className="font-medium text-slate-600">Duration:</span>
+                  <div className="text-slate-800">{session.duration} minutes</div>
+                </div>
+              </div>
+              
+              {session.facilitator && (
+                <div>
+                  <span className="font-medium text-slate-600">Facilitator:</span>
+                  <div className="text-slate-800 mt-1">{session.facilitator}</div>
+                </div>
+              )}
+              
+              {session.objective && (
+                <div>
+                  <span className="font-medium text-slate-600">Objective:</span>
+                  <div className="text-slate-800 mt-1 leading-relaxed">{session.objective}</div>
+                </div>
+              )}
+              
+              {session.description && (
+                <div>
+                  <span className="font-medium text-slate-600">Description:</span>
+                  <div className="text-slate-800 mt-1 leading-relaxed">{session.description}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  })()}
   
   {/* Floating Popover Portal - Always on top */}
   {fixedPopover && (() => {
