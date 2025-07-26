@@ -1704,10 +1704,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
         }}
       >
         <div 
-          className={`overflow-y-auto popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
+          className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
           style={{ 
             height: '100%',
-            maxHeight: '100%'
+            maxHeight: '100%',
+            width: '100%',
+            maxWidth: '100%'
           }}
         >
           <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
@@ -1736,7 +1738,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   </div>
                 </div>
               ) : (
-                <h3 className="font-bold text-slate-900 text-lg leading-tight">
+                <h3 className="font-bold text-slate-900 text-lg leading-tight break-words pr-2 flex-1">
                   {item.title}
                 </h3>
               )}
@@ -1939,15 +1941,15 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   
                   {/* Facilitator - Only show if exists */}
                   {item.facilitator && item.facilitator.trim() && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center">
+                    <div className="flex items-start space-x-2 text-slate-600">
+                      <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
                         <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                       </div>
-                      <div>
+                      <div className="flex-1 min-w-0">
                         <div className="font-medium text-xs text-slate-500 uppercase">Facilitator</div>
-                        <div className="font-semibold truncate">{item.facilitator}</div>
+                        <div className="font-semibold break-words leading-tight">{item.facilitator}</div>
                       </div>
                     </div>
                   )}
@@ -1964,7 +1966,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       </div>
                       <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
                     </div>
-                    <div className="pl-7 text-slate-700 text-sm leading-relaxed">
+                    <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
                       {renderRichText(item.objective)}
                     </div>
                   </div>
@@ -1981,7 +1983,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       </div>
                       <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
                     </div>
-                    <div className="pl-7 text-slate-700 text-sm leading-relaxed">
+                    <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
                       {renderRichText(item.description)}
                     </div>
                   </div>
