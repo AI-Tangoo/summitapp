@@ -188,6 +188,105 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [summitView, setSummitView] = useState<'full' | 'core'>('full');
   const queryClient = useQueryClient();
 
+  // Click-based popover system state
+  const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
+  const [showSuggestionForm, setShowSuggestionForm] = useState<boolean>(false);
+  const [editingTile, setEditingTile] = useState<{itemId: number, dayId: string} | null>(null);
+  const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
+  const [editFormData, setEditFormData] = useState<Partial<AgendaItem>>({});
+
+  // Close popover when clicking outside
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('.tile-popover') && !target.closest('.agenda-tile')) {
+        setFixedPopover(null);
+        setEditMode(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  // Handle popover positioning
+  const handleTileClick = (item: AgendaItem, dayId: string, event: React.MouseEvent) => {
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
+    setFixedPopover({ itemId: item.id, dayId, rect });
+  };
+
+  // Form handlers
+  const handleEditFormChange = (field: string, value: any) => {
+    setEditFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Save edit form
+  const saveEditForm = async () => {
+    if (!editMode) return;
+    
+    try {
+      const dataToSave = {
+        ...editFormData,
+        startTime: editFormData.startTime || '',
+        endTime: editFormData.endTime || '',
+        facilitator: (editFormData.facilitator || '').trim(),
+        objective: (editFormData.objective || '').trim(),
+        description: (editFormData.description || '').trim(),
+      };
+
+      await apiRequest(`/api/agenda/${editMode.itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify(dataToSave)
+      });
+      
+      // Clear edit mode and close popover
+      setEditMode(null);
+      setFixedPopover(null);
+      
+      // Invalidate cache to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      toast({
+        title: "Session Updated",
+        description: "The session has been updated successfully.",
+      });
+    } catch (error) {
+      console.error('Failed to save edit:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update session. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Delete item handler
+  const handleDeleteItem = async (itemId: number) => {
+    try {
+      await apiRequest(`/api/agenda/${itemId}`, {
+        method: 'DELETE'
+      });
+      
+      setFixedPopover(null);
+      setEditMode(null);
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      toast({
+        title: "Session Deleted",
+        description: "The session has been deleted successfully.",
+      });
+    } catch (error) {
+      console.error('Failed to delete item:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete session. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const agendaByDay = useMemo(() => groupAgendaByDay(agendaItems), [agendaItems]);
 
   // Get available session colors
@@ -514,7 +613,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
                         color: 'white',
                         zIndex: 10
                       }}
-                      onClick={() => setFullScreenSession(session)}
+                      onClick={(e) => handleTileClick(session, dayInfo.dayId, e)}
+                      className="agenda-tile"
                     >
                       {/* IMPORTANT: Apply different content strategies based on tile height */}
                       <div className="h-full p-2 flex flex-col justify-center">
@@ -727,6 +827,296 @@ const AgendaBoard = React.memo(function AgendaBoard({
       
       {/* Mobile vs Desktop Calendar Grid */}
       {isMobile ? <MobileView /> : <DesktopCalendar />}
+
+      {/* Floating Popover Portal - Always on top */}
+      {fixedPopover && (() => {
+      const popoverData = fixedPopover;
+      const item = agendaItems.find(i => i.id === popoverData.itemId);
+      if (!item) return null;
+      
+      const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
+      const isFixed = !!fixedPopover;
+      
+      // Google Calendar-style positioning: larger popover, closer to tile
+      const popoverWidth = isInEditMode ? 520 : 450; // Larger popover for better UX
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+      
+      // Calculate available space in each direction
+      const spaceOnRight = screenWidth - popoverData.rect.right;
+      const spaceOnLeft = popoverData.rect.left;
+      const spaceBelow = screenHeight - popoverData.rect.bottom;
+      const spaceAbove = popoverData.rect.top;
+      
+      // Smart horizontal positioning - closer to tile, like Google Calendar
+      const showOnLeft = spaceOnRight < popoverWidth + 16 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 16);
+      const leftPosition = showOnLeft 
+        ? `${Math.max(16, popoverData.rect.left - popoverWidth - 8)}px`  // Only 8px gap from tile
+        : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 8)}px`; // Only 8px gap from tile
+      
+      // Vertical positioning - align with tile center, ensure viewport fit
+      const tileCenterY = popoverData.rect.top + (popoverData.rect.height / 2);
+      const estimatedContentHeight = isInEditMode ? Math.min(700, screenHeight * 0.85) : Math.min(500, screenHeight * 0.7);
+      let topPosition = tileCenterY - (estimatedContentHeight / 2);
+      
+      // Ensure popover fits in viewport with padding
+      const viewportPadding = 20;
+      if (topPosition < viewportPadding) {
+        topPosition = viewportPadding;
+      } else if (topPosition + estimatedContentHeight > screenHeight - viewportPadding) {
+        topPosition = screenHeight - estimatedContentHeight - viewportPadding;
+      }
+      
+      return (
+        <div 
+          className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
+            isInEditMode ? 'w-[520px]' : 'w-[450px]'
+          }`}
+          data-popover="fixed"
+          style={{
+            left: leftPosition,
+            top: `${topPosition}px`,
+            height: `${estimatedContentHeight}px`,
+            maxHeight: `${estimatedContentHeight}px`,
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
+          }}
+        >
+          <div 
+            className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
+            style={{ 
+              height: '100%',
+              maxHeight: '100%',
+              width: '100%',
+              maxWidth: '100%'
+            }}
+          >
+            <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
+            {/* Elegant Header with Action Buttons */}
+            <div className="border-b border-slate-100 pb-4">
+              <div className="flex items-start justify-between mb-3">
+                {isInEditMode ? (
+                  <div className="flex-1 mr-4">
+                    <div className="relative">
+                      <textarea
+                        value={editFormData.title || ''}
+                        onChange={(e) => handleEditFormChange('title', e.target.value)}
+                        className="w-full text-lg font-bold text-slate-900 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden shadow-inner"
+                        placeholder="Session title..."
+                        rows={2}
+                        style={{ minHeight: '60px' }}
+                        onInput={(e) => {
+                          const target = e.target as HTMLTextAreaElement;
+                          target.style.height = 'auto';
+                          target.style.height = Math.min(target.scrollHeight, 120) + 'px';
+                        }}
+                      />
+                      <div className="absolute bottom-2 right-2 text-xs text-blue-400 bg-white/80 rounded px-1">
+                        {(editFormData.title || '').length}/100
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <h3 className="font-bold text-slate-900 text-lg leading-tight break-words pr-2 flex-1">
+                    {item.title}
+                  </h3>
+                )}
+                <div className="flex items-center space-x-2">
+                  {!isInEditMode && canEditContent && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        // Force update edit mode state
+                        setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
+                        
+                        // Set form data with all required fields
+                        setEditFormData({
+                          ...item,
+                          startTime: item.startTime || '',
+                          endTime: item.endTime || '',
+                          facilitator: item.facilitator || '',
+                          objective: item.objective || '',
+                          description: item.description || '',
+                          color: item.color || 'blue'
+                        });
+                      }}
+                      className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {isInEditMode && (
+                    <div className="flex items-center space-x-2">
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          
+                          try {
+                            await saveEditForm();
+                          } catch (error) {
+                            console.error('Save failed:', error);
+                          }
+                        }}
+                        className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>Save</span>
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`Are you sure you want to delete "${item.title}"?`)) {
+                            handleDeleteItem(item.id);
+                          }
+                        }}
+                        className="flex items-center space-x-2 px-3 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setFixedPopover(null);
+                      setEditMode(null);
+                    }}
+                    className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-slate-500 hover:to-slate-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                    title="Close"
+                  >
+                    <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
+                  </button>
+                </div>
+              </div>
+              
+              {isInEditMode ? (
+                // Edit Form
+                <div className="space-y-4">
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Time</label>
+                      <input
+                        type="time"
+                        value={editFormData.startTime || ''}
+                        onChange={(e) => handleEditFormChange('startTime', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Duration (min)</label>
+                      <input
+                        type="number"
+                        value={editFormData.duration || ''}
+                        onChange={(e) => handleEditFormChange('duration', parseInt(e.target.value) || 0)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        min="1"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Color</label>
+                      <select
+                        value={editFormData.color || 'blue'}
+                        onChange={(e) => handleEditFormChange('color', e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        {sessionColors.map(color => (
+                          <option key={color.id} value={color.id}>{color.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
+                    <input
+                      type="text"
+                      value={editFormData.facilitator || ''}
+                      onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Who will facilitate this session?"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Objective</label>
+                    <textarea
+                      value={editFormData.objective || ''}
+                      onChange={(e) => handleEditFormChange('objective', e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      rows={3}
+                      placeholder="What is the main objective of this session?"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Description</label>
+                    <textarea
+                      value={editFormData.description || ''}
+                      onChange={(e) => handleEditFormChange('description', e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      rows={4}
+                      placeholder="Detailed description of the session..."
+                    />
+                  </div>
+                </div>
+              ) : (
+                // View Mode
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="flex justify-between">
+                      <span className="font-medium text-slate-600">Duration:</span>
+                      <span className="text-slate-900">{item.duration} minutes</span>
+                    </div>
+                    {item.startTime && (
+                      <div className="flex justify-between">
+                        <span className="font-medium text-slate-600">Start Time:</span>
+                        <span className="text-slate-900">{item.startTime}</span>
+                      </div>
+                    )}
+                    {item.facilitator && (
+                      <div className="flex justify-between col-span-2">
+                        <span className="font-medium text-slate-600">Facilitator:</span>
+                        <span className="text-slate-900">{item.facilitator}</span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {item.objective && (
+                    <div>
+                      <h4 className="font-medium text-slate-900 mb-2">Objective</h4>
+                      <div className="bg-slate-50 rounded-lg p-3">
+                        <div className="text-sm text-slate-700" dangerouslySetInnerHTML={{ 
+                          __html: renderRichText(item.objective) 
+                        }} />
+                      </div>
+                    </div>
+                  )}
+                  
+                  {item.description && (
+                    <div>
+                      <h4 className="font-medium text-slate-900 mb-2">Description</h4>
+                      <div className="bg-slate-50 rounded-lg p-3">
+                        <div className="text-sm text-slate-700" dangerouslySetInnerHTML={{ 
+                          __html: renderRichText(item.description) 
+                        }} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            </div>
+          </div>
+        </div>
+      );
+    })()}
     </div>
   );
 });
