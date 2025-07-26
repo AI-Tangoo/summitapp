@@ -149,18 +149,89 @@ export default function AgendaBoard({
     </div>
   );
 
-  // Show desktop placeholder when not mobile
-  if (!isMobile) {
-    return (
-      <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
-        <div className="text-center p-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Desktop Calendar View</h2>
-          <p className="text-gray-600">Please use the original full desktop implementation from the backup.</p>
-          <p className="text-sm text-gray-500 mt-2">Mobile optimization is complete and working.</p>
+  // Desktop Calendar Grid - Full Implementation
+  const DesktopCalendar = () => (
+    <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+      <div className="grid shadow-inner relative" style={{ 
+        minHeight: `${18 * 80 + 64}px`,
+        gridTemplateColumns: `64px repeat(5, 1fr)`
+      }}>
+        {/* Time Column */}
+        <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+          {Array.from({ length: 18 }, (_, i) => {
+            const hour = 6 + i;
+            const showTimeLabel = hour !== 6;
+            
+            return (
+              <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
+                {showTimeLabel && (
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                    <div className="text-lg font-semibold text-slate-700 leading-none">
+                      {hour}
+                    </div>
+                  </div>
+                )}
+                <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
+              </div>
+            );
+          })}
         </div>
+        
+        {/* Day Columns */}
+        {['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map((dayId, index) => (
+          <div key={dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30">
+            {/* Day Header */}
+            <div className="absolute -top-8 left-0 right-0 text-center">
+              <div className="text-sm font-semibold text-slate-700">
+                Day {index + 1}
+              </div>
+            </div>
+            
+            {/* Time Grid */}
+            {Array.from({ length: 18 }, (_, i) => (
+              <div key={i} className="h-20 border-b border-slate-100/40"></div>
+            ))}
+            
+            {/* Session Blocks */}
+            {agendaByDay[dayId]?.items?.map((item) => {
+              if (!item.startTime) return null;
+              
+              const startHour = parseInt(item.startTime.split(':')[0]);
+              const startMinute = parseInt(item.startTime.split(':')[1]);
+              const startOffsetMinutes = (startHour - 6) * 60 + startMinute;
+              const topPosition = (startOffsetMinutes / 60) * 80;
+              const height = (item.duration / 60) * 80;
+              
+              return (
+                <div
+                  key={item.id}
+                  className="absolute left-1 right-1 rounded-lg shadow-sm border border-white/50 cursor-pointer hover:shadow-md transition-all duration-200"
+                  style={{
+                    top: `${topPosition}px`,
+                    height: `${Math.max(height, 20)}px`,
+                    backgroundColor: getColorFromId(item.color),
+                    color: 'white'
+                  }}
+                  onClick={() => setFullScreenSession(item)}
+                >
+                  <div className="p-2 h-full flex flex-col justify-center">
+                    <div className="font-medium text-sm leading-tight">
+                      {item.title}
+                    </div>
+                    {height > 40 && (
+                      <div className="text-xs opacity-90 mt-1">
+                        {item.startTime} - {calculateEndTime(item.startTime, item.duration)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
-    );
-  }
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
@@ -171,52 +242,56 @@ export default function AgendaBoard({
         />
       )}
       
-      <MobileDaySelector />
+      {isMobile && <MobileDaySelector />}
       
-      <div className="flex-1 overflow-auto">
-        <div className="p-4 space-y-3">
-          {agendaByDay[selectedMobileDay]?.items?.map((item: AgendaItem) => (
-            <div
-              key={item.id}
-              onClick={() => setFullScreenSession(item)}
-              className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-medium text-gray-900 text-base leading-tight">{item.title}</h3>
-                <div className="text-sm text-gray-500 font-medium">{item.duration}min</div>
+      {isMobile ? (
+        <div className="flex-1 overflow-auto">
+          <div className="p-4 space-y-3">
+            {agendaByDay[selectedMobileDay]?.items?.map((item: AgendaItem) => (
+              <div
+                key={item.id}
+                onClick={() => setFullScreenSession(item)}
+                className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-medium text-gray-900 text-base leading-tight">{item.title}</h3>
+                  <div className="text-sm text-gray-500 font-medium">{item.duration}min</div>
+                </div>
+                
+                {item.startTime && (
+                  <div className="text-sm text-blue-600 font-medium mb-2">
+                    {item.startTime} - {calculateEndTime(item.startTime, item.duration)}
+                  </div>
+                )}
+                
+                {item.facilitator && (
+                  <div className="text-sm text-gray-600 mb-2">
+                    <span className="font-medium">Facilitator:</span> {item.facilitator}
+                  </div>
+                )}
+                
+                {item.objective && (
+                  <div className="text-sm text-gray-700 line-clamp-2">
+                    {item.objective.replace(/<[^>]*>/g, '')}
+                  </div>
+                )}
+                
+                <div className="flex items-center justify-between mt-3">
+                  <div 
+                    className="px-2 py-1 rounded text-xs font-medium text-white"
+                    style={{ backgroundColor: getColorFromId(item.color) }}
+                  >
+                    {item.color}
+                  </div>
+                  <div className="text-xs text-gray-400">Tap for details</div>
+                </div>
               </div>
-              
-              {item.startTime && (
-                <div className="text-sm text-blue-600 font-medium mb-2">
-                  {item.startTime} - {calculateEndTime(item.startTime, item.duration)}
-                </div>
-              )}
-              
-              {item.facilitator && (
-                <div className="text-sm text-gray-600 mb-2">
-                  <span className="font-medium">Facilitator:</span> {item.facilitator}
-                </div>
-              )}
-              
-              {item.objective && (
-                <div className="text-sm text-gray-700 line-clamp-2">
-                  {item.objective.replace(/<[^>]*>/g, '')}
-                </div>
-              )}
-              
-              <div className="flex items-center justify-between mt-3">
-                <div 
-                  className="px-2 py-1 rounded text-xs font-medium text-white"
-                  style={{ backgroundColor: getColorFromId(item.color) }}
-                >
-                  {item.color}
-                </div>
-                <div className="text-xs text-gray-400">Tap for details</div>
-              </div>
-            </div>
-          )) || <div className="text-center text-gray-500 py-8">No sessions for this day</div>}
+            )) || <div className="text-center text-gray-500 py-8">No sessions for this day</div>}
+          </div>
         </div>
-      </div>
+      ) : (
+        <DesktopCalendar />
+      )}
     </div>
   );
 }
