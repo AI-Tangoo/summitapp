@@ -1247,6 +1247,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     </svg>
                     <span className="text-sm font-medium">{session.startTime}</span>
                   </div>
+                  {session.endTime && (
+                    <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span className="text-sm font-medium">{session.endTime}</span>
+                    </div>
+                  )}
                   <div className="flex items-center space-x-1 bg-black/20 rounded-lg px-3 py-1.5 backdrop-blur-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1633,7 +1641,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     </h3>
                     <div className="text-right text-sm text-slate-500 flex-shrink-0 bg-slate-50 rounded-lg px-3 py-2">
                       <div className="font-semibold text-slate-700">{session.startTime}</div>
-                      <div className="text-xs">{session.duration} min</div>
+                      {session.endTime && (
+                        <div className="text-xs">to {session.endTime}</div>
+                      )}
                     </div>
                   </div>
                   
