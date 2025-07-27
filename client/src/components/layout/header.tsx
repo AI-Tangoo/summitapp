@@ -16,7 +16,7 @@ export default function Header() {
 
   const navItems = [
     { path: "/", label: "Home", icon: Home, requireAuth: true },
-    { path: "/agenda", label: "Agenda Planner", icon: Calendar, requireAuth: true },
+    { path: "/agenda", label: "Agenda", icon: Calendar, requireAuth: true },
     { path: "/speakers", label: "Speakers", icon: Users, requireAuth: true, requireRole: 'contributor' },
     { path: "/notifications", label: "Notifications", icon: Bell, requireAuth: true, requireRole: 'approver' },
     { path: "/admin", label: "Admin", icon: Shield, requireAuth: true, requireRole: 'admin' },
