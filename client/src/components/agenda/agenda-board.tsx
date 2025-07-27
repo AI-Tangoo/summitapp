@@ -1408,11 +1408,104 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 </div>
               </div>
             )}
+
+            {/* Mobile Session Suggestion Button for Contributors */}
+            {canMakeSuggestions && (
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-4 border border-blue-100">
+                <MobileSessionSuggestionDialog session={session} />
+              </div>
+            )}
           </div>
         </div>
       </div>
     );
   };
+
+  // Mobile Session Suggestion Dialog Component
+  function MobileSessionSuggestionDialog({ session }: { session: AgendaItem }) {
+    const [suggestion, setSuggestion] = useState('');
+    const [isOpen, setIsOpen] = useState(false);
+    const { toast } = useToast();
+    const { user, canMakeSuggestions } = useAuth();
+
+    // Don't render if user can't make suggestions
+    if (!canMakeSuggestions) {
+      return null;
+    }
+
+    const submitSuggestionMutation = useMutation({
+      mutationFn: async (suggestionData: any) => {
+        return await apiRequest("/api/suggestions", {
+          method: "POST",
+          body: JSON.stringify(suggestionData),
+        });
+      },
+      onSuccess: () => {
+        toast({
+          title: "Suggestion Submitted",
+          description: `Your suggestion for "${session.title}" has been submitted successfully.`,
+        });
+        setSuggestion('');
+        setIsOpen(false);
+      },
+      onError: (error) => {
+        toast({
+          title: "Error",
+          description: "Failed to submit suggestion. Please try again.",
+          variant: "destructive",
+        });
+      },
+    });
+
+    const handleSubmit = () => {
+      if (!suggestion.trim()) return;
+      
+      submitSuggestionMutation.mutate({
+        type: 'session',
+        suggestion: suggestion.trim(),
+        sessionTitle: session.title,
+        sessionId: session.id,
+        userEmail: user?.email
+      });
+    };
+
+    return (
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <Button
+            variant="outline"
+            className="w-full border-blue-400/60 text-blue-700 bg-white/50 hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+          >
+            <MessageSquare className="w-4 h-4 mr-2" />
+            Suggest Changes for This Session
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-md mx-4">
+          <DialogHeader>
+            <DialogTitle>Session Suggestion</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg">
+              <strong>Session:</strong> {session.title}
+            </div>
+            <Textarea
+              placeholder={`Share your suggestions for "${session.title}" - timing, content, objectives, or other improvements...`}
+              value={suggestion}
+              onChange={(e) => setSuggestion(e.target.value)}
+              className="min-h-[120px]"
+            />
+            <Button 
+              onClick={handleSubmit} 
+              className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+              disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
+            >
+              {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">

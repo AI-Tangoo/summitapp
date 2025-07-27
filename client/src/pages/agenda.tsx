@@ -7,9 +7,108 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
-import { FileText } from "lucide-react";
+import { FileText, MessageSquare } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from '@/components/ui/dialog';
 
-// Overall suggestion component moved to agenda-board.tsx with proper permission handling
+// Mobile Overall Suggestion Dialog Component
+function MobileOverallSuggestionDialog() {
+  const [suggestion, setSuggestion] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Only show for contributors
+  if (!user?.role || !['contributor'].includes(user.role)) {
+    return null;
+  }
+
+  const submitSuggestionMutation = useMutation({
+    mutationFn: async (suggestionData: any) => {
+      const response = await fetch("/api/suggestions", {
+        method: "POST",
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(suggestionData),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to submit suggestion');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Suggestion Submitted",
+        description: "Your overall agenda suggestion has been submitted successfully.",
+      });
+      setSuggestion('');
+      setIsOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to submit suggestion. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = () => {
+    if (!suggestion.trim()) return;
+    
+    submitSuggestionMutation.mutate({
+      type: 'overall',
+      suggestion: suggestion.trim(),
+      sessionTitle: 'Overall Agenda',
+      userEmail: user?.email
+    });
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          className="w-full border-blue-400/60 text-blue-700 bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+        >
+          <MessageSquare className="w-4 h-4 mr-2" />
+          Suggest Overall Changes
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md mx-4">
+        <DialogHeader>
+          <DialogTitle>Overall Agenda Suggestion</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <Textarea
+            placeholder="Share your suggestions for the overall summit agenda structure, timing, or content..."
+            value={suggestion}
+            onChange={(e) => setSuggestion(e.target.value)}
+            className="min-h-[120px]"
+          />
+          <Button 
+            onClick={handleSubmit} 
+            className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+            disabled={!suggestion.trim() || submitSuggestionMutation.isPending}
+          >
+            {submitSuggestionMutation.isPending ? "Submitting..." : "Submit Suggestion"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -150,6 +249,11 @@ export default function Agenda() {
           await refetch();
         }}
       />
+
+      {/* Mobile Overall Suggestion Button for Contributors */}
+      <div className="block md:hidden mb-6 mx-4">
+        <MobileOverallSuggestionDialog />
+      </div>
 
       {/* Agenda Content - No transition wrapper to prevent calendar disappearing */}
       {agendaLoading ? (
