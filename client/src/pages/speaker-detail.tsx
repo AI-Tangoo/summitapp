@@ -521,38 +521,39 @@ export default function SpeakerDetail() {
         {/* Video Modal */}
         {speaker && (
           <Dialog open={isVideoModalOpen} onOpenChange={setIsVideoModalOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh]">
+            <DialogContent className={`${isMobile ? 'max-w-[95vw] max-h-[85vh] p-4' : 'max-w-4xl max-h-[90vh]'}`}>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                <DialogTitle className={`flex items-center gap-2 ${isMobile ? 'text-lg' : ''}`}>
+                  <svg className={`${isMobile ? 'w-4 h-4' : 'w-5 h-5'} text-red-600`} fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd"/>
                   </svg>
                   {speaker.name} - Video
                 </DialogTitle>
               </DialogHeader>
               
-              <div className="space-y-4">
+              <div className={`${isMobile ? 'space-y-3' : 'space-y-4'}`}>
                 {/* Embedded Video */}
                 {speaker.video && extractYouTubeId(speaker.video) && (
-                  <div className="aspect-video w-full">
+                  <div className={`aspect-video w-full ${isMobile ? 'rounded-md' : 'rounded-lg'}`}>
                     <iframe
                       src={`https://www.youtube.com/embed/${extractYouTubeId(speaker.video)}`}
                       title={`${speaker.name} Video`}
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
-                      className="w-full h-full rounded-lg"
+                      className={`w-full h-full ${isMobile ? 'rounded-md' : 'rounded-lg'}`}
                     ></iframe>
                   </div>
                 )}
                 
                 {/* Action Buttons */}
-                <div className="flex gap-3 justify-center pt-4 border-t">
+                <div className={`flex ${isMobile ? 'flex-col gap-2' : 'gap-3 justify-center'} ${isMobile ? 'pt-3' : 'pt-4'} border-t`}>
                   <Button
                     variant="outline"
                     onClick={() => setIsVideoModalOpen(false)}
+                    className={`${isMobile ? 'w-full text-sm' : ''}`}
                   >
-                    <X className="h-4 w-4 mr-2" />
+                    <X className={`${isMobile ? 'h-3 w-3 mr-2' : 'h-4 w-4 mr-2'}`} />
                     Close
                   </Button>
                   
@@ -561,10 +562,10 @@ export default function SpeakerDetail() {
                       const searchUrl = createYouTubeSearchUrl(speaker.name);
                       window.open(searchUrl, '_blank', 'noopener,noreferrer');
                     }}
-                    className="bg-red-600 hover:bg-red-700 text-white"
+                    className={`bg-red-600 hover:bg-red-700 text-white ${isMobile ? 'w-full text-sm' : ''}`}
                   >
-                    <Search className="h-4 w-4 mr-2" />
-                    Watch more videos from this speaker
+                    <Search className={`${isMobile ? 'h-3 w-3 mr-2' : 'h-4 w-4 mr-2'}`} />
+                    {isMobile ? 'More videos' : 'Watch more videos from this speaker'}
                   </Button>
                 </div>
               </div>
