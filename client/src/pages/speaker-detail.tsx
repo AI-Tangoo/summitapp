@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Speaker, type InsertSpeaker } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
+import { useMobile } from "@/hooks/useMobile";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ export default function SpeakerDetail() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const { user, isAuthenticated } = useAuth();
+  const { isMobile } = useMobile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 

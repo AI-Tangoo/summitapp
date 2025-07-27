@@ -4,6 +4,7 @@ import SpeakerProfile from "@/components/speakers/speaker-profile";
 import SpeakerComparison from "@/components/speakers/speaker-comparison";
 import { Speaker } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
+import { useMobile } from "@/hooks/useMobile";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -30,6 +31,7 @@ export default function Speakers() {
   const [highlightedSpeakerId, setHighlightedSpeakerId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, isAuthenticated } = useAuth();
+  const { isMobile } = useMobile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -395,47 +397,51 @@ export default function Speakers() {
   }
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 md:p-10">
-      <header className="text-center mb-6">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-800">Speakers Analysis</h1>
-        <p className="mt-4 text-lg text-gray-600">Keynote Speaker Selection</p>
+    <div className={`container mx-auto ${isMobile ? 'px-3 py-4' : 'p-4 sm:p-6 md:p-10'}`}>
+      <header className={`text-center ${isMobile ? 'mb-4' : 'mb-6'}`}>
+        <h1 className={`${isMobile ? 'text-2xl' : 'text-4xl md:text-5xl'} font-bold text-gray-800`}>
+          {isMobile ? 'Speakers' : 'Speakers Analysis'}
+        </h1>
+        <p className={`${isMobile ? 'mt-2 text-sm' : 'mt-4 text-lg'} text-gray-600`}>
+          {isMobile ? 'Speaker Selection' : 'Keynote Speaker Selection'}
+        </p>      
       </header>
 
       {/* View Mode Navigation */}
-      <nav className="flex justify-center gap-4 mb-6">
+      <nav className={`flex justify-center ${isMobile ? 'gap-2 mb-4' : 'gap-4 mb-6'}`}>
         <Button
           variant={viewMode === 'profile' ? 'default' : 'outline'}
           onClick={() => setViewMode('profile')}
-          className={viewMode === 'profile' 
+          className={`${isMobile ? 'px-3 py-2 text-sm' : 'px-4 py-2'} ${viewMode === 'profile' 
             ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg' 
             : 'border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg'
-          }
+          }`}
         >
-          Profile View
+          {isMobile ? 'Profile' : 'Profile View'}
         </Button>
         <Button
           variant={viewMode === 'comparison' ? 'default' : 'outline'}
           onClick={() => setViewMode('comparison')}
-          className={viewMode === 'comparison' 
+          className={`${isMobile ? 'px-3 py-2 text-sm' : 'px-4 py-2'} ${viewMode === 'comparison' 
             ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg' 
             : 'border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg'
-          }
+          }`}
         >
-          Comparison View
+          {isMobile ? 'Compare' : 'Comparison View'}
         </Button>
       </nav>
 
       {/* Enhanced Controls Section */}
-      <div className="flex flex-wrap justify-between items-center gap-4 mb-8 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-        <div className="flex flex-wrap items-center gap-6">
+      <div className={`${isMobile ? 'flex flex-col gap-3 mb-4 p-3' : 'flex flex-wrap justify-between items-center gap-4 mb-8 p-4'} bg-gray-50 dark:bg-gray-800 rounded-lg`}>
+        <div className={`${isMobile ? 'flex flex-col gap-3' : 'flex flex-wrap items-center gap-6'}`}>
           {/* Status Filter for Contributors+ */}
           {isAuthenticated && canFilterByStatus() && (
-            <div className="flex items-center gap-3">
-              <label htmlFor="status-filter" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <div className={`flex items-center ${isMobile ? 'gap-2' : 'gap-3'}`}>
+              <label htmlFor="status-filter" className={`${isMobile ? 'text-xs' : 'text-sm'} font-medium text-gray-700 dark:text-gray-300`}>
                 Status:
               </label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger className={`${isMobile ? 'w-full' : 'w-48'}`}>
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -451,7 +457,7 @@ export default function Speakers() {
 
           {/* Visibility Toggle for Admins */}
           {isAuthenticated && canSeeHidden && (
-            <div className="flex items-center gap-3">
+            <div className={`flex items-center ${isMobile ? 'gap-2 justify-between' : 'gap-3'}`}>
               <div className="flex items-center space-x-2">
                 <Switch
                   id="show-hidden"
@@ -460,16 +466,16 @@ export default function Speakers() {
                 />
                 <label 
                   htmlFor="show-hidden" 
-                  className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+                  className={`${isMobile ? 'text-xs' : 'text-sm'} font-medium text-gray-700 dark:text-gray-300 cursor-pointer`}
                 >
                   Include Hidden
                 </label>
               </div>
               <Badge variant={showHidden ? "destructive" : "secondary"} className="text-xs">
                 {showHidden ? (
-                  <><EyeOff className="h-3 w-3 mr-1" /> Including Hidden</>
+                  <><EyeOff className="h-3 w-3 mr-1" /> {isMobile ? 'Hidden' : 'Including Hidden'}</>
                 ) : (
-                  <><Eye className="h-3 w-3 mr-1" /> Visible Only</>
+                  <><Eye className="h-3 w-3 mr-1" /> {isMobile ? 'Visible' : 'Visible Only'}</>
                 )}
               </Badge>
             </div>
@@ -477,9 +483,9 @@ export default function Speakers() {
         </div>
 
         {/* Action Buttons and Info */}
-        <div className="flex items-center gap-3">
+        <div className={`flex items-center ${isMobile ? 'gap-2 justify-between' : 'gap-3'}`}>
           {/* Speaker Count */}
-          <Badge variant="outline" className="text-sm px-3 py-1">
+          <Badge variant="outline" className={`${isMobile ? 'text-xs px-2 py-1' : 'text-sm px-3 py-1'}`}>
             {filteredSpeakers.length} speaker{filteredSpeakers.length !== 1 ? 's' : ''}
             {statusFilter !== 'all' && (
               <span className="text-blue-600 dark:text-blue-400 ml-1">
@@ -494,10 +500,10 @@ export default function Speakers() {
               <DialogTrigger asChild>
                 <Button 
                   variant="outline" 
-                  className="flex items-center gap-2 border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+                  className={`${isMobile ? 'px-2 py-1 text-xs' : 'px-3 py-2'} flex items-center gap-2 border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg`}
                 >
-                  <Settings className="h-4 w-4" />
-                  Configure Filters
+                  <Settings className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+                  {isMobile ? 'Filter' : 'Configure Filters'}
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-lg">
@@ -523,11 +529,11 @@ export default function Speakers() {
             <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
               <DialogTrigger asChild>
                 <Button 
-                  className="flex items-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300" 
+                  className={`${isMobile ? 'px-2 py-1 text-xs' : 'px-3 py-2'} flex items-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300`}
                   onClick={resetNewSpeakerForm}
                 >
-                  <Plus className="h-4 w-4" />
-                  Propose New Speaker
+                  <Plus className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+                  {isMobile ? 'Propose' : 'Propose New Speaker'}
                 </Button>
               </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

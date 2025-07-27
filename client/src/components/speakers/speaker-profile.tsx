@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { Edit, Save, X, Upload, Link as LinkIcon, Trash2, EyeOff, Eye, ExternalLink, Search } from "lucide-react";
 import FacebookStyleComments from "@/components/speakers/facebook-style-comments";
 import { useAuth } from "@/hooks/useAuth";
+import { useMobile } from "@/hooks/useMobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +27,7 @@ interface SpeakerProfileProps {
 
 export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, includeHidden = false, speakers, isLoading = false, highlightedSpeakerId = null }: SpeakerProfileProps) {
   const { user } = useAuth();
+  const { isMobile } = useMobile();
   
   // Ensure speakers is always an array
   const speakersArray = Array.isArray(speakers) ? speakers : [];
@@ -258,19 +260,23 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
 
   return (
     <section>
-      <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-800">Candidate Explorer</h2>
-        <p className="mt-2 text-gray-600 max-w-3xl mx-auto">Select a speaker to see their detailed profile.</p>
+      <div className={`text-center ${isMobile ? 'mb-4' : 'mb-8'}`}>
+        <h2 className={`${isMobile ? 'text-xl' : 'text-3xl'} font-bold text-gray-800`}>
+          {isMobile ? 'Speaker Profiles' : 'Candidate Explorer'}
+        </h2>
+        <p className={`${isMobile ? 'mt-1 text-sm' : 'mt-2'} text-gray-600 max-w-3xl mx-auto`}>
+          {isMobile ? 'Select a speaker below' : 'Select a speaker to see their detailed profile.'}
+        </p>
       </div>
 
       {/* Speaker Tabs */}
-      <div className="flex flex-wrap justify-center gap-2 mb-6">
+      <div className={`flex flex-wrap justify-center ${isMobile ? 'gap-1 mb-4' : 'gap-2 mb-6'}`}>
         {speakersArray.map((speakerInfo) => (
           <button
             key={speakerInfo.speakerId}
             id={`speaker-${speakerInfo.id}`}
             onClick={() => onSpeakerChange(speakerInfo.speakerId)}
-            className={`px-3 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${
+            className={`${isMobile ? 'px-2 py-1 text-xs' : 'px-3 py-2 text-sm'} font-medium rounded-lg transition-all duration-300 ${
               selectedSpeaker === speakerInfo.speakerId
                 ? 'bg-gray-700 text-white'
                 : highlightedSpeakerId === speakerInfo.id
@@ -278,61 +284,61 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
-            {speakerInfo.name}
+            {isMobile ? speakerInfo.name.split(' ')[0] : speakerInfo.name}
           </button>
         ))}
       </div>
 
       {/* Speaker Profile Content */}
-      <div className="bg-white rounded-xl shadow-lg p-6 md:p-8 min-h-[300px]">
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="md:col-span-1">
+      <div className={`bg-white rounded-xl shadow-lg ${isMobile ? 'p-4' : 'p-6 md:p-8'} min-h-[300px]`}>
+        <div className={`${isMobile ? 'flex flex-col gap-4' : 'grid md:grid-cols-3 gap-8'}`}>
+          <div className={`${isMobile ? 'w-full' : 'md:col-span-1'}`}>
             <img 
               src={speaker.imageUrl || 'https://placehold.co/400x400/E2E8F0/4A5568?text=No+Image'} 
               alt={speaker.name} 
-              className="w-full h-64 object-cover rounded-xl shadow-lg mb-4"
+              className={`${isMobile ? 'w-full h-48' : 'w-full h-64'} object-cover rounded-xl shadow-lg mb-4`}
               onError={(e) => {
                 e.currentTarget.src = 'https://placehold.co/400x400/E2E8F0/4A5568?text=No+Image';
               }}
             />
             <div className="text-center">
-              <h3 className="text-xl font-bold text-gray-800">{speaker.name}</h3>
-              <p className="text-gray-600 mb-2">{speaker.role}</p>
-              <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusColor}`}>
+              <h3 className={`${isMobile ? 'text-lg' : 'text-xl'} font-bold text-gray-800`}>{speaker.name}</h3>
+              <p className={`text-gray-600 ${isMobile ? 'mb-1 text-sm' : 'mb-2'}`}>{speaker.role}</p>
+              <span className={`inline-block ${isMobile ? 'px-2 py-1 text-xs' : 'px-3 py-1 text-sm'} rounded-full font-medium ${statusColor}`}>
                 {speaker.status}
               </span>
               {speaker.country && speaker.country !== 'Unknown' && speaker.country !== '' && (
-                <p className="text-gray-500 mt-2">{speaker.country}</p>
+                <p className={`text-gray-500 ${isMobile ? 'mt-1 text-sm' : 'mt-2'}`}>{speaker.country}</p>
               )}
               {canEdit() && (
-                <div className="mt-3 space-y-2">
+                <div className={`${isMobile ? 'mt-2 space-y-1' : 'mt-3 space-y-2'}`}>
                   <Button
                     onClick={() => handleEdit(speaker)}
                     variant="ghost"
-                    size="sm"
-                    className="text-blue-600 hover:text-blue-800 p-0 h-auto"
+                    size={isMobile ? "sm" : "sm"}
+                    className={`text-blue-600 hover:text-blue-800 p-0 h-auto ${isMobile ? 'text-xs' : ''}`}
                   >
-                    <Edit className="h-4 w-4 mr-1" />
+                    <Edit className={`${isMobile ? 'h-3 w-3 mr-1' : 'h-4 w-4 mr-1'}`} />
                     Edit
                   </Button>
                   
                   {(user?.role === 'super_admin' || user?.role === 'admin') && (
-                    <div className="flex gap-2 justify-center">
+                    <div className={`flex ${isMobile ? 'gap-1' : 'gap-2'} justify-center`}>
                       <Button
                         onClick={() => hideMutation.mutate(!speaker.hidden)}
                         variant="ghost"
                         size="sm"
                         disabled={hideMutation.isPending}
-                        className="text-gray-600 hover:text-gray-800 p-0 h-auto"
+                        className={`text-gray-600 hover:text-gray-800 p-0 h-auto ${isMobile ? 'text-xs' : ''}`}
                       >
                         {speaker.hidden ? (
                           <>
-                            <Eye className="h-4 w-4 mr-1" />
+                            <Eye className={`${isMobile ? 'h-3 w-3 mr-1' : 'h-4 w-4 mr-1'}`} />
                             Show
                           </>
                         ) : (
                           <>
-                            <EyeOff className="h-4 w-4 mr-1" />
+                            <EyeOff className={`${isMobile ? 'h-3 w-3 mr-1' : 'h-4 w-4 mr-1'}`} />
                             Hide
                           </>
                         )}
@@ -344,9 +350,9 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
                             variant="ghost"
                             size="sm"
                             disabled={deleteMutation.isPending}
-                            className="text-red-600 hover:text-red-800 p-0 h-auto"
+                            className={`text-red-600 hover:text-red-800 p-0 h-auto ${isMobile ? 'text-xs' : ''}`}
                           >
-                            <Trash2 className="h-4 w-4 mr-1" />
+                            <Trash2 className={`${isMobile ? 'h-3 w-3 mr-1' : 'h-4 w-4 mr-1'}`} />
                             Delete
                           </Button>
                         </AlertDialogTrigger>
@@ -375,65 +381,65 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
             </div>
           </div>
           
-          <div className="md:col-span-2">
-            <div className="space-y-6">
+          <div className={`${isMobile ? 'w-full' : 'md:col-span-2'}`}>
+            <div className={`${isMobile ? 'space-y-3' : 'space-y-6'}`}>
               {speaker.domain && speaker.domain !== 'General' && speaker.domain !== '' && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Primary Domain</h4>
-                  <p className="text-gray-600">{speaker.domain}</p>
+                  <h4 className={`${isMobile ? 'text-sm' : 'text-lg'} font-semibold text-gray-800 ${isMobile ? 'mb-1' : 'mb-2'}`}>Primary Domain</h4>
+                  <p className={`${isMobile ? 'text-sm' : ''} text-gray-600`}>{speaker.domain}</p>
                 </div>
               )}
               
               {speaker.signatureConcepts && speaker.signatureConcepts !== 'To be determined' && speaker.signatureConcepts !== '' && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Signature Concepts</h4>
-                  <p className="text-gray-600">{speaker.signatureConcepts}</p>
+                  <h4 className={`${isMobile ? 'text-sm' : 'text-lg'} font-semibold text-gray-800 ${isMobile ? 'mb-1' : 'mb-2'}`}>Signature Concepts</h4>
+                  <p className={`${isMobile ? 'text-sm' : ''} text-gray-600`}>{speaker.signatureConcepts}</p>
                 </div>
               )}
               
               {((speaker.style && speaker.style !== 'Professional' && speaker.style !== '') || 
                 (speaker.tone && speaker.tone !== 'Engaging' && speaker.tone !== '')) && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Style & Tone</h4>
+                  <h4 className={`${isMobile ? 'text-sm' : 'text-lg'} font-semibold text-gray-800 ${isMobile ? 'mb-1' : 'mb-2'}`}>Style & Tone</h4>
                   {speaker.style && speaker.style !== 'Professional' && speaker.style !== '' && (
-                    <p className="text-gray-600 mb-2"><strong>Style:</strong> {speaker.style}</p>
+                    <p className={`${isMobile ? 'text-sm mb-1' : 'text-gray-600 mb-2'} text-gray-600`}><strong>Style:</strong> {speaker.style}</p>
                   )}
                   {speaker.tone && speaker.tone !== 'Engaging' && speaker.tone !== '' && (
-                    <p className="text-gray-600"><strong>Tone:</strong> {speaker.tone}</p>
+                    <p className={`${isMobile ? 'text-sm' : ''} text-gray-600`}><strong>Tone:</strong> {speaker.tone}</p>
                   )}
                 </div>
               )}
               
               {speaker.eventTypes && speaker.eventTypes !== 'Conferences' && speaker.eventTypes !== '' && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Ideal Event Types</h4>
-                  <p className="text-gray-600">{speaker.eventTypes}</p>
+                  <h4 className={`${isMobile ? 'text-sm' : 'text-lg'} font-semibold text-gray-800 ${isMobile ? 'mb-1' : 'mb-2'}`}>Ideal Event Types</h4>
+                  <p className={`${isMobile ? 'text-sm' : ''} text-gray-600`}>{speaker.eventTypes}</p>
                 </div>
               )}
               
               {speaker.languages && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Languages</h4>
-                  <p className="text-gray-600">{speaker.languages}</p>
+                  <h4 className={`${isMobile ? 'text-sm' : 'text-lg'} font-semibold text-gray-800 ${isMobile ? 'mb-1' : 'mb-2'}`}>Languages</h4>
+                  <p className={`${isMobile ? 'text-sm' : ''} text-gray-600`}>{speaker.languages}</p>
                 </div>
               )}
 
               {speaker.price && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-2">Speaker Fee</h4>
-                  <p className="text-gray-600">{speaker.price}</p>
+                  <h4 className={`${isMobile ? 'text-sm' : 'text-lg'} font-semibold text-gray-800 ${isMobile ? 'mb-1' : 'mb-2'}`}>Speaker Fee</h4>
+                  <p className={`${isMobile ? 'text-sm' : ''} text-gray-600`}>{speaker.price}</p>
                 </div>
               )}
               
-              <div className="flex space-x-4">
+              <div className={`flex ${isMobile ? 'flex-col gap-2' : 'space-x-4'}`}>
                 {speaker.linkedin && (
                   <a
                     href={speaker.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    className={`inline-flex items-center ${isMobile ? 'px-3 py-2 text-sm' : 'px-4 py-2'} bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors ${isMobile ? 'justify-center' : ''}`}
                   >
-                    <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className={`${isMobile ? 'w-3 h-3 mr-2' : 'w-4 h-4 mr-2'}`} fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M16.338 16.338H13.67V12.16c0-.995-.017-2.277-1.387-2.277-1.39 0-1.601 1.086-1.601 2.207v4.248H8.014v-8.59h2.559v1.174h.037c.356-.675 1.227-1.387 2.526-1.387 2.703 0 3.203 1.778 3.203 4.092v4.711zM5.005 6.575a1.548 1.548 0 11-.003-3.096 1.548 1.548 0 01.003 3.096zm-1.337 9.763H6.34v-8.59H3.667v8.59zM17.668 1H2.328C1.595 1 1 1.581 1 2.298v15.403C1 18.418 1.595 19 2.328 19h15.34c.734 0 1.332-.582 1.332-1.299V2.298C19 1.581 18.402 1 17.668 1z" clipRule="evenodd"/>
                     </svg>
                     LinkedIn
@@ -442,9 +448,9 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
                 {speaker.video && (
                   <button
                     onClick={() => setIsVideoModalOpen(true)}
-                    className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                    className={`inline-flex items-center ${isMobile ? 'px-3 py-2 text-sm' : 'px-4 py-2'} bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors ${isMobile ? 'justify-center' : ''}`}
                   >
-                    <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className={`${isMobile ? 'w-3 h-3 mr-2' : 'w-4 h-4 mr-2'}`} fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd"/>
                     </svg>
                     Watch Video
@@ -456,7 +462,7 @@ export default function SpeakerProfile({ selectedSpeaker, onSpeakerChange, inclu
         </div>
 
         {/* Facebook-Style Comments within the profile tile */}
-        <div className="mt-8 pt-6 border-t">
+        <div className={`${isMobile ? 'mt-4 pt-4' : 'mt-8 pt-6'} border-t`}>
           <FacebookStyleComments speakerId={speaker.id} speakerName={speaker.name} />
         </div>
       </div>
