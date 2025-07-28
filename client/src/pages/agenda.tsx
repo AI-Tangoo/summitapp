@@ -117,6 +117,7 @@ export default function Agenda() {
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null); // Will be set to first version
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false); // Track version transitions
+  const [showStickyHeader, setShowStickyHeader] = useState(false);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -207,6 +208,17 @@ export default function Agenda() {
     selectedVersionId 
   });
 
+  // Sticky header scroll detection
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      setShowStickyHeader(scrollY > 300);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   // Handle smooth scroll restoration without transitions
   useEffect(() => {
     if (!agendaLoading && agendaItems && preservedScrollY !== null) {
@@ -267,8 +279,10 @@ export default function Agenda() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Sticky Header for Desktop - Outside main content */}
-      <div className="hidden md:block sticky top-20 z-50 bg-white shadow-lg border-b border-gray-200">
+      {/* Fixed Header for Desktop - Shows on scroll */}
+      <div className={`hidden md:block fixed top-20 left-0 right-0 z-50 bg-white shadow-lg border-b border-gray-200 transition-transform duration-300 ${
+        showStickyHeader ? 'translate-y-0' : '-translate-y-full'
+      }`}>
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-6">
