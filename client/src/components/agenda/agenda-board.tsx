@@ -2190,23 +2190,37 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const spaceBelow = screenHeight - popoverData.rect.bottom;
     const spaceAbove = popoverData.rect.top;
     
-    // Prefer right side positioning, fall back to left if insufficient space
-    const showOnLeft = spaceOnRight < popoverWidth + 24; // Need more space buffer
-    const leftPosition = showOnLeft 
-      ? `${Math.max(12, popoverData.rect.left - popoverWidth - 12)}px`  // 12px gap from tile
-      : `${popoverData.rect.right + 12}px`; // 12px gap from tile, right side
+    // Google Calendar style: prefer right side, fallback to left
+    const preferRight = spaceOnRight >= popoverWidth + 20; // Need 20px buffer
+    const canFitLeft = spaceOnLeft >= popoverWidth + 20;
     
-    // Vertical positioning - align with tile center, ensure viewport fit
-    const tileCenterY = popoverData.rect.top + (popoverData.rect.height / 2);
-    const estimatedContentHeight = isInEditMode ? Math.min(700, screenHeight * 0.85) : Math.min(500, screenHeight * 0.7);
-    let topPosition = tileCenterY - (estimatedContentHeight / 2);
+    let leftPosition;
+    if (preferRight) {
+      // Position to the right of the tile
+      leftPosition = `${popoverData.rect.right + 8}px`;
+    } else if (canFitLeft) {
+      // Position to the left of the tile
+      leftPosition = `${popoverData.rect.left - popoverWidth - 8}px`;
+    } else {
+      // Fallback: center but bias toward available space
+      const centerX = popoverData.rect.left + (popoverData.rect.width / 2);
+      leftPosition = `${Math.max(8, Math.min(screenWidth - popoverWidth - 8, centerX - (popoverWidth / 2)))}px`;
+    }
     
-    // Ensure popover fits in viewport with padding
-    const viewportPadding = 20;
-    if (topPosition < viewportPadding) {
-      topPosition = viewportPadding;
-    } else if (topPosition + estimatedContentHeight > screenHeight - viewportPadding) {
-      topPosition = screenHeight - estimatedContentHeight - viewportPadding;
+    // Google Calendar-style vertical positioning
+    const estimatedContentHeight = isInEditMode ? Math.min(600, screenHeight * 0.8) : Math.min(450, screenHeight * 0.7);
+    
+    // Try to align top of popover with top of session tile
+    let topPosition = popoverData.rect.top;
+    
+    // If popover would go below viewport, shift it up
+    if (topPosition + estimatedContentHeight > screenHeight - 16) {
+      topPosition = screenHeight - estimatedContentHeight - 16;
+    }
+    
+    // If popover would go above viewport, align with viewport top
+    if (topPosition < 16) {
+      topPosition = 16;
     }
     
     return (
