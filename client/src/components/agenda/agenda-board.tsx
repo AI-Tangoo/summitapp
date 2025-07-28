@@ -1183,13 +1183,33 @@ const AgendaBoard = React.memo(function AgendaBoard({
   
   const maxDuration = Math.max(...dayDurations.map(d => d.totalMinutes));
   
+  // Create stable day structure that persists during transitions
+  const stableDayStructure = useMemo(() => {
+    const dayTitles = {
+      'day-1': 'Day 1: Sep 9',
+      'day-2': 'Day 2: Sep 10', 
+      'day-3': 'Day 3: Sep 11',
+      'day-4': 'Day 4: Sep 12',
+      'day-5': 'Day 5: Sep 13'
+    };
+    
+    const allDays = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map(dayId => ({
+      dayId,
+      title: dayTitles[dayId as keyof typeof dayTitles],
+      totalMinutes: isTransitioning ? 0 : (agendaByDay[dayId]?.items?.reduce((sum: number, item: any) => sum + item.duration, 0) || 0),
+      items: isTransitioning ? [] : (agendaByDay[dayId]?.items || [])
+    }));
+    
+    return allDays;
+  }, [agendaByDay, isTransitioning]);
+
   // Premium view filtering
   // Filter days based on view mode and mobile state
   const filteredDays = isMobile 
-    ? dayDurations.filter(day => day.dayId === dayKeys[currentDayIndex])
+    ? stableDayStructure.filter(day => day.dayId === dayKeys[currentDayIndex])
     : summitView === 'core' 
-      ? dayDurations.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
-      : dayDurations;
+      ? stableDayStructure.filter(day => ['day-2', 'day-3', 'day-4'].includes(day.dayId))
+      : stableDayStructure;
 
   // Mobile day navigation handlers
   const navigateDay = (direction: 'prev' | 'next') => {
