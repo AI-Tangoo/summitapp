@@ -196,16 +196,27 @@ export default function Agenda() {
           console.log('🎯 Restoring scroll position to:', preservedScrollY);
           window.scrollTo({
             top: preservedScrollY,
-            behavior: 'smooth'
+            behavior: 'instant' // Use instant to prevent additional scrolling animations
           });
           setPreservedScrollY(null);
         }
         
         // Complete the transition
         setIsTransitioning(false);
-      }, 150); // Allow time for calendar rendering
+      }, 100); // Reduced timing for faster completion
     }
   }, [agendaLoading, agendaItems, isTransitioning, preservedScrollY]);
+
+  // Prevent scroll jumps during loading by maintaining scroll position
+  useEffect(() => {
+    if (agendaLoading && preservedScrollY !== null) {
+      // Lock scroll position during loading to prevent jumps
+      window.scrollTo({
+        top: preservedScrollY,
+        behavior: 'instant'
+      });
+    }
+  }, [agendaLoading, preservedScrollY]);
 
   // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
@@ -279,40 +290,38 @@ export default function Agenda() {
         <MobileOverallSuggestionDialog />
       </div>
 
-      {/* Agenda Content with smooth transition */}
-      <div 
-        className={`transition-all duration-500 ease-in-out ${
-          agendaLoading || isTransitioning 
-            ? 'opacity-40 transform scale-[0.98]' 
-            : 'opacity-100 transform scale-100'
-        }`}
-        style={{
-          minHeight: agendaLoading || isTransitioning ? '400px' : 'auto'
-        }}
-      >
-        {agendaLoading ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            {isTransitioning && (
-              <span className="ml-4 text-blue-600 font-medium">
-                Switching version...
+      {/* Agenda Content with position-preserving transition */}
+      <div className="relative">
+        {/* Loading overlay during transition */}
+        {(agendaLoading || isTransitioning) && (
+          <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-10 flex justify-center items-center">
+            <div className="flex items-center space-x-3">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <span className="text-blue-600 font-medium">
+                {isTransitioning ? 'Switching version...' : 'Loading...'}
               </span>
-            )}
+            </div>
           </div>
-        ) : (
+        )}
+        
+        {/* Always render AgendaBoard to maintain layout */}
+        <div 
+          className={`transition-opacity duration-300 ${
+            agendaLoading || isTransitioning ? 'opacity-30' : 'opacity-100'
+          }`}
+        >
           <AgendaBoard 
-            agendaItems={agendaItems} 
+            agendaItems={agendaItems || []} 
             isReadOnly={false}
             onAddSession={() => setIsModalOpen(true)}
             onDownloadPDF={handleDownloadPDF}
             onDataChange={() => {
               console.log('🔄 AgendaBoard data change - background refresh only');
-              // No visual refresh - let React Query handle updates smoothly
             }}
             selectedVersionId={selectedVersionId}
             onVersionChange={setSelectedVersionId}
           />
-        )}
+        </div>
       </div>
 
       {/* Session Modal - pass selectedVersionId */}
