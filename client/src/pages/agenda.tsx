@@ -185,19 +185,22 @@ export default function Agenda() {
     selectedVersionId 
   });
 
-  // Handle smooth scroll restoration without transitions
+  // Handle smooth scroll restoration with better timing
   useEffect(() => {
     if (!agendaLoading && agendaItems && preservedScrollY !== null) {
       console.log('🎯 Restoring scroll position to:', preservedScrollY);
       
-      setTimeout(() => {
-        window.scrollTo({
-          top: preservedScrollY,
-          behavior: 'instant'
+      // Use requestAnimationFrame for smoother scroll restoration
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo({
+            top: preservedScrollY,
+            behavior: 'instant'
+          });
+          
+          setPreservedScrollY(null);
         });
-        
-        setPreservedScrollY(null);
-      }, 100);
+      });
     }
   }, [agendaLoading, agendaItems, preservedScrollY]);
 
@@ -256,15 +259,14 @@ export default function Agenda() {
       {/* Version Selector */}
       <VersionSelector 
         selectedVersionId={selectedVersionId}
-        onVersionChange={async (newVersionId) => {
+        onVersionChange={(newVersionId) => {
           // Preserve current scroll position
           const currentScrollY = window.scrollY;
-          console.log('💾 Preserving scroll position:', currentScrollY);
+          console.log('💾 Preserving scroll position during version change:', currentScrollY);
           setPreservedScrollY(currentScrollY);
           
-          // Change version and trigger manual refetch to avoid component unmounting
+          // Change version - React Query will automatically refetch with new key
           setSelectedVersionId(newVersionId);
-          await refetch();
         }}
       />
 
