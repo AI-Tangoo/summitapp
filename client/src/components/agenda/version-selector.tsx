@@ -122,26 +122,18 @@ function SortableVersionCard({
         ${isDragging ? 'z-50 rotate-3 scale-105' : ''}
       `}
       onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onVersionClick();
+        // Only handle click if it's not on the drag handle
+        if (!(e.target as HTMLElement).closest('.drag-handle')) {
+          onVersionClick();
+        }
       }}
     >
       {/* Drag Handle */}
       {canManageVersions && (
         <div
-          className="absolute left-3 top-1/2 transform -translate-y-1/2 cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-colors duration-200 z-10"
+          className="drag-handle absolute left-3 top-1/2 transform -translate-y-1/2 cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-colors duration-200 z-10"
           {...attributes}
           {...listeners}
-          onPointerDown={(e) => {
-            console.log('🖱️ Pointer down on drag handle for version:', version.id);
-            e.stopPropagation();
-          }}
-          onClick={(e) => {
-            console.log('🖱️ Click on drag handle (preventing bubble)');
-            e.preventDefault();
-            e.stopPropagation();
-          }}
         >
           <GripVertical className="h-4 w-4" />
         </div>
