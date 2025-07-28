@@ -1399,7 +1399,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   }
 
   return (
-    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 min-h-screen flex flex-col">
+    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Mobile full-screen session modal */}
       {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
 
@@ -1462,7 +1462,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
       {/* Unified Sticky Header Container - Desktop only */}
       {!isMobile && (
-        <div className="sticky top-0 z-50 bg-white shadow-lg border-b border-gray-200">
+        <div 
+          className="sticky z-50 bg-white shadow-lg border-b border-gray-200"
+          style={{ top: 'var(--header-height, 80px)' }}
+        >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
             <div className="flex items-center justify-between">

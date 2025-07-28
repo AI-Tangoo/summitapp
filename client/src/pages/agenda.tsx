@@ -266,7 +266,7 @@ export default function Agenda() {
   };
 
   return (
-    <main className="w-full min-h-screen pt-20">
+    <main className="container mx-auto p-4 sm:p-6 lg:p-8">
       {/* Version Selector */}
       {selectedVersionId !== null && (
         <VersionSelector 

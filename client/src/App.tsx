@@ -94,7 +94,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="min-h-screen bg-tangoo-neutral">
+        <div className="min-h-screen bg-tangoo-neutral" style={{ paddingTop: 'var(--header-height, 80px)' }}>
           <Header />
           <Router />
           <Toaster />
