@@ -1463,83 +1463,80 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {/* Unified Sticky Header Container - Desktop only */}
       {!isMobile && (
         <div className="sticky top-0 z-40 bg-white shadow-sm">
-        {/* Premium Executive Header */}
-        <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
-          <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
+          {/* Premium Executive Header */}
+          <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-6">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
+                    <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
+                  </div>
+                </div>
+                
+                {/* Premium View Selector */}
+                <div className="flex items-center space-x-3">
+                  <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                    <button
+                      onClick={() => setSummitView('full')}
+                      className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                        summitView === 'full' 
+                          ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                          : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                      }`}
+                    >
+                      Complete View • 5 Days
+                    </button>
+                    <button
+                      onClick={() => setSummitView('core')}
+                      className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                        summitView === 'core' 
+                          ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                          : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                      }`}
+                    >
+                      Core Summit (3 Days)
+                    </button>
+                  </div>
+                </div>
+                
+                {/* Overall Agenda Suggestion Button for Contributors */}
+                {canMakeSuggestions && (
+                  <OverallSuggestionDialog />
+                )}
               </div>
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
-                <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
+
+              {/* Action Buttons */}
+              <div className="flex items-center space-x-3 ml-4">
+                {canEditContent && onAddSession && (
+                  <Button
+                    onClick={onAddSession}
+                    className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Session
+                  </Button>
+                )}
+                {onDownloadPDF && (
+                  <Button
+                    onClick={onDownloadPDF}
+                    variant="outline"
+                    className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+                  >
+                    <FileText className="w-4 h-4 mr-2" />
+                    Download PDF
+                  </Button>
+                )}
               </div>
             </div>
-            
-            {/* Premium View Selector */}
-            <div className="flex items-center space-x-3">
-              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                <button
-                  onClick={() => setSummitView('full')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                    summitView === 'full' 
-                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                  }`}
-                >
-                  Complete View • 5 Days
-                </button>
-                <button
-                  onClick={() => setSummitView('core')}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                    summitView === 'core' 
-                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                  }`}
-                >
-                  Core Summit (3 Days)
-                </button>
-              </div>
-            </div>
-            
-            {/* Overall Agenda Suggestion Button for Contributors */}
-            {canMakeSuggestions && (
-              <OverallSuggestionDialog />
-            )}
-
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center space-x-3 ml-4">
-            {canEditContent && onAddSession && (
-              <Button
-                onClick={onAddSession}
-                className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Session
-              </Button>
-            )}
-            {onDownloadPDF && (
-              <Button
-                onClick={onDownloadPDF}
-                variant="outline"
-                className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
-              >
-                <FileText className="w-4 h-4 mr-2" />
-                Download PDF
-              </Button>
-            )}
-          </div>
-
-        </div>
-        </div>
-        
-        {/* Day Headers Row - Desktop only */}
-        {!isMobile && (
+          
+          {/* Day Headers Row - Part of sticky header */}
           <div className="bg-white border-b border-slate-200/60 shadow-sm">
             <div className="grid" style={{ 
               gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
@@ -1565,7 +1562,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
               ))}
             </div>
           </div>
-        )}
         </div>
       )}
       
