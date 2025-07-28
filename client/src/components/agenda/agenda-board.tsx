@@ -2219,9 +2219,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div 
             style={{
               position: 'fixed',
-              left: isMobile ? `${popoverData.rect.left + popoverData.rect.width / 2}px` : 
+              left: isMobile ? '50vw' : // Center relative to viewport width
                     side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
-              top: isMobile ? `${popoverData.rect.bottom + 5}px` : `${popoverData.rect.top}px`,
+              top: isMobile ? `${popoverData.rect.bottom + 8}px` : `${popoverData.rect.top}px`,
               width: isMobile ? '0px' : '1px',
               height: isMobile ? '0px' : `${popoverData.rect.height}px`,
               pointerEvents: 'none',
@@ -2237,7 +2237,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           sideOffset={0}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
-            isMobile ? 'w-[90vw] max-w-[380px]' : 
+            isMobile ? 'w-[85vw] max-w-[360px]' : 
             isInEditMode ? 'w-[520px]' : 'w-[420px]'
           }`}
           style={{
