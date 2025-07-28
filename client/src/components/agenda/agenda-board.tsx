@@ -2179,33 +2179,19 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     
-    // Enhanced mobile detection using multiple signals
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-    const userAgent = navigator.userAgent.toLowerCase();
-    const isTouchDevice = 'ontouchstart' in window;
-    const aspectRatio = screenWidth / screenHeight;
-    
-    // Force mobile mode for testing narrow screens or add manual override
-    const isNarrowScreen = screenWidth < 900; // Broader threshold for testing
-    const isMobileDevice = /android|iphone|ipad|ipod|blackberry|windows phone/.test(userAgent);
-    const isPortraitAspect = aspectRatio < 1.2;
-    
-    // Use mobile mode if screen is narrow OR it's a mobile device OR manually force for testing
-    const isMobile = isNarrowScreen || isMobileDevice || (isTouchDevice && isPortraitAspect);
-    
-    // Mobile detection complete - using isMobile for positioning logic
+    // Simple mobile detection like it was working yesterday
+    const isMobile = window.innerWidth < 768;
     
     let side, align;
     
     if (isMobile) {
-      // Mobile: Force bottom positioning centered below session
+      // Mobile: bottom positioning centered below session (original working approach)
       side = 'bottom';
       align = 'center';
     } else {
       // Desktop: side positioning based on available space
       const popoverWidth = isInEditMode ? 520 : 420;
-      const spaceOnRight = screenWidth - popoverData.rect.right;
+      const spaceOnRight = window.innerWidth - popoverData.rect.right;
       const spaceOnLeft = popoverData.rect.left;
       
       side = spaceOnRight >= popoverWidth + 20 ? 'right' : 
@@ -2219,15 +2205,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div 
             style={{
               position: 'fixed',
-              left: isMobile ? '50vw' : // Center relative to viewport width
+              left: isMobile ? `${popoverData.rect.left + popoverData.rect.width / 2}px` : 
                     side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
-              top: isMobile ? `${popoverData.rect.bottom + 8}px` : `${popoverData.rect.top}px`,
-              width: isMobile ? '0px' : '1px',
-              height: isMobile ? '0px' : `${popoverData.rect.height}px`,
+              top: isMobile ? `${popoverData.rect.bottom}px` : `${popoverData.rect.top}px`,
+              width: '1px',
+              height: isMobile ? '1px' : `${popoverData.rect.height}px`,
               pointerEvents: 'none',
               zIndex: -1,
-              opacity: 0,
-              transform: isMobile ? 'translateX(-50%)' : 'none'
+              opacity: 0
             }}
           />
         </PopoverTrigger>
@@ -2237,7 +2222,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           sideOffset={0}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
-            isMobile ? 'w-[85vw] max-w-[360px]' : 
+            isMobile ? 'w-[95vw] max-w-[400px]' : 
             isInEditMode ? 'w-[520px]' : 'w-[420px]'
           }`}
           style={{
