@@ -2196,19 +2196,20 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div 
             style={{
               position: 'fixed',
-              left: `${popoverData.rect.left}px`,
+              left: side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
               top: `${popoverData.rect.top}px`,
-              width: `${popoverData.rect.width}px`,
+              width: '1px',
               height: `${popoverData.rect.height}px`,
               pointerEvents: 'none',
-              zIndex: -1
+              zIndex: -1,
+              opacity: 0
             }}
           />
         </PopoverTrigger>
         <PopoverContent 
           side={side}
           align={align}
-          sideOffset={4}
+          sideOffset={0}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
             isInEditMode ? 'w-[520px]' : 'w-[420px]'
