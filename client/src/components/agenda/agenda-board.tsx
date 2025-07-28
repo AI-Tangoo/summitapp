@@ -365,8 +365,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
   const [mobileFullScreen, setMobileFullScreen] = useState<string | null>(null);
   
-  // Sticky header state
-  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
   
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
@@ -617,32 +615,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     }
   }, [agendaItems]);
 
-  // Sticky header scroll detection
-  useEffect(() => {
-    if (isMobile) return; // Only for desktop
-    
-    const handleScroll = () => {
-      if (headerRef.current) {
-        const scrollY = window.scrollY;
-        const shouldBeSticky = scrollY > 200; // Simple threshold
-        
-        console.log('🔄 Scroll Debug:', { 
-          scrollY, 
-          shouldBeSticky, 
-          currentSticky: isHeaderSticky
-        });
-        
-        if (shouldBeSticky !== isHeaderSticky) {
-          setIsHeaderSticky(shouldBeSticky);
-        }
-      }
-    };
-    
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll(); // Check initial state
-    
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isMobile, isHeaderSticky]);
+
   
 
   const [isUpdating, setIsUpdating] = useState(false);
@@ -1495,11 +1468,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {!isMobile && (
         <div 
           ref={headerRef}
-          className={`z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200 ${
-            isHeaderSticky 
-              ? 'fixed top-20 left-0 right-0' 
-              : 'relative'
-          }`}
+          className="sticky top-20 z-50 bg-white shadow-lg border-b border-gray-200"
         >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
