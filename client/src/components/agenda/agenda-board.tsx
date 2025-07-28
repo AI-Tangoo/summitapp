@@ -608,41 +608,24 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Original working sticky header logic
+  // Working sticky header with placeholder space
   useEffect(() => {
     if (isMobile) return;
 
-    let ticking = false;
-    
     const handleScroll = () => {
-      if (!ticking) {
-        requestAnimationFrame(() => {
-          if (headerRef.current) {
-            const rect = headerRef.current.getBoundingClientRect();
-            const scrollY = window.scrollY;
-            const navbarHeight = 80;
-            
-            // Calculate if header should be sticky based on its natural position
-            const shouldBeSticky = rect.top <= navbarHeight;
-            
-            if (shouldBeSticky !== isHeaderSticky) {
-              setIsHeaderSticky(shouldBeSticky);
-            }
-          }
-          ticking = false;
-        });
-        ticking = true;
+      if (headerRef.current) {
+        const rect = headerRef.current.getBoundingClientRect();
+        const shouldBeSticky = rect.top <= 80;
+        
+        if (shouldBeSticky !== isHeaderSticky) {
+          setIsHeaderSticky(shouldBeSticky);
+        }
       }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true });
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleScroll);
-    };
-  }, [isMobile, isHeaderSticky]);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isHeaderSticky]);
 
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
@@ -1504,14 +1487,20 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
       {/* Desktop Sticky Header Container */}
       {!isMobile && (
-        <div 
-          ref={headerRef}
-          className={`bg-white shadow-lg border-b border-gray-200 transition-all duration-300 ${
-            isHeaderSticky 
-              ? 'fixed top-20 left-0 right-0 z-50 w-full' 
-              : 'relative'
-          }`}
-        >
+        <>
+          {/* Placeholder to maintain layout when header is sticky */}
+          {isHeaderSticky && (
+            <div style={{ height: headerRef.current?.offsetHeight || 150 }} />
+          )}
+          
+          <div 
+            ref={headerRef}
+            className={`bg-white shadow-lg border-b border-gray-200 transition-all duration-300 ${
+              isHeaderSticky 
+                ? 'fixed top-20 left-0 right-0 z-50 w-full' 
+                : 'relative'
+            }`}
+          >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
             <div className="flex items-center justify-between">
@@ -1611,7 +1600,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
               ))}
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
       
       {/* Mobile Session List - Clean List View */}
