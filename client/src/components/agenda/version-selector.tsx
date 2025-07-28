@@ -333,29 +333,29 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
     if (active.id !== over?.id && over) {
       console.log('📋 Reordering versions - active:', active.id, 'over:', over.id);
-      setLocalVersions((items) => {
-        const oldIndex = items.findIndex((item) => item.id === active.id);
-        const newIndex = items.findIndex((item) => item.id === over.id);
-        
-        console.log('📊 Indexes - old:', oldIndex, 'new:', newIndex);
+      
+      const activeIndex = localVersions.findIndex((item) => item.id === active.id);
+      const overIndex = localVersions.findIndex((item) => item.id === over.id);
+      
+      console.log('📊 Indexes - active:', activeIndex, 'over:', overIndex);
 
-        if (oldIndex === -1 || newIndex === -1) {
-          console.warn('⚠️ Could not find index for items');
-          return items;
-        }
+      if (activeIndex === -1 || overIndex === -1) {
+        console.warn('⚠️ Could not find index for items');
+        return;
+      }
 
-        const newOrder = arrayMove(items, oldIndex, newIndex);
-        
-        // Save the new order to backend
-        const orderedIds = newOrder.map(v => v.id);
-        console.log('💾 Saving new version order:', newOrder.map(v => `${v.id}:${v.name}`));
-        console.log('🔢 Ordered IDs array:', orderedIds);
-        
-        // Call API to save order
-        reorderVersionsMutation.mutate(orderedIds);
-        
-        return newOrder;
-      });
+      const newOrder = arrayMove(localVersions, activeIndex, overIndex);
+      
+      // Save the new order to backend
+      const orderedIds = newOrder.map(v => v.id);
+      console.log('💾 Saving new version order:', newOrder.map(v => `${v.id}:${v.name}`));
+      console.log('🔢 Ordered IDs array:', orderedIds);
+      
+      // Update local state immediately
+      setLocalVersions(newOrder);
+      
+      // Call API to save order
+      reorderVersionsMutation.mutate(orderedIds);
     } else {
       console.log('🚫 No reorder needed - same position or no target');
     }
@@ -365,7 +365,10 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const reorderVersionsMutation = useMutation({
     mutationFn: async (orderedIds: number[]) => {
       console.log('🚀 Frontend: Sending reorder request:', orderedIds);
-      const result = await apiRequest('PUT', '/api/agenda/versions/reorder', { orderedIds });
+      const result = await apiRequest('/api/agenda/versions/reorder', {
+        method: 'PUT',
+        body: JSON.stringify({ orderedIds })
+      });
       console.log('✅ Frontend: Reorder request completed:', result);
       return result;
     },
