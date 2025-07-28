@@ -36,7 +36,7 @@ import { getCostReport } from "./middleware/cost-monitoring";
 import { nanoid } from "nanoid";
 import { db } from "./db";
 import { agendaVersions } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
