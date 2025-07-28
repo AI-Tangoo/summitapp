@@ -1196,12 +1196,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const allDays = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map(dayId => ({
       dayId,
       title: dayTitles[dayId as keyof typeof dayTitles],
-      totalMinutes: isTransitioning ? 0 : (agendaByDay[dayId]?.items?.reduce((sum: number, item: any) => sum + item.duration, 0) || 0),
-      items: isTransitioning ? [] : (agendaByDay[dayId]?.items || [])
+      totalMinutes: agendaByDay[dayId]?.items?.reduce((sum: number, item: any) => sum + item.duration, 0) || 0,
+      items: agendaByDay[dayId]?.items || []
     }));
     
     return allDays;
-  }, [agendaByDay, isTransitioning]);
+  }, [agendaByDay]);
 
   // Premium view filtering
   // Filter days based on view mode and mobile state
