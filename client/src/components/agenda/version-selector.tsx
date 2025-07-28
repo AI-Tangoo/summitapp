@@ -59,7 +59,7 @@ interface AgendaVersion {
   status: 'active' | 'hidden' | 'finalized';
   createdAt: string;
   updatedAt: string;
-  order?: number;
+  sortOrder: number;
 }
 
 interface VersionSelectorProps {
@@ -345,10 +345,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   // Mutation to save reorder
   const reorderVersionsMutation = useMutation({
     mutationFn: async (orderedIds: number[]) => {
-      return await apiRequest('/api/agenda/versions/reorder', {
-        method: 'PUT',
-        body: JSON.stringify({ orderedIds }),
-      });
+      return await apiRequest('PUT', '/api/agenda/versions/reorder', { orderedIds });
     },
     onSuccess: () => {
       // Refresh versions to ensure consistency
@@ -975,3 +972,4 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     </div>
   );
 }
+

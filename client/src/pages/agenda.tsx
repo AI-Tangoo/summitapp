@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
 import SessionModal from "@/components/agenda/session-modal";
 import { VersionSelector } from "@/components/agenda/version-selector";
@@ -113,10 +113,28 @@ function MobileOverallSuggestionDialog() {
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Removed refreshKey - using stable query key to prevent component unmounting
-  const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
+  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null); // Will be set from first version in order
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
+
+  // Fetch available versions to set default selection
+  const { data: availableVersions } = useQuery({
+    queryKey: ['/api/agenda/versions'],
+    enabled: !!user,
+  });
+
+  // Set default version to first in sort order when versions are loaded
+  React.useEffect(() => {
+    if (availableVersions && availableVersions.length > 0 && selectedVersionId === null) {
+      // Sort by sortOrder, then by id as fallback, and select the first one
+      const sortedVersions = [...availableVersions].sort((a, b) => {
+        if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+        return a.id - b.id;
+      });
+      setSelectedVersionId(sortedVersions[0].id);
+    }
+  }, [availableVersions, selectedVersionId]);
 
   // Live agenda items with version-specific query key to prevent version mismatch
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({

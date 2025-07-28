@@ -44,7 +44,7 @@ import {
   type InsertSummitButton,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, gt, asc, isNull, sql, ne, inArray } from "drizzle-orm";
+import { eq, and, or, desc, gt, asc, isNull, sql, ne, inArray, max } from "drizzle-orm";
 import { appCache } from "./cache";
 import { getDynamicLimits, requestQueue, RequestPriority } from "./middleware/autoscale-optimization";
 import { batchSimilarQueries } from "./middleware/database-optimization";
@@ -484,9 +484,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAgendaVersion(version: InsertAgendaVersion): Promise<AgendaVersion> {
+    // Get the highest current sort order
+    const [maxOrder] = await db
+      .select({ maxSort: max(agendaVersions.sortOrder) })
+      .from(agendaVersions);
+    
+    // New versions should appear at the end
+    const nextSortOrder = (maxOrder?.maxSort ?? -1) + 1;
+    
     const [newVersion] = await db
       .insert(agendaVersions)
-      .values(version)
+      .values({ ...version, sortOrder: nextSortOrder })
       .returning();
     return newVersion;
   }
