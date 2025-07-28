@@ -608,40 +608,62 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Sticky header scroll detection
+  // Sticky header scroll detection with better implementation
   useEffect(() => {
     if (isMobile) return;
 
+    let ticking = false;
+    
     const handleScroll = () => {
-      if (!headerRef.current) return;
-      
-      const headerElement = headerRef.current;
-      const headerTop = headerElement.offsetTop;
-      const scrollY = window.scrollY;
-      const navbarHeight = 80; // Height of main navigation
-      
-      // Store the original position for smooth transition
-      if (headerOffset === 0) {
-        setHeaderOffset(headerTop);
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          if (headerRef.current) {
+            const rect = headerRef.current.getBoundingClientRect();
+            const scrollY = window.scrollY;
+            const navbarHeight = 80;
+            
+            // Calculate if header should be sticky
+            const shouldBeSticky = scrollY > headerOffset - navbarHeight;
+            
+            console.log('🔍 Scroll Debug:', {
+              scrollY,
+              headerOffset,
+              navbarHeight,
+              shouldBeSticky,
+              currentSticky: isHeaderSticky
+            });
+            
+            if (shouldBeSticky !== isHeaderSticky) {
+              setIsHeaderSticky(shouldBeSticky);
+            }
+          }
+          ticking = false;
+        });
+        ticking = true;
       }
-      
-      // Make sticky when scrolling past the header position
-      setIsHeaderSticky(scrollY > headerTop - navbarHeight);
     };
 
-    // Initial measurement
-    if (headerRef.current) {
-      setHeaderOffset(headerRef.current.offsetTop);
-    }
+    // Measure initial position when component mounts
+    const measureHeader = () => {
+      if (headerRef.current) {
+        const rect = headerRef.current.getBoundingClientRect();
+        const newOffset = rect.top + window.scrollY;
+        console.log('📏 Header initial position:', newOffset);
+        setHeaderOffset(newOffset);
+      }
+    };
 
+    // Delay measurement to ensure DOM is ready
+    setTimeout(measureHeader, 100);
+    
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true });
+    window.addEventListener('resize', measureHeader, { passive: true });
     
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleScroll);
+      window.removeEventListener('resize', measureHeader);
     };
-  }, [isMobile, headerOffset]);
+  }, [isMobile, headerOffset, isHeaderSticky]);
 
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
@@ -1505,7 +1527,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {!isMobile && (
         <>
           {/* Placeholder div to maintain layout when header is fixed */}
-          {isHeaderSticky && <div style={{ height: (headerRef.current?.offsetHeight || 0) + 'px' }} />}
+          {isHeaderSticky && (
+            <div 
+              style={{ height: (headerRef.current?.offsetHeight || 150) + 'px' }} 
+              className="bg-gray-50"
+            />
+          )}
           
           <div 
             ref={headerRef}
