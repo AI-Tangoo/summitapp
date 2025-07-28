@@ -449,10 +449,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
       });
     },
     onSettled: () => {
-      // Gentle background sync without disrupting UI
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      }, 1000);
+      // No automatic refetch - optimistic updates are sufficient
+      // Manual refresh can be done by version switching or page reload if needed
     },
   });
 
@@ -499,46 +497,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
     setTileFormData({});
   };
 
-  // Delete item function
-  const handleDeleteItem = async (itemId: number) => {
-    try {
-      console.log(`🗑️ Deleting agenda item ${itemId}`);
-      
-      await apiRequest(`/api/agenda/${itemId}`, {
-        method: 'DELETE'
-      });
-      
-      console.log('✅ Successfully deleted item, refreshing UI');
-      
-      // SMOOTH deletion strategy - no visual interruption
-      console.log('🔄 Smooth deletion strategy - background update');
-      
-      // 1. Optimistic update for immediate visual feedback
-      queryClient.setQueryData(['/api/agenda', selectedVersionId], (oldData: AgendaItem[] | undefined) => {
-        if (!oldData) return oldData;
-        return oldData.filter(item => item.id !== itemId);
-      });
-      
-      // 2. Silently invalidate and refetch data in background
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      
-      // 3. NO force re-render or parent refresh to avoid visual interruption
-      setEditMode(null);
-      setFixedPopover(null);
-      
-      toast({
-        title: "Success",
-        description: "Session deleted successfully",
-      });
-    } catch (error) {
-      console.error('Failed to delete agenda item:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete session",
-        variant: "destructive",
-      });
-    }
+  // Delete item function using optimistic mutation
+  const handleDeleteItem = (itemId: number) => {
+    setEditMode(null);
+    setFixedPopover(null);
+    deleteMutation.mutate(itemId);
   };
 
   // Close popover when clicking outside
@@ -743,15 +706,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
       }
       // Removed force render - rely on React Query invalidation
     },
-    onSettled: async () => {
-      // Force immediate UI updates
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      
-      // Trigger parent refresh
+    onSettled: () => {
+      // No automatic refetch for deletions - optimistic updates handle UI
+      // Parent components can manually refresh if needed
       if (onDataChange) {
         onDataChange();
-        setTimeout(() => onDataChange(), 100);
       }
     }
   });
@@ -795,10 +754,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       }
     },
     onSettled: () => {
-      // Gentle background sync
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      }, 500);
+      // No automatic refetch for position updates - optimistic updates handle UI
     }
   });
 
