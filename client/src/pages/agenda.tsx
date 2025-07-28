@@ -190,20 +190,20 @@ export default function Agenda() {
     if (!agendaLoading && agendaItems && isTransitioning) {
       console.log('🎯 Version data loaded, completing transition');
       
-      // Wait for calendar to fully render, then restore scroll position
-      setTimeout(() => {
-        if (preservedScrollY !== null) {
+      // Complete the transition immediately to restore full opacity
+      setIsTransitioning(false);
+      
+      // Then restore scroll position if needed
+      if (preservedScrollY !== null) {
+        setTimeout(() => {
           console.log('🎯 Restoring scroll position to:', preservedScrollY);
           window.scrollTo({
             top: preservedScrollY,
-            behavior: 'instant' // Use instant to prevent additional scrolling animations
+            behavior: 'instant'
           });
           setPreservedScrollY(null);
-        }
-        
-        // Complete the transition
-        setIsTransitioning(false);
-      }, 100); // Reduced timing for faster completion
+        }, 50);
+      }
     }
   }, [agendaLoading, agendaItems, isTransitioning, preservedScrollY]);
 
