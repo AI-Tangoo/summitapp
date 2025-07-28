@@ -9,7 +9,7 @@ import { renderRichText } from "@/lib/rich-text-renderer";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight, Clock, Timer, User, Target } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { 
   Dialog, 
