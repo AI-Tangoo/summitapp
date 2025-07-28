@@ -2179,16 +2179,26 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     
-    // Calculate precise side positioning based on available screen space
+    // Mobile-first positioning: center on mobile, side positioning on desktop
     const screenWidth = window.innerWidth;
-    const popoverWidth = isInEditMode ? 520 : 420;
-    const spaceOnRight = screenWidth - popoverData.rect.right;
-    const spaceOnLeft = popoverData.rect.left;
+    const isMobile = screenWidth < 768;
     
-    // Smart side selection: prefer right if there's enough space, otherwise left
-    const side = spaceOnRight >= popoverWidth + 20 ? 'right' : 
-                 spaceOnLeft >= popoverWidth + 20 ? 'left' : 'right';
-    const align = 'start'; // Align with top of session tile
+    let side, align;
+    
+    if (isMobile) {
+      // Mobile: center the popover like the original behavior
+      side = 'bottom';
+      align = 'center';
+    } else {
+      // Desktop: side positioning based on available space
+      const popoverWidth = isInEditMode ? 520 : 420;
+      const spaceOnRight = screenWidth - popoverData.rect.right;
+      const spaceOnLeft = popoverData.rect.left;
+      
+      side = spaceOnRight >= popoverWidth + 20 ? 'right' : 
+             spaceOnLeft >= popoverWidth + 20 ? 'left' : 'right';
+      align = 'start';
+    }
     
     return (
       <Popover open={true} onOpenChange={() => setFixedPopover(null)}>
@@ -2196,10 +2206,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div 
             style={{
               position: 'fixed',
-              left: side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
-              top: `${popoverData.rect.top}px`,
+              left: isMobile ? `${popoverData.rect.left + popoverData.rect.width / 2}px` : 
+                    side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
+              top: isMobile ? `${popoverData.rect.bottom}px` : `${popoverData.rect.top}px`,
               width: '1px',
-              height: `${popoverData.rect.height}px`,
+              height: isMobile ? '1px' : `${popoverData.rect.height}px`,
               pointerEvents: 'none',
               zIndex: -1,
               opacity: 0
@@ -2212,6 +2223,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           sideOffset={0}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
+            isMobile ? 'w-[95vw] max-w-[400px]' : 
             isInEditMode ? 'w-[520px]' : 'w-[420px]'
           }`}
           style={{

@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Shield, LogOut, Home, Calendar, Users, Bell, Settings } from "lucide-react";
 import { useEffect, useRef } from "react";
+import type { User } from "@shared/schema";
 
 export default function Header() {
   const [location] = useLocation();
