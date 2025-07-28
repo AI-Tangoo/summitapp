@@ -2179,14 +2179,16 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     
-    // Calculate smart side positioning like the original
+    // Calculate precise side positioning based on available screen space
     const screenWidth = window.innerWidth;
+    const popoverWidth = isInEditMode ? 520 : 420;
     const spaceOnRight = screenWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
     
-    // Determine side - prefer right, fallback to left
-    const side = spaceOnRight >= 400 ? 'right' : (spaceOnLeft >= 400 ? 'left' : 'right');
-    const align = 'start'; // Align with top of trigger
+    // Smart side selection: prefer right if there's enough space, otherwise left
+    const side = spaceOnRight >= popoverWidth + 20 ? 'right' : 
+                 spaceOnLeft >= popoverWidth + 20 ? 'left' : 'right';
+    const align = 'start'; // Align with top of session tile
     
     return (
       <Popover open={true} onOpenChange={() => setFixedPopover(null)}>
@@ -2206,7 +2208,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
         <PopoverContent 
           side={side}
           align={align}
-          sideOffset={8}
+          sideOffset={4}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
             isInEditMode ? 'w-[520px]' : 'w-[420px]'
