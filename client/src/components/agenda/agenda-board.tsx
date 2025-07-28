@@ -623,19 +623,26 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     const handleScroll = () => {
       if (headerRef.current) {
-        const headerTop = headerRef.current.getBoundingClientRect().top;
-        const headerHeight = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height') || '80');
+        const scrollY = window.scrollY;
+        const shouldBeSticky = scrollY > 200; // Simple threshold
         
-        // Header should be sticky when it reaches the main site header
-        setIsHeaderSticky(headerTop <= headerHeight);
+        console.log('🔄 Scroll Debug:', { 
+          scrollY, 
+          shouldBeSticky, 
+          currentSticky: isHeaderSticky
+        });
+        
+        if (shouldBeSticky !== isHeaderSticky) {
+          setIsHeaderSticky(shouldBeSticky);
+        }
       }
     };
     
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll(); // Check initial state
     
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [isMobile]);
+  }, [isMobile, isHeaderSticky]);
   
 
   const [isUpdating, setIsUpdating] = useState(false);
@@ -1490,14 +1497,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
           ref={headerRef}
           className={`z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200 ${
             isHeaderSticky 
-              ? 'fixed top-0 left-0 w-full' 
-              : 'sticky'
+              ? 'fixed top-20 left-0 right-0' 
+              : 'relative'
           }`}
-          style={{ 
-            top: isHeaderSticky ? 'var(--header-height, 80px)' : 0,
-            left: isHeaderSticky ? 0 : 'auto',
-            right: isHeaderSticky ? 0 : 'auto'
-          }}
         >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
