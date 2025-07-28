@@ -608,50 +608,27 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Smooth sticky header with CSS-only approach
+  // Simple working sticky header
   useEffect(() => {
     if (isMobile) return;
 
-    let ticking = false;
-    
     const handleScroll = () => {
-      if (!ticking) {
-        requestAnimationFrame(() => {
-          if (headerRef.current) {
-            const scrollY = window.scrollY;
-            const navbarHeight = 80;
-            const shouldBeSticky = scrollY > headerOffset - navbarHeight;
-            
-            if (shouldBeSticky !== isHeaderSticky) {
-              setIsHeaderSticky(shouldBeSticky);
-            }
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    // Measure initial position when component mounts
-    const measureHeader = () => {
       if (headerRef.current) {
-        const rect = headerRef.current.getBoundingClientRect();
-        const newOffset = rect.top + window.scrollY;
-        setHeaderOffset(newOffset);
+        const scrollY = window.scrollY;
+        const shouldBeSticky = scrollY > 400; // Simple fixed trigger point
+        
+        if (shouldBeSticky !== isHeaderSticky) {
+          setIsHeaderSticky(shouldBeSticky);
+        }
       }
     };
 
-    // Delay measurement to ensure DOM is ready
-    setTimeout(measureHeader, 100);
-    
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', measureHeader, { passive: true });
     
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', measureHeader);
     };
-  }, [isMobile, headerOffset, isHeaderSticky]);
+  }, [isMobile, isHeaderSticky]);
 
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
@@ -1524,14 +1501,16 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           <div 
             ref={headerRef}
-            className={`bg-white shadow-lg border-b border-gray-200 transition-all duration-300 ${
-              isHeaderSticky ? 'fixed top-20 left-0 right-0 z-[9999] w-full' : 'relative'
-            }`}
+            className="bg-white shadow-lg border-b border-gray-200"
             style={{
-              ...(isHeaderSticky && {
-                transform: 'translateZ(0)', // Force hardware acceleration
-                willChange: 'transform'
-              })
+              position: isHeaderSticky ? 'fixed' : 'relative',
+              top: isHeaderSticky ? '80px' : 'auto',
+              left: isHeaderSticky ? '0' : 'auto',
+              right: isHeaderSticky ? '0' : 'auto',
+              width: isHeaderSticky ? '100%' : 'auto',
+              zIndex: isHeaderSticky ? 9999 : 1,
+              backgroundColor: isHeaderSticky ? '#ff0000' : '#ffffff', // Red when sticky for debugging
+              transition: 'all 0.3s ease'
             }}
           >
           {/* Premium Executive Header */}
