@@ -112,9 +112,9 @@ function MobileOverallSuggestionDialog() {
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  // Removed refreshKey - using stable query key to prevent component unmounting
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null); // Will be set from first version in order
+  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -185,24 +185,27 @@ export default function Agenda() {
     selectedVersionId 
   });
 
-  // Handle smooth scroll restoration with better timing
+  // Handle smooth scroll restoration and transition completion
   useEffect(() => {
-    if (!agendaLoading && agendaItems && preservedScrollY !== null) {
-      console.log('🎯 Restoring scroll position to:', preservedScrollY);
+    if (!agendaLoading && agendaItems && isTransitioning) {
+      console.log('🎯 Version data loaded, completing transition');
       
-      // Use requestAnimationFrame for smoother scroll restoration
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+      // Wait for calendar to fully render, then restore scroll position
+      setTimeout(() => {
+        if (preservedScrollY !== null) {
+          console.log('🎯 Restoring scroll position to:', preservedScrollY);
           window.scrollTo({
             top: preservedScrollY,
-            behavior: 'instant'
+            behavior: 'smooth'
           });
-          
           setPreservedScrollY(null);
-        });
-      });
+        }
+        
+        // Complete the transition
+        setIsTransitioning(false);
+      }, 150); // Allow time for calendar rendering
     }
-  }, [agendaLoading, agendaItems, preservedScrollY]);
+  }, [agendaLoading, agendaItems, isTransitioning, preservedScrollY]);
 
   // Force refresh function for child components - only used for session creation
   const forceRefresh = useCallback(async () => {
@@ -260,10 +263,11 @@ export default function Agenda() {
       <VersionSelector 
         selectedVersionId={selectedVersionId}
         onVersionChange={(newVersionId) => {
-          // Preserve current scroll position
+          // Preserve current scroll position and start transition
           const currentScrollY = window.scrollY;
-          console.log('💾 Preserving scroll position during version change:', currentScrollY);
+          console.log('🔄 Starting smooth version transition:', newVersionId, 'from scroll position:', currentScrollY);
           setPreservedScrollY(currentScrollY);
+          setIsTransitioning(true);
           
           // Change version - React Query will automatically refetch with new key
           setSelectedVersionId(newVersionId);
@@ -275,25 +279,41 @@ export default function Agenda() {
         <MobileOverallSuggestionDialog />
       </div>
 
-      {/* Agenda Content - No transition wrapper to prevent calendar disappearing */}
-      {agendaLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
-        </div>
-      ) : (
-        <AgendaBoard 
-          agendaItems={agendaItems} 
-          isReadOnly={false}
-          onAddSession={() => setIsModalOpen(true)}
-          onDownloadPDF={handleDownloadPDF}
-          onDataChange={() => {
-            console.log('🔄 AgendaBoard data change - background refresh only');
-            // No visual refresh - let React Query handle updates smoothly
-          }}
-          selectedVersionId={selectedVersionId}
-          onVersionChange={setSelectedVersionId}
-        />
-      )}
+      {/* Agenda Content with smooth transition */}
+      <div 
+        className={`transition-all duration-500 ease-in-out ${
+          agendaLoading || isTransitioning 
+            ? 'opacity-40 transform scale-[0.98]' 
+            : 'opacity-100 transform scale-100'
+        }`}
+        style={{
+          minHeight: agendaLoading || isTransitioning ? '400px' : 'auto'
+        }}
+      >
+        {agendaLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            {isTransitioning && (
+              <span className="ml-4 text-blue-600 font-medium">
+                Switching version...
+              </span>
+            )}
+          </div>
+        ) : (
+          <AgendaBoard 
+            agendaItems={agendaItems} 
+            isReadOnly={false}
+            onAddSession={() => setIsModalOpen(true)}
+            onDownloadPDF={handleDownloadPDF}
+            onDataChange={() => {
+              console.log('🔄 AgendaBoard data change - background refresh only');
+              // No visual refresh - let React Query handle updates smoothly
+            }}
+            selectedVersionId={selectedVersionId}
+            onVersionChange={setSelectedVersionId}
+          />
+        )}
+      </div>
 
       {/* Session Modal - pass selectedVersionId */}
       <SessionModal 
