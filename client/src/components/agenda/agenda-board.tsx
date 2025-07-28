@@ -1967,11 +1967,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           transform: isTransitioning 
-                            ? `translateY(0px) scale(0.95)` 
+                            ? `translateY(0px) scale(0.97)` 
                             : `translateY(0px) scale(1)`,
-                          opacity: isTransitioning ? 0.3 : 1,
-                          willChange: 'transform, opacity', 
-                          transition: 'transform 300ms ease-out, opacity 300ms ease-out',
+                          willChange: 'transform', 
+                          transition: 'transform 250ms ease-out',
                           background: (() => {
                             const gradients = getItemGradients(session.color || 'blue');
                             const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
