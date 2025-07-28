@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
@@ -365,6 +365,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
   const [mobileFullScreen, setMobileFullScreen] = useState<string | null>(null);
   
+  // Sticky header state
+  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
+  const headerRef = useRef<HTMLDivElement>(null);
+  
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
     'day-1': 'Day 1: Sep 9',
@@ -612,6 +616,26 @@ const AgendaBoard = React.memo(function AgendaBoard({
       // Allow natural React re-render without forcing keys
     }
   }, [agendaItems]);
+
+  // Sticky header scroll detection
+  useEffect(() => {
+    if (isMobile) return; // Only for desktop
+    
+    const handleScroll = () => {
+      if (headerRef.current) {
+        const headerTop = headerRef.current.getBoundingClientRect().top;
+        const headerHeight = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height') || '80');
+        
+        // Header should be sticky when it reaches the main site header
+        setIsHeaderSticky(headerTop <= headerHeight);
+      }
+    };
+    
+    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // Check initial state
+    
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isMobile]);
   
 
   const [isUpdating, setIsUpdating] = useState(false);
@@ -1463,8 +1487,17 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {/* Unified Sticky Header Container - Desktop only */}
       {!isMobile && (
         <div 
-          className="sticky z-50 bg-white shadow-lg border-b border-gray-200"
-          style={{ top: 'var(--header-height, 80px)' }}
+          ref={headerRef}
+          className={`z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200 ${
+            isHeaderSticky 
+              ? 'fixed top-0 left-0 w-full' 
+              : 'sticky'
+          }`}
+          style={{ 
+            top: isHeaderSticky ? 'var(--header-height, 80px)' : 0,
+            left: isHeaderSticky ? 0 : 'auto',
+            right: isHeaderSticky ? 0 : 'auto'
+          }}
         >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
