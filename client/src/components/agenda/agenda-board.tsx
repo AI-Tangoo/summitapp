@@ -1464,11 +1464,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
 
-      {/* Unified Header Container - Desktop only */}
+      {/* Sticky Header Container - Desktop only */}
       {!isMobile && (
         <div 
           ref={headerRef}
-          className="bg-white shadow-lg border-b border-gray-200"
+          className="sticky top-20 z-50 bg-white shadow-lg border-b border-gray-200"
         >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
