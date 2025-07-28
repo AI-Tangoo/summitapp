@@ -608,7 +608,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Natural sticky header that doesn't interfere with scrolling
+  // Debug sticky header with console logging
   useEffect(() => {
     if (isMobile) return;
 
@@ -616,7 +616,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
       if (headerRef.current) {
         const rect = headerRef.current.getBoundingClientRect();
         const scrollY = window.scrollY;
-        // Make sticky when header naturally scrolls past navbar (80px)
         const shouldBeSticky = rect.top <= 80;
         
         // Debug logging
@@ -1502,18 +1501,22 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {/* Desktop Sticky Header Container */}
       {!isMobile && (
         <>
-          {/* Removed placeholder - causing scroll issues */}
+          {/* Placeholder to maintain layout when header is sticky */}
+          {isHeaderSticky && (
+            <div style={{ height: headerRef.current?.offsetHeight || 150 }} />
+          )}
           
           <div 
             ref={headerRef}
-            className={`bg-white shadow-lg border-b border-gray-200 transition-all duration-300 ${
+            className={`transition-all duration-300 ${
               isHeaderSticky 
-                ? 'fixed top-20 left-0 right-0 w-full z-40' 
+                ? 'fixed top-20 left-0 right-0 w-full' 
                 : 'relative'
             }`}
             style={{
-              backgroundColor: isHeaderSticky ? '#fff2f2' : '#ffffff',  // Subtle visual indicator
-              boxShadow: isHeaderSticky ? '0 4px 20px rgba(0,0,0,0.15)' : '0 1px 3px rgba(0,0,0,0.1)'
+              backgroundColor: isHeaderSticky ? '#ff0000' : '#0066ff',  // Bright debug colors
+              zIndex: isHeaderSticky ? 999999 : 1,
+              boxShadow: isHeaderSticky ? '0 4px 20px rgba(0,0,0,0.3)' : 'none'
             }}
           >
           {/* Premium Executive Header */}
