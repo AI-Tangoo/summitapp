@@ -449,8 +449,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
       });
     },
     onSettled: () => {
-      // Always refetch after error or success to ensure server state
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      // Gentle background sync without disrupting UI
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      }, 1000);
     },
   });
 
@@ -754,14 +756,49 @@ const AgendaBoard = React.memo(function AgendaBoard({
     }
   });
 
-  // Bulk position update mutation
+  // Bulk position update mutation with optimistic updates
   const updatePositionsMutation = useMutation({
     mutationFn: async (updates: { id: number; position: number }[]) => {
-      return await apiRequest('POST', '/api/agenda/reorder', { updates });
+      return await apiRequest('/api/agenda/reorder', {
+        method: 'POST',
+        body: JSON.stringify({ updates })
+      });
     },
-    onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+    onMutate: async (updates) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+
+      // Snapshot previous value
+      const previousItems = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
+
+      // Optimistically update positions
+      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: any[]) => {
+        if (!old) return old;
+        
+        const updatedItems = [...old];
+        updates.forEach(update => {
+          const item = updatedItems.find(item => item.id === update.id);
+          if (item) {
+            item.position = update.position;
+          }
+        });
+        
+        return updatedItems;
+      });
+
+      return { previousItems };
+    },
+    onError: (err, updates, context) => {
+      // Rollback on error
+      if (context?.previousItems) {
+        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousItems);
+      }
+    },
+    onSettled: () => {
+      // Gentle background sync
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      }, 500);
     }
   });
 
