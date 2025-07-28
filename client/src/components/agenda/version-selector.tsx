@@ -345,9 +345,13 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   // Mutation to save reorder
   const reorderVersionsMutation = useMutation({
     mutationFn: async (orderedIds: number[]) => {
-      return await apiRequest('PUT', '/api/agenda/versions/reorder', { orderedIds });
+      console.log('🚀 Frontend: Sending reorder request:', orderedIds);
+      const result = await apiRequest('PUT', '/api/agenda/versions/reorder', { orderedIds });
+      console.log('✅ Frontend: Reorder request completed:', result);
+      return result;
     },
     onSuccess: () => {
+      console.log('✅ Frontend: Reorder mutation succeeded');
       // Refresh versions to ensure consistency
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       toast({
@@ -356,6 +360,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       });
     },
     onError: (error: any) => {
+      console.error('❌ Frontend: Reorder mutation failed:', error);
       // Revert local state on error
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       toast({
