@@ -1467,109 +1467,76 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
 
-      {/* Sticky Header Container - Desktop only */}
+      {/* Desktop Static Header - Non-sticky version for main controls */}
       {!isMobile && (
-        <div 
-          ref={headerRef}
-          className="sticky top-0 z-50 bg-white shadow-lg border-b border-gray-200"
-        >
-          {/* Premium Executive Header */}
-          <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-6">
-                <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
-                    <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
-                  </div>
+        <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z" />
+                  </svg>
                 </div>
-                
-                {/* Premium View Selector */}
-                <div className="flex items-center space-x-3">
-                  <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                    <button
-                      onClick={() => setSummitView('full')}
-                      className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                        summitView === 'full' 
-                          ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                          : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                      }`}
-                    >
-                      Complete View • 5 Days
-                    </button>
-                    <button
-                      onClick={() => setSummitView('core')}
-                      className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                        summitView === 'core' 
-                          ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                          : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                      }`}
-                    >
-                      Core Summit (3 Days)
-                    </button>
-                  </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
+                  <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
                 </div>
-                
-                {/* Overall Agenda Suggestion Button for Contributors */}
-                {canMakeSuggestions && (
-                  <OverallSuggestionDialog />
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center space-x-3 ml-4">
-                {canEditContent && onAddSession && (
-                  <Button
-                    onClick={onAddSession}
-                    className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Session
-                  </Button>
-                )}
-                {onDownloadPDF && (
-                  <Button
-                    onClick={onDownloadPDF}
-                    variant="outline"
-                    className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    Download PDF
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-          
-          {/* Day Headers Row - Part of sticky header */}
-          <div className="bg-white border-b border-slate-200/60 shadow-sm">
-            <div className="grid" style={{ 
-              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-            }}>
-              {/* Time Column Header */}
-              <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
               </div>
               
-              {/* Day Headers */}
-              {filteredDays.map((dayInfo) => (
-                <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                    <div>
-                      <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
-                      </div>
-                    </div>
-                  </div>
+              {/* Premium View Selector */}
+              <div className="flex items-center space-x-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                  <button
+                    onClick={() => setSummitView('full')}
+                    className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                      summitView === 'full' 
+                        ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                        : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                    }`}
+                  >
+                    Complete View • 5 Days
+                  </button>
+                  <button
+                    onClick={() => setSummitView('core')}
+                    className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                      summitView === 'core' 
+                        ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                        : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                    }`}
+                  >
+                    Core Summit (3 Days)
+                  </button>
                 </div>
-              ))}
+              </div>
+              
+              {/* Overall Agenda Suggestion Button for Contributors */}
+              {canMakeSuggestions && (
+                <OverallSuggestionDialog />
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center space-x-3 ml-4">
+              {canEditContent && onAddSession && (
+                <Button
+                  onClick={onAddSession}
+                  className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Session
+                </Button>
+              )}
+              {onDownloadPDF && (
+                <Button
+                  onClick={onDownloadPDF}
+                  variant="outline"
+                  className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  Download PDF
+                </Button>
+              )}
             </div>
           </div>
         </div>
