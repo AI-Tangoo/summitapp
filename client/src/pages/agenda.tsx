@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import type { AgendaVersion } from "@shared/schema";
 
 import { Button } from "@/components/ui/button";
-import { FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare, Plus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -266,6 +266,48 @@ export default function Agenda() {
   };
 
   return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Sticky Header for Desktop - Outside main content */}
+      <div className="hidden md:block sticky top-20 z-50 bg-white shadow-lg border-b border-gray-200">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
+                  <p className="text-sm text-slate-600">Strategic Planning Calendar</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              {canEditContent && (
+                <Button
+                  onClick={() => setIsModalOpen(true)}
+                  className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Session
+                </Button>
+              )}
+              <Button
+                onClick={handleDownloadPDF}
+                variant="outline"
+                className="border-blue-400/60 text-blue-700 bg-white hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Download PDF
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
       {/* Version Selector */}
       {selectedVersionId !== null && (
@@ -331,5 +373,6 @@ export default function Agenda() {
         />
       )}
     </main>
+    </div>
   );
 }
