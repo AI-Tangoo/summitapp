@@ -1407,13 +1407,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
   }
 
   return (
-    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 min-h-screen">
+    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 min-h-screen flex flex-col">
       {/* Mobile full-screen session modal */}
       {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
 
-      {/* Mobile Optimized Day Navigation Header */}
+      {/* Mobile Optimized Day Navigation Header - Fixed at top */}
       {isMobile && (
-        <div className="sticky top-0 z-50 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg">
           <div className="px-4 py-4">
             <div className="flex items-center justify-between">
               <button
@@ -1543,7 +1543,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
       
-      {/* Mobile Session List - Clean List View */}
+      {/* Mobile Session List - Clean List View with top padding for fixed header */}
       {isMobile ? (
         <div 
           className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6" 
@@ -1552,7 +1552,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
             overscrollBehavior: 'none',
             overscrollBehaviorY: 'none',
             scrollBehavior: 'auto',
-            touchAction: 'manipulation'
+            touchAction: 'manipulation',
+            paddingTop: '120px' // Add space for fixed header
           }}
         >
           <div className="space-y-4">
@@ -1585,7 +1586,16 @@ const AgendaBoard = React.memo(function AgendaBoard({
               return sortedItems.map((session: AgendaItem) => (
                 <div
                   key={session.id}
-                  onClick={() => setMobileFullScreen(session.id.toString())}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // For mobile: show popover centered in viewport instead of full screen modal
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setFixedPopover({ 
+                      itemId: session.id, 
+                      dayId: dayKeys[currentDayIndex], 
+                      rect 
+                    });
+                  }}
                   className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/60 p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl"
                   style={{
                     borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' : 
@@ -2205,9 +2215,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div 
             style={{
               position: 'fixed',
-              left: isMobile ? '50vw' : 
+              left: isMobile ? `${window.innerWidth / 2}px` : 
                     side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
-              top: isMobile ? '50vh' : `${popoverData.rect.top}px`,
+              top: isMobile ? `${window.innerHeight / 2}px` : `${popoverData.rect.top}px`,
               width: '1px',
               height: '1px',
               pointerEvents: 'none',
@@ -2219,7 +2229,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
         <PopoverContent 
           side={isMobile ? 'bottom' : side}
           align={isMobile ? 'center' : align}
-          sideOffset={isMobile ? -200 : 0}
+          sideOffset={isMobile ? -(window.innerHeight * 0.4) : 0}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
             isMobile ? 'w-[92vw] max-w-[400px]' : 
