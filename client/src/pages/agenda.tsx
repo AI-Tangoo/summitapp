@@ -116,6 +116,7 @@ export default function Agenda() {
   // Removed refreshKey - using stable query key to prevent component unmounting
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null); // Will be set to first version
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false); // Track version transitions
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -284,9 +285,17 @@ export default function Agenda() {
             console.log('💾 Preserving scroll position:', currentScrollY);
             setPreservedScrollY(currentScrollY);
             
-            // Change version and trigger manual refetch to avoid component unmounting
+            // Start transition animation
+            setIsTransitioning(true);
+            
+            // Change version and trigger smooth data refresh
             setSelectedVersionId(newVersionId);
-            await refetch();
+            
+            // Small delay to allow transition animation to show
+            setTimeout(async () => {
+              await refetch();
+              setIsTransitioning(false);
+            }, 200);
           }}
         />
       )}
@@ -296,30 +305,29 @@ export default function Agenda() {
         <MobileOverallSuggestionDialog />
       </div>
 
-      {/* Agenda Content - No transition wrapper to prevent calendar disappearing */}
+      {/* Agenda Content - Smooth transitions without loading states */}
       {selectedVersionId === null ? (
         <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
-        </div>
-      ) : agendaLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
         </div>
       ) : (
-        <AgendaBoard 
-          agendaItems={agendaItems} 
-          isReadOnly={false}
-          onAddSession={() => setIsModalOpen(true)}
-          onDownloadPDF={handleDownloadPDF}
-          onDataChange={async () => {
-            console.log('🔄 AgendaBoard data change - preserving version context:', selectedVersionId);
-            // Invalidate cache and refetch with current version context
-            await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-            await refetch();
-          }}
-          selectedVersionId={selectedVersionId}
-          onVersionChange={setSelectedVersionId}
-        />
+        <div className={`transition-all duration-300 ${isTransitioning ? 'opacity-60 scale-[0.98]' : 'opacity-100 scale-100'}`}>
+          <AgendaBoard 
+            agendaItems={agendaItems || []} 
+            isReadOnly={false}
+            onAddSession={() => setIsModalOpen(true)}
+            onDownloadPDF={handleDownloadPDF}
+            onDataChange={async () => {
+              console.log('🔄 AgendaBoard data change - preserving version context:', selectedVersionId);
+              // Invalidate cache and refetch with current version context
+              await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+              await refetch();
+            }}
+            selectedVersionId={selectedVersionId}
+            onVersionChange={setSelectedVersionId}
+            isTransitioning={isTransitioning}
+          />
+        </div>
       )}
 
       {/* Session Modal - pass selectedVersionId */}
