@@ -2185,7 +2185,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     let side, align;
     
     if (isMobile) {
-      // Mobile: bottom positioning centered below session
+      // Mobile: center positioning in viewport for better readability
       side = 'bottom';
       align = 'center';
     } else {
@@ -2205,9 +2205,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
           <div 
             style={{
               position: 'fixed',
-              left: isMobile ? `${popoverData.rect.left + popoverData.rect.width / 2}px` : 
+              left: isMobile ? '50%' : 
                     side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
-              top: isMobile ? `${popoverData.rect.bottom + 8}px` : `${popoverData.rect.top}px`,
+              top: isMobile ? '50%' : `${popoverData.rect.top}px`,
+              transform: isMobile ? 'translate(-50%, -50%)' : 'none',
               width: '1px',
               height: isMobile ? '1px' : `${popoverData.rect.height}px`,
               pointerEvents: 'none',
@@ -2222,7 +2223,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           sideOffset={0}
           alignOffset={0}
           className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
-            isMobile ? 'w-[90vw] max-w-[380px]' : 
+            isMobile ? 'w-[92vw] max-w-[400px]' : 
             isInEditMode ? 'w-[520px]' : 'w-[420px]'
           }`}
           style={{
