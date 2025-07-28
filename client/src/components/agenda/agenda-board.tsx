@@ -608,12 +608,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Sticky header scroll detection with portal approach
+  // Smooth sticky header with CSS-only approach
   useEffect(() => {
     if (isMobile) return;
 
     let ticking = false;
-    let stickyClone: HTMLElement | null = null;
     
     const handleScroll = () => {
       if (!ticking) {
@@ -623,40 +622,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
             const navbarHeight = 80;
             const shouldBeSticky = scrollY > headerOffset - navbarHeight;
             
-            console.log('🔍 Scroll Debug:', {
-              scrollY,
-              headerOffset,
-              navbarHeight,
-              shouldBeSticky,
-              currentSticky: isHeaderSticky,
-              hasClone: !!stickyClone
-            });
-            
-            if (shouldBeSticky && !stickyClone) {
-              // Create sticky clone
-              stickyClone = headerRef.current.cloneNode(true) as HTMLElement;
-              stickyClone.style.position = 'fixed';
-              stickyClone.style.top = '80px';
-              stickyClone.style.left = '0';
-              stickyClone.style.right = '0';
-              stickyClone.style.zIndex = '9999';
-              stickyClone.style.backgroundColor = '#ff0000';
-              stickyClone.style.width = '100%';
-              document.body.appendChild(stickyClone);
-              
-              // Hide original
-              headerRef.current.style.visibility = 'hidden';
-              setIsHeaderSticky(true);
-            } else if (!shouldBeSticky && stickyClone) {
-              // Remove sticky clone
-              document.body.removeChild(stickyClone);
-              stickyClone = null;
-              
-              // Show original
-              if (headerRef.current) {
-                headerRef.current.style.visibility = 'visible';
-              }
-              setIsHeaderSticky(false);
+            if (shouldBeSticky !== isHeaderSticky) {
+              setIsHeaderSticky(shouldBeSticky);
             }
           }
           ticking = false;
@@ -670,7 +637,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
       if (headerRef.current) {
         const rect = headerRef.current.getBoundingClientRect();
         const newOffset = rect.top + window.scrollY;
-        console.log('📏 Header initial position:', newOffset);
         setHeaderOffset(newOffset);
       }
     };
@@ -681,18 +647,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', measureHeader, { passive: true });
     
-    // Cleanup function
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', measureHeader);
-      
-      // Remove any sticky clone on unmount
-      if (stickyClone && document.body.contains(stickyClone)) {
-        document.body.removeChild(stickyClone);
-      }
-      if (headerRef.current) {
-        headerRef.current.style.visibility = 'visible';
-      }
     };
   }, [isMobile, headerOffset, isHeaderSticky]);
 
@@ -1567,7 +1524,15 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           <div 
             ref={headerRef}
-            className="bg-white shadow-lg border-b border-gray-200 transition-all duration-200"
+            className={`bg-white shadow-lg border-b border-gray-200 transition-all duration-300 ${
+              isHeaderSticky ? 'fixed top-20 left-0 right-0 z-[9999] w-full' : 'relative'
+            }`}
+            style={{
+              ...(isHeaderSticky && {
+                transform: 'translateZ(0)', // Force hardware acceleration
+                willChange: 'transform'
+              })
+            }}
           >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
