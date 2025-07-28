@@ -1508,13 +1508,15 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           <div 
             ref={headerRef}
-            className={`bg-white shadow-lg border-b border-gray-200 transition-all duration-300 ${
+            className={`transition-all duration-300 ${
               isHeaderSticky 
-                ? 'fixed top-20 left-0 right-0 z-50 w-full bg-red-100' 
-                : 'relative bg-blue-50'
+                ? 'fixed top-20 left-0 right-0 w-full' 
+                : 'relative'
             }`}
             style={{
-              backgroundColor: isHeaderSticky ? '#ffcccc' : '#ccddff'  // Debug colors
+              backgroundColor: isHeaderSticky ? '#ff0000' : '#0066ff',  // Bright debug colors
+              zIndex: isHeaderSticky ? 999999 : 1,
+              boxShadow: isHeaderSticky ? '0 4px 20px rgba(0,0,0,0.3)' : 'none'
             }}
           >
           {/* Premium Executive Header */}
