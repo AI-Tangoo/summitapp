@@ -608,21 +608,19 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Sticky header scroll detection with better implementation
+  // Sticky header scroll detection with portal approach
   useEffect(() => {
     if (isMobile) return;
 
     let ticking = false;
+    let stickyClone: HTMLElement | null = null;
     
     const handleScroll = () => {
       if (!ticking) {
         requestAnimationFrame(() => {
           if (headerRef.current) {
-            const rect = headerRef.current.getBoundingClientRect();
             const scrollY = window.scrollY;
             const navbarHeight = 80;
-            
-            // Calculate if header should be sticky
             const shouldBeSticky = scrollY > headerOffset - navbarHeight;
             
             console.log('🔍 Scroll Debug:', {
@@ -631,11 +629,34 @@ const AgendaBoard = React.memo(function AgendaBoard({
               navbarHeight,
               shouldBeSticky,
               currentSticky: isHeaderSticky,
-              headerElement: headerRef.current ? 'found' : 'missing'
+              hasClone: !!stickyClone
             });
             
-            if (shouldBeSticky !== isHeaderSticky) {
-              setIsHeaderSticky(shouldBeSticky);
+            if (shouldBeSticky && !stickyClone) {
+              // Create sticky clone
+              stickyClone = headerRef.current.cloneNode(true) as HTMLElement;
+              stickyClone.style.position = 'fixed';
+              stickyClone.style.top = '80px';
+              stickyClone.style.left = '0';
+              stickyClone.style.right = '0';
+              stickyClone.style.zIndex = '9999';
+              stickyClone.style.backgroundColor = '#ff0000';
+              stickyClone.style.width = '100%';
+              document.body.appendChild(stickyClone);
+              
+              // Hide original
+              headerRef.current.style.visibility = 'hidden';
+              setIsHeaderSticky(true);
+            } else if (!shouldBeSticky && stickyClone) {
+              // Remove sticky clone
+              document.body.removeChild(stickyClone);
+              stickyClone = null;
+              
+              // Show original
+              if (headerRef.current) {
+                headerRef.current.style.visibility = 'visible';
+              }
+              setIsHeaderSticky(false);
             }
           }
           ticking = false;
@@ -660,9 +681,18 @@ const AgendaBoard = React.memo(function AgendaBoard({
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', measureHeader, { passive: true });
     
+    // Cleanup function
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', measureHeader);
+      
+      // Remove any sticky clone on unmount
+      if (stickyClone && document.body.contains(stickyClone)) {
+        document.body.removeChild(stickyClone);
+      }
+      if (headerRef.current) {
+        headerRef.current.style.visibility = 'visible';
+      }
     };
   }, [isMobile, headerOffset, isHeaderSticky]);
 
@@ -1537,18 +1567,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           <div 
             ref={headerRef}
-            className="z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200"
-            style={{
-              position: isHeaderSticky ? 'fixed' : 'relative',
-              top: isHeaderSticky ? '80px' : 'auto',
-              left: isHeaderSticky ? '0' : 'auto',
-              right: isHeaderSticky ? '0' : 'auto',
-              width: isHeaderSticky ? '100%' : 'auto',
-              zIndex: 50,
-              ...(isHeaderSticky && {
-                backgroundColor: '#ff0000' // Red background when sticky for debugging
-              })
-            }}
+            className="bg-white shadow-lg border-b border-gray-200 transition-all duration-200"
           >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
