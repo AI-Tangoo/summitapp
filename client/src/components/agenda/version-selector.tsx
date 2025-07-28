@@ -321,8 +321,8 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   // Handle drag end
   const handleDragEnd = (event: DragEndEvent) => {
-    console.log('🎯 handleDragEnd called:', { active: active.id, over: over?.id });
     const { active, over } = event;
+    console.log('🎯 handleDragEnd called:', { active: active.id, over: over?.id });
 
     if (active.id !== over?.id && over) {
       console.log('📋 Reordering versions - active:', active.id, 'over:', over.id);
