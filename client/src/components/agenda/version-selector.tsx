@@ -424,7 +424,6 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       // Force immediate cache refresh to show new version instantly
       queryClient.invalidateQueries({ queryKey: ['/api/agenda/versions'] });
       queryClient.refetchQueries({ queryKey: ['/api/agenda/versions'] });
-      // Invalidate all agenda cache keys since we have a new version
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
       // Switch to the new version immediately

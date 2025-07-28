@@ -23,11 +23,7 @@ export function useScrollDirection() {
         setScrollDirection('up');
       } else if (direction === 'down' && currentScrollY > 100) {
         // Hide navigation when scrolling down (after 100px scroll)
-        // Keep header visible on mobile for better UX
-        const isMobile = window.innerWidth < 768;
-        if (!isMobile) {
-          setIsVisible(false);
-        }
+        setIsVisible(false);
         setScrollDirection('down');
       }
 
