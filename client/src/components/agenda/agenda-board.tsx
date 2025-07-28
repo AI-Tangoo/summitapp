@@ -433,34 +433,22 @@ const AgendaBoard = React.memo(function AgendaBoard({
         body: JSON.stringify(dataToSave)
       });
       
-      // CRITICAL: Complete cache invalidation and immediate fresh data fetch
-      console.log('🔄 Session updated, forcing complete cache refresh');
-      
-      // Trigger parent refresh for immediate UI update
-      if (onDataChange) {
-        onDataChange();
-      }
-      
-      // Force immediate local update and refresh
-      queryClient.clear();
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
-      
-      console.log('🔄 Tile edit saved - implementing page refresh for consistency');
+      // CRITICAL: Preserve version context during tile edit
+      console.log('🔄 Session updated, preserving version context:', selectedVersionId);
       
       // Close popover and clear editing states immediately
       setEditingTile(null);
       setTileFormData({});
       setFixedPopover(null);
       
-      // Clear cache and refresh page for fresh data
-      queryClient.clear();
-      console.log('✅ Session updated successfully - refreshing display...');
+      // Only invalidate agenda cache (preserve version context)
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
-      // SMOOTH popover edit strategy - background update only
-      console.log('🔄 Popover edit - background refresh');
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      // Call parent refresh to trigger version-aware data fetch
+      if (onDataChange) {
+        console.log('🔄 Calling parent refresh with preserved version context');
+        onDataChange();
+      }
       
       toast({
         title: "Success",
@@ -640,15 +628,17 @@ const AgendaBoard = React.memo(function AgendaBoard({
         description: "Session updated successfully",
       });
       
-      // SMOOTH refresh strategy - no visual interruption
-      console.log('🔄 Smooth refresh strategy - background update');
+      // SMOOTH refresh strategy - preserve version context
+      console.log('🔄 Preserving version context during edit form save:', selectedVersionId);
       
       // 1. Silently invalidate and refetch data in background
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       
-      // 2. NO force re-render or parent refresh to avoid visual interruption
-      // The React Query will automatically update the UI when fresh data arrives
+      // 2. Call parent refresh to trigger version-aware data fetch
+      if (onDataChange) {
+        console.log('🔄 Calling parent refresh with preserved version context');
+        onDataChange();
+      }
       
       console.log('✅ Simple refresh completed');
       
@@ -833,21 +823,24 @@ const AgendaBoard = React.memo(function AgendaBoard({
       // Removed force render - rely on React Query invalidation
     },
     onSuccess: async () => {
-      console.log('🚀 Update mutation success - forcing parent refresh');
+      console.log('🚀 Update mutation success - preserving version context');
       
       // Close editing states immediately
       setFixedPopover(null);
       setEditingTile(null);
       setEditMode(null);
       
-      // CRITICAL: Force parent refresh FIRST before any other operations
-      console.log('✅ Mutation success - checking for onDataChange callback:', !!onDataChange);
+      // CRITICAL: Refresh data while preserving current version context
+      console.log('✅ Mutation success - refreshing with version:', selectedVersionId);
+      
+      // Clear only agenda cache and refetch with current version
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      
+      // Call parent data change callback to trigger version-aware refresh
       if (onDataChange) {
-        console.log('🔄 Calling parent data change callback NOW');
+        console.log('🔄 Calling parent data change callback with version context');
         onDataChange();
         console.log('✅ Parent data change callback completed');
-      } else {
-        console.error('❌ NO onDataChange callback available!');
       }
     },
     onSettled: async () => {

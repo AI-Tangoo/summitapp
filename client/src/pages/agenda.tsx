@@ -266,9 +266,11 @@ export default function Agenda() {
           isReadOnly={false}
           onAddSession={() => setIsModalOpen(true)}
           onDownloadPDF={handleDownloadPDF}
-          onDataChange={() => {
-            console.log('🔄 AgendaBoard data change - background refresh only');
-            // No visual refresh - let React Query handle updates smoothly
+          onDataChange={async () => {
+            console.log('🔄 AgendaBoard data change - preserving version context:', selectedVersionId);
+            // Invalidate cache and refetch with current version context
+            await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+            await refetch();
           }}
           selectedVersionId={selectedVersionId}
           onVersionChange={setSelectedVersionId}
