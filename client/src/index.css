@@ -344,6 +344,32 @@ html, body {
     margin: 2px;
   }
 
+  /* Sticky Calendar Headers */
+  .sticky-calendar-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: white;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* Calendar container with proper scroll context */
+  .calendar-scroll-container {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Ensure sticky positioning works in calendar context */
+  .agenda-calendar-container {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
   /* Better tile positioning in calendar */
   .absolute.rounded-xl {
     margin: 2px;

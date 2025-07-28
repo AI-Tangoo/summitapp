@@ -1635,37 +1635,38 @@ const AgendaBoard = React.memo(function AgendaBoard({
           </div>
         </div>
       ) : (
-        /* Desktop Calendar Grid with Sticky Header */
-        <div className="flex-1 flex flex-col bg-white/60 backdrop-blur-sm">
-          {/* Sticky Day Headers */}
-          <div className="sticky top-0 z-50 bg-white shadow-lg border-b border-gray-200">
-            <div className="grid" style={{ 
-              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-            }}>
-              {/* Time Column Header */}
-              <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
-              </div>
-              
-              {/* Day Headers */}
-              {filteredDays.map((dayInfo) => (
-                <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full shadow-sm"></div>
-                    <div>
-                      <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+        /* Desktop Calendar Grid with Proper Sticky Headers */
+        <div className="flex-1 agenda-calendar-container bg-white/60 backdrop-blur-sm">
+          <div className="calendar-scroll-container">
+            {/* Sticky Day Headers */}
+            <div className="sticky-calendar-header shadow-lg border-b border-gray-200">
+              <div className="grid" style={{ 
+                gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+              }}>
+                {/* Time Column Header */}
+                <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
+                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
+                </div>
+                
+                {/* Day Headers */}
+                {filteredDays.map((dayInfo) => (
+                  <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-3 h-3 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full shadow-sm"></div>
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-          
-          {/* Scrollable Calendar Content */}
-          <div className="flex-1 overflow-auto">
+            
+            {/* Calendar Content */}
+            <div>
             {/* Calendar Grid */}
             <div className="grid shadow-inner relative" style={{ 
               minHeight: `${18 * 80 + 64}px`,
@@ -2033,6 +2034,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
               })()}
             </div>
           ))}
+            </div>
             </div>
           </div>
         </div>
