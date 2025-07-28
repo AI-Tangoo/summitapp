@@ -111,6 +111,9 @@ The application uses PostgreSQL database with comprehensive schema including use
 - **Eliminated Version Switching During Edits**: Removed queryClient.clear() calls that were causing version context loss during session updates
 - **Seamless Edit Experience**: Ensured users remain in the same agenda version when editing sessions through tile popover or edit forms
 - **Background Cache Management**: Implemented targeted cache invalidation that preserves version context while ensuring fresh data updates
+- **Dynamic Default Version Selection**: Fixed agenda page to automatically default to first version in ordered list instead of hardcoded version 1, ensuring proper version ordering behavior
+- **Version-Aware React Query Keys**: Updated all agenda queries from static `['/api/agenda']` to dynamic `['/api/agenda', selectedVersionId]` to prevent cross-version cache contamination
+- **Enhanced Loading States**: Added proper null handling and loading states while version data loads and version selection is determined
 
 ### Mobile Speaker Management Optimization (July 27, 2025)
 - **Comprehensive Mobile Speaker Interface**: Complete mobile optimization of speaker management system with vertical button layouts, compact text sizing, and touch-friendly controls
