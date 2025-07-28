@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { 
   Dialog, 
   DialogContent, 
@@ -46,7 +45,6 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { VersionSelector } from './version-selector';
 
 interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
@@ -56,7 +54,6 @@ interface AgendaBoardProps {
   onDataChange?: () => void;
   selectedVersionId?: number;
   onVersionChange?: (versionId: number) => void;
-  isTransitioning?: boolean;
 }
 
 interface AgendaResource {
@@ -367,8 +364,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
   const [mobileFullScreen, setMobileFullScreen] = useState<string | null>(null);
   
-  const headerRef = useRef<HTMLDivElement>(null);
-  
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
     'day-1': 'Day 1: Sep 9',
@@ -406,58 +401,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [editFormData, setEditFormData] = useState<Partial<AgendaItem>>({});
   const queryClient = useQueryClient();
 
-  // Optimistic update mutation for instant visual feedback
-  const updateMutation = useMutation({
-    mutationFn: async ({ itemId, updates }: { itemId: number; updates: Partial<AgendaItem> }) => {
-      return await apiRequest(`/api/agenda/${itemId}`, {
-        method: 'PUT',
-        body: JSON.stringify(updates)
-      });
-    },
-    onMutate: async ({ itemId, updates }) => {
-      // Cancel any outgoing refetches so they don't overwrite our optimistic update
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-
-      // Snapshot the previous value
-      const previousItems = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
-
-      // Optimistically update to the new value
-      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: any[]) => {
-        if (!old) return old;
-        return old.map(item => 
-          item.id === itemId 
-            ? { ...item, ...updates }
-            : item
-        );
-      });
-
-      // Return a context object with the snapshotted value
-      return { previousItems };
-    },
-    onError: (err, variables, context) => {
-      // If the mutation fails, use the context returned from onMutate to roll back
-      if (context?.previousItems) {
-        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousItems);
-      }
-      
-      toast({
-        title: "Error",
-        description: "Failed to update session",
-        variant: "destructive",
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Session updated successfully",
-      });
-    },
-    onSettled: () => {
-      // No automatic refetch - optimistic updates are sufficient
-      // Manual refresh can be done by version switching or page reload if needed
-    },
-  });
-
   // Enhanced tile hover system functions
   const enterEditMode = (itemId: number, dayId: string, item: AgendaItem) => {
     setEditingTile({ itemId, dayId });
@@ -476,24 +419,60 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const saveTileEdit = async () => {
     if (!editingTile) return;
     
-    const dataToSave = {
-      startTime: tileFormData.startTime || '',
-      endTime: tileFormData.endTime || '',
-      facilitator: (tileFormData.facilitator || '').trim(),
-      objective: (tileFormData.objectives || '').trim(),
-      description: (tileFormData.description || '').trim(),
-    };
+    try {
+      const dataToSave = {
+        startTime: tileFormData.startTime || '',
+        endTime: tileFormData.endTime || '',
+        facilitator: (tileFormData.facilitator || '').trim(),
+        objective: (tileFormData.objectives || '').trim(),
+        description: (tileFormData.description || '').trim(),
+      };
 
-    // Close editing states immediately for instant UX
-    setEditingTile(null);
-    setTileFormData({});
-    setFixedPopover(null);
-
-    // Use optimistic update mutation
-    updateMutation.mutate({
-      itemId: editingTile.itemId,
-      updates: dataToSave
-    });
+      await apiRequest(`/api/agenda/${editingTile.itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify(dataToSave)
+      });
+      
+      // CRITICAL: Complete cache invalidation and immediate fresh data fetch
+      console.log('🔄 Session updated, forcing complete cache refresh');
+      
+      // Trigger parent refresh for immediate UI update
+      if (onDataChange) {
+        onDataChange();
+      }
+      
+      // Force immediate local update and refresh
+      queryClient.clear();
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      console.log('🔄 Tile edit saved - implementing page refresh for consistency');
+      
+      // Close popover and clear editing states immediately
+      setEditingTile(null);
+      setTileFormData({});
+      setFixedPopover(null);
+      
+      // Clear cache and refresh page for fresh data
+      queryClient.clear();
+      console.log('✅ Session updated successfully - refreshing display...');
+      
+      // SMOOTH popover edit strategy - background update only
+      console.log('🔄 Popover edit - background refresh');
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      toast({
+        title: "Success",
+        description: "Session updated successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save changes",
+        variant: "destructive",
+      });
+    }
   };
 
   const cancelTileEdit = () => {
@@ -501,11 +480,46 @@ const AgendaBoard = React.memo(function AgendaBoard({
     setTileFormData({});
   };
 
-  // Delete item function using optimistic mutation
-  const handleDeleteItem = (itemId: number) => {
-    setEditMode(null);
-    setFixedPopover(null);
-    deleteMutation.mutate(itemId);
+  // Delete item function
+  const handleDeleteItem = async (itemId: number) => {
+    try {
+      console.log(`🗑️ Deleting agenda item ${itemId}`);
+      
+      await apiRequest(`/api/agenda/${itemId}`, {
+        method: 'DELETE'
+      });
+      
+      console.log('✅ Successfully deleted item, refreshing UI');
+      
+      // SMOOTH deletion strategy - no visual interruption
+      console.log('🔄 Smooth deletion strategy - background update');
+      
+      // 1. Optimistic update for immediate visual feedback
+      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.filter(item => item.id !== itemId);
+      });
+      
+      // 2. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // 3. NO force re-render or parent refresh to avoid visual interruption
+      setEditMode(null);
+      setFixedPopover(null);
+      
+      toast({
+        title: "Success",
+        description: "Session deleted successfully",
+      });
+    } catch (error) {
+      console.error('Failed to delete agenda item:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete session",
+        variant: "destructive",
+      });
+    }
   };
 
   // Close popover when clicking outside
@@ -565,36 +579,95 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
 
 
-  // Save edit form data - optimistic updates approach
+  // Save edit form data - simplified approach
   const saveEditForm = async () => {
     if (!editMode) return;
     
-    // Prepare the data with proper field mapping and ensure proper types
-    const dataToSave = {
-      title: (editFormData.title || '').trim(),
-      duration: Number(editFormData.duration) || 0,
-      startTime: editFormData.startTime || '',
-      endTime: editFormData.endTime || '',
-      objective: (editFormData.objective || '').trim(),
-      description: (editFormData.description || '').trim(),
-      facilitator: (editFormData.facilitator || '').trim(),
-      location: (editFormData.location || '').trim(),
-      dayId: editFormData.dayId || '',
-      clickupUrl: editFormData.clickupUrl || '',
-      notesUrl: editFormData.notesUrl || '',
-      slidesUrl: editFormData.slidesUrl || '',
-      color: editFormData.color || 'blue',
-    };
+    console.log('🚀 Starting simplified save...');
+    
+    try {
+      // Prepare the data with proper field mapping and ensure proper types
+      const dataToSave = {
+        title: (editFormData.title || '').trim(),
+        duration: Number(editFormData.duration) || 0,
+        startTime: editFormData.startTime || '',
+        endTime: editFormData.endTime || '',
+        objective: (editFormData.objective || '').trim(),
+        description: (editFormData.description || '').trim(),
+        facilitator: (editFormData.facilitator || '').trim(),
+        location: (editFormData.location || '').trim(),
+        dayId: editFormData.dayId || '',
+        // Add URL fields
+        clickupUrl: editFormData.clickupUrl || '',
+        notesUrl: editFormData.notesUrl || '',
+        slidesUrl: editFormData.slidesUrl || '',
+        // Add color field
+        color: editFormData.color || 'blue',
+      };
 
-    // Close editing states immediately for instant UX
-    setEditMode(null);
-    setEditFormData({});
+      console.log('Saving agenda item:', dataToSave);
 
-    // Use optimistic update mutation
-    updateMutation.mutate({
-      itemId: Number(editMode.itemId),
-      updates: dataToSave
-    });
+      try {
+        const response = await fetch(`/api/agenda/${editMode.itemId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(dataToSave)
+        });
+
+        console.log('📡 Fetch response status:', response.status, response.statusText);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('❌ API Error:', response.status, errorText);
+          throw new Error(`Failed to update item: ${response.status} ${errorText}`);
+        }
+
+        const responseData = await response.json();
+        console.log('✅ API call successful:', responseData);
+      } catch (fetchError) {
+        console.error('❌ Fetch failed:', fetchError);
+        throw fetchError;
+      }
+      
+      // Simple success handling - just close edit mode and show success
+      setEditMode(null);
+      setEditFormData({});
+      
+      toast({
+        title: "Success",
+        description: "Session updated successfully",
+      });
+      
+      // SMOOTH refresh strategy - no visual interruption
+      console.log('🔄 Smooth refresh strategy - background update');
+      
+      // 1. Silently invalidate and refetch data in background
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // 2. NO force re-render or parent refresh to avoid visual interruption
+      // The React Query will automatically update the UI when fresh data arrives
+      
+      console.log('✅ Simple refresh completed');
+      
+      console.log('✅ Save process completed');
+      
+    } catch (error) {
+      console.error('❌ Save failed:', error);
+      
+      // Simple error handling - NO NAVIGATION
+      setEditMode(null);
+      setEditFormData({});
+      setFixedPopover(null);
+      
+      toast({
+        title: "Error",
+        description: "Failed to save changes",
+        variant: "destructive",
+      });
+    }
   };
 
   // Drag and drop sensors
@@ -608,8 +681,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-
-
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
     if (agendaItems) {
@@ -618,8 +689,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
       // Allow natural React re-render without forcing keys
     }
   }, [agendaItems]);
-
-
   
 
   const [isUpdating, setIsUpdating] = useState(false);
@@ -695,13 +764,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
     },
     onMutate: async (deletedId: number) => {
       // Cancel any outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
       
       // Snapshot the previous value
-      const previousAgenda = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
+      const previousAgenda = queryClient.getQueryData(['/api/agenda']);
       
       // Optimistically remove the item
-      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: AgendaItem[] | undefined) => {
+      queryClient.setQueryData(['/api/agenda'], (old: AgendaItem[] | undefined) => {
         return old?.filter(item => item.id !== deletedId) || [];
       });
       
@@ -710,59 +779,91 @@ const AgendaBoard = React.memo(function AgendaBoard({
     onError: (err, deletedId, context) => {
       // Rollback on error
       if (context?.previousAgenda) {
-        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousAgenda);
+        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
       }
       // Removed force render - rely on React Query invalidation
     },
-    onSettled: () => {
-      // No automatic refetch for deletions - optimistic updates handle UI
-      // Parent components can manually refresh if needed
+    onSettled: async () => {
+      // Force immediate UI updates
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      
+      // Trigger parent refresh
       if (onDataChange) {
         onDataChange();
+        setTimeout(() => onDataChange(), 100);
       }
     }
   });
 
-  // Bulk position update mutation with optimistic updates
-  const updatePositionsMutation = useMutation({
-    mutationFn: async (updates: { id: number; position: number }[]) => {
-      return await apiRequest('/api/agenda/reorder', {
-        method: 'POST',
-        body: JSON.stringify({ updates })
+  // Update mutation with immediate UI refresh
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
+      return await apiRequest(`/api/agenda/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }
       });
     },
-    onMutate: async (updates) => {
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-
-      // Snapshot previous value
-      const previousItems = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
-
-      // Optimistically update positions
-      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: any[]) => {
-        if (!old) return old;
-        
-        const updatedItems = [...old];
-        updates.forEach(update => {
-          const item = updatedItems.find(item => item.id === update.id);
-          if (item) {
-            item.position = update.position;
-          }
-        });
-        
-        return updatedItems;
+    onMutate: async ({ id, data }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
+      
+      // Snapshot the previous value
+      const previousAgenda = queryClient.getQueryData(['/api/agenda']);
+      
+      // Optimistically update the cache
+      queryClient.setQueryData(['/api/agenda'], (old: AgendaItem[] | undefined) => {
+        return old?.map(item => 
+          item.id === id 
+            ? { ...item, ...data }
+            : item
+        ) || [];
       });
-
-      return { previousItems };
+      
+      // Removed force render - rely on React Query optimistic updates
+      
+      return { previousAgenda };
     },
-    onError: (err, updates, context) => {
+    onError: (err, variables, context) => {
       // Rollback on error
-      if (context?.previousItems) {
-        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousItems);
+      if (context?.previousAgenda) {
+        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+      }
+      // Removed force render - rely on React Query invalidation
+    },
+    onSuccess: async () => {
+      console.log('🚀 Update mutation success - forcing parent refresh');
+      
+      // Close editing states immediately
+      setFixedPopover(null);
+      setEditingTile(null);
+      setEditMode(null);
+      
+      // CRITICAL: Force parent refresh FIRST before any other operations
+      console.log('✅ Mutation success - checking for onDataChange callback:', !!onDataChange);
+      if (onDataChange) {
+        console.log('🔄 Calling parent data change callback NOW');
+        onDataChange();
+        console.log('✅ Parent data change callback completed');
+      } else {
+        console.error('❌ NO onDataChange callback available!');
       }
     },
-    onSettled: () => {
-      // No automatic refetch for position updates - optimistic updates handle UI
+    onSettled: async () => {
+      // Secondary refresh as backup
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+    }
+  });
+
+  // Bulk position update mutation
+  const updatePositionsMutation = useMutation({
+    mutationFn: async (updates: { id: number; position: number }[]) => {
+      return await apiRequest('POST', '/api/agenda/reorder', { updates });
+    },
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
     }
   });
 
@@ -1407,7 +1508,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   }
 
   return (
-    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 min-h-screen">
+    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
       {/* Mobile full-screen session modal */}
       {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
 
@@ -1468,78 +1569,112 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
 
-      {/* Desktop Static Header - Non-sticky version for main controls */}
+      {/* Unified Sticky Header Container - Desktop only */}
       {!isMobile && (
-        <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
+        <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
+        {/* Premium Executive Header */}
+        <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-6">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
-                  <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
-                </div>
+          <div className="flex items-center space-x-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
               </div>
-              
-              {/* Premium View Selector */}
-              <div className="flex items-center space-x-3">
-                <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
-                  <button
-                    onClick={() => setSummitView('full')}
-                    className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                      summitView === 'full' 
-                        ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                        : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                    }`}
-                  >
-                    Complete View • 5 Days
-                  </button>
-                  <button
-                    onClick={() => setSummitView('core')}
-                    className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                      summitView === 'core' 
-                        ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
-                        : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
-                    }`}
-                  >
-                    Core Summit (3 Days)
-                  </button>
-                </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
+                <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
               </div>
-              
-              {/* Overall Agenda Suggestion Button for Contributors */}
-              {canMakeSuggestions && (
-                <OverallSuggestionDialog />
-              )}
             </div>
+            
+            {/* Premium View Selector */}
+            <div className="flex items-center space-x-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                <button
+                  onClick={() => setSummitView('full')}
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                    summitView === 'full' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                  }`}
+                >
+                  Complete View • 5 Days
+                </button>
+                <button
+                  onClick={() => setSummitView('core')}
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                    summitView === 'core' 
+                      ? 'bg-slate-100 text-black font-bold shadow-md border border-slate-300' 
+                      : 'text-slate-900 font-medium hover:bg-slate-50 hover:font-semibold'
+                  }`}
+                >
+                  Core Summit (3 Days)
+                </button>
+              </div>
+            </div>
+            
+            {/* Overall Agenda Suggestion Button for Contributors */}
+            {canMakeSuggestions && (
+              <OverallSuggestionDialog />
+            )}
 
-            {/* Action Buttons */}
-            <div className="flex items-center space-x-3 ml-4">
-              {canEditContent && onAddSession && (
-                <Button
-                  onClick={onAddSession}
-                  className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Session
-                </Button>
-              )}
-              {onDownloadPDF && (
-                <Button
-                  onClick={onDownloadPDF}
-                  variant="outline"
-                  className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
-                >
-                  <FileText className="w-4 h-4 mr-2" />
-                  Download PDF
-                </Button>
-              )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center space-x-3 ml-4">
+            {canEditContent && onAddSession && (
+              <Button
+                onClick={onAddSession}
+                className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Session
+              </Button>
+            )}
+            {onDownloadPDF && (
+              <Button
+                onClick={onDownloadPDF}
+                variant="outline"
+                className="border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Download PDF
+              </Button>
+            )}
+          </div>
+
+        </div>
+        </div>
+        
+        {/* Day Headers Row - Desktop only */}
+        {!isMobile && (
+          <div className="bg-white border-b border-slate-200/60 shadow-sm">
+            <div className="grid" style={{ 
+              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+            }}>
+              {/* Time Column Header */}
+              <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
+                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
+              </div>
+              
+              {/* Day Headers */}
+              {filteredDays.map((dayInfo) => (
+                <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
+        )}
         </div>
       )}
       
@@ -1636,44 +1771,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
           </div>
         </div>
       ) : (
-        /* Desktop Calendar Grid with Proper Sticky Headers */
-        <div className="flex-1 agenda-calendar-container bg-white/60 backdrop-blur-sm">
-          <div className="calendar-scroll-container">
-            {/* Sticky Day Headers */}
-            <div className="sticky-calendar-header shadow-lg border-b border-gray-200">
-              <div className="grid" style={{ 
-                gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-              }}>
-                {/* Time Column Header */}
-                <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
-                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
-                </div>
-                
-                {/* Day Headers */}
-                {filteredDays.map((dayInfo) => (
-                  <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-3 h-3 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full shadow-sm"></div>
-                      <div>
-                        <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            
-            {/* Calendar Content */}
-            <div>
-            {/* Calendar Grid */}
-            <div className="grid shadow-inner relative" style={{ 
-              minHeight: `${18 * 80 + 64}px`,
-              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-            }}>
-              {/* Compact Time Column */}
+        /* Desktop Calendar Grid */
+        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+        <div className="grid shadow-inner relative" style={{ 
+          minHeight: `${18 * 80 + 64}px`,
+          gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+        }}>
+          {/* Compact Time Column */}
           <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
             {Array.from({ length: 18 }, (_, i) => {
               const hour = 6 + i;
@@ -1851,7 +1955,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     return (
                       <div
                         key={`tile-${session.id}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm animate-in fade-in-0 slide-in-from-bottom-2 ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -2033,12 +2137,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   });
                 });
               })()}
-            </div>
-          ))}
-            </div>
-            </div>
-          </div>
         </div>
+      ))}
+    </div>
+  </div>
       )}
   
   {/* Mobile Full-Screen Modal - Clean White Design */}
@@ -2171,69 +2273,70 @@ const AgendaBoard = React.memo(function AgendaBoard({
     );
   })()}
   
-  {/* Restored Original Popover with Radix positioning */}
+  {/* Floating Popover Portal - Always on top */}
   {fixedPopover && (() => {
     const popoverData = fixedPopover;
     const item = agendaItems.find(i => i.id === popoverData.itemId);
     if (!item) return null;
     
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
+    const isFixed = !!fixedPopover;
     
-    // Calculate precise side positioning based on available screen space
+    // Google Calendar-style positioning: larger popover, closer to tile
+    const popoverWidth = isInEditMode ? 520 : 450; // Larger popover for better UX
     const screenWidth = window.innerWidth;
-    const popoverWidth = isInEditMode ? 520 : 420;
+    const screenHeight = window.innerHeight;
+    
+    // Calculate available space in each direction
     const spaceOnRight = screenWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
+    const spaceBelow = screenHeight - popoverData.rect.bottom;
+    const spaceAbove = popoverData.rect.top;
     
-    // Smart side selection: prefer right if there's enough space, otherwise left
-    const side = spaceOnRight >= popoverWidth + 20 ? 'right' : 
-                 spaceOnLeft >= popoverWidth + 20 ? 'left' : 'right';
-    const align = 'start'; // Align with top of session tile
+    // Smart horizontal positioning - closer to tile, like Google Calendar
+    const showOnLeft = spaceOnRight < popoverWidth + 16 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 16);
+    const leftPosition = showOnLeft 
+      ? `${Math.max(16, popoverData.rect.left - popoverWidth - 8)}px`  // Only 8px gap from tile
+      : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 8)}px`; // Only 8px gap from tile
+    
+    // Vertical positioning - align with tile center, ensure viewport fit
+    const tileCenterY = popoverData.rect.top + (popoverData.rect.height / 2);
+    const estimatedContentHeight = isInEditMode ? Math.min(700, screenHeight * 0.85) : Math.min(500, screenHeight * 0.7);
+    let topPosition = tileCenterY - (estimatedContentHeight / 2);
+    
+    // Ensure popover fits in viewport with padding
+    const viewportPadding = 20;
+    if (topPosition < viewportPadding) {
+      topPosition = viewportPadding;
+    } else if (topPosition + estimatedContentHeight > screenHeight - viewportPadding) {
+      topPosition = screenHeight - estimatedContentHeight - viewportPadding;
+    }
     
     return (
-      <Popover open={true} onOpenChange={() => setFixedPopover(null)}>
-        <PopoverTrigger asChild>
-          <div 
-            style={{
-              position: 'fixed',
-              left: side === 'right' ? `${popoverData.rect.right}px` : `${popoverData.rect.left}px`,
-              top: `${popoverData.rect.top}px`,
-              width: '1px',
-              height: `${popoverData.rect.height}px`,
-              pointerEvents: 'none',
-              zIndex: -1,
-              opacity: 0
-            }}
-          />
-        </PopoverTrigger>
-        <PopoverContent 
-          side={side}
-          align={align}
-          sideOffset={0}
-          alignOffset={0}
-          className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
-            isInEditMode ? 'w-[520px]' : 'w-[420px]'
-          }`}
-          style={{
-            maxHeight: '80vh',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
-          }}
-          onInteractOutside={(e) => {
-            // Don't close on tile clicks
-            if ((e.target as Element).closest('.agenda-tile')) {
-              e.preventDefault();
-            }
+      <div 
+        className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
+          isInEditMode ? 'w-[520px]' : 'w-[450px]'
+        }`}
+        data-popover="fixed"
+        style={{
+          left: leftPosition,
+          top: `${topPosition}px`,
+          height: `${estimatedContentHeight}px`,
+          maxHeight: `${estimatedContentHeight}px`,
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
+        }}
+      >
+        <div 
+          className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
+          style={{ 
+            height: '100%',
+            maxHeight: '100%',
+            width: '100%',
+            maxWidth: '100%'
           }}
         >
-          <div 
-            className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
-            style={{ 
-              maxHeight: '70vh',
-              width: '100%'
-            }}
-          >
-            <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
+          <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
           {/* Clean White Header with Professional Styling */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
@@ -2836,10 +2939,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
               </div>
             )
           )}
-            </div>
           </div>
-        </PopoverContent>
-      </Popover>
+        </div>
+      </div>
     );
   })()}
   

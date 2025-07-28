@@ -7,32 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Shield, LogOut, Home, Calendar, Users, Bell, Settings } from "lucide-react";
-import { useEffect, useRef } from "react";
 
 export default function Header() {
   const [location] = useLocation();
   const { user, isAuthenticated, canManageUsers, canApproveProposals } = useAuth();
   const { isVisible } = useScrollDirection();
   const { isMobile } = useMobile();
-  const headerRef = useRef<HTMLElement>(null);
-
-  // Update header height CSS variable for sticky elements
-  useEffect(() => {
-    const updateHeaderHeight = () => {
-      if (headerRef.current && isVisible) {
-        const height = headerRef.current.offsetHeight;
-        document.documentElement.style.setProperty('--header-height', `${height}px`);
-      } else {
-        document.documentElement.style.setProperty('--header-height', '0px');
-      }
-    };
-
-    updateHeaderHeight();
-    
-    // Update on window resize
-    window.addEventListener('resize', updateHeaderHeight);
-    return () => window.removeEventListener('resize', updateHeaderHeight);
-  }, [isVisible, isMobile]);
 
   const navItems = [
     { path: "/", label: "Home", icon: Home, requireAuth: true },
@@ -76,7 +56,6 @@ export default function Header() {
 
   return (
     <header 
-      ref={headerRef}
       className={`bg-white dark:bg-gray-900 shadow-md fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out ${
         isVisible ? 'translate-y-0' : '-translate-y-full'
       }`}

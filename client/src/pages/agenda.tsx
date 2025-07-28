@@ -5,10 +5,9 @@ import { VersionSelector } from "@/components/agenda/version-selector";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import type { AgendaVersion } from "@shared/schema";
 
 import { Button } from "@/components/ui/button";
-import { FileText, MessageSquare, Plus } from "lucide-react";
+import { FileText, MessageSquare } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -114,53 +113,14 @@ function MobileOverallSuggestionDialog() {
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Removed refreshKey - using stable query key to prevent component unmounting
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null); // Will be set to first version
+  const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
-  const [isTransitioning, setIsTransitioning] = useState(false); // Track version transitions
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch versions to determine the default version
-  const { data: versions = [] } = useQuery<AgendaVersion[]>({
-    queryKey: ['/api/agenda/versions'],
-    queryFn: async () => {
-      const timestamp = Date.now();
-      const response = await fetch(`/api/agenda/versions?_t=${timestamp}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        },
-        credentials: 'include',
-        cache: 'no-cache'
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      return await response.json();
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: true,
-    refetchOnWindowFocus: false,
-  });
-
-  // Set selectedVersionId to first version when versions are loaded
-  useEffect(() => {
-    if (versions.length > 0 && selectedVersionId === null) {
-      const firstVersion = versions[0];
-      console.log('🎯 Setting default version to first in list:', firstVersion.id, firstVersion.name);
-      setSelectedVersionId(firstVersion.id);
-    }
-  }, [versions, selectedVersionId]);
-
-  // Live agenda items with version-aware query key
+  // Live agenda items with stable query key to prevent component unmounting
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: ['/api/agenda', selectedVersionId],
-    enabled: selectedVersionId !== null, // Only run when we have a version selected
+    queryKey: ['/api/agenda'],
     queryFn: async () => {
       console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
       const timestamp = Date.now();
@@ -228,9 +188,9 @@ export default function Agenda() {
     console.log('🔄 Parent force refresh triggered for session creation');
     
     // Invalidate cache and force fresh fetch without changing component keys
-    await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+    await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     await refetch();
-  }, [queryClient, refetch, selectedVersionId]);
+  }, [queryClient, refetch]);
 
   const handleDownloadPDF = async () => {
     try {
@@ -266,72 +226,62 @@ export default function Agenda() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
+      {/* Introduction Section */}
+      <section className="bg-white p-6 rounded-lg shadow mb-8 text-center">
+        <h2 className="text-3xl font-bold text-tangoo-primary">ETNA RISING</h2>
+        <p className="mt-4 max-w-4xl mx-auto text-slate-600">
+          This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire.
+        </p>
+      </section>
+
       {/* Version Selector */}
-      {selectedVersionId !== null && (
-        <VersionSelector 
-          selectedVersionId={selectedVersionId}
-          onVersionChange={async (newVersionId) => {
-            // Preserve current scroll position
-            const currentScrollY = window.scrollY;
-            console.log('💾 Preserving scroll position:', currentScrollY);
-            setPreservedScrollY(currentScrollY);
-            
-            // Start transition animation
-            setIsTransitioning(true);
-            
-            // Change version and trigger smooth data refresh
-            setSelectedVersionId(newVersionId);
-            
-            // Small delay to allow transition animation to show
-            setTimeout(async () => {
-              await refetch();
-              setIsTransitioning(false);
-            }, 200);
-          }}
-        />
-      )}
+      <VersionSelector 
+        selectedVersionId={selectedVersionId}
+        onVersionChange={async (newVersionId) => {
+          // Preserve current scroll position
+          const currentScrollY = window.scrollY;
+          console.log('💾 Preserving scroll position:', currentScrollY);
+          setPreservedScrollY(currentScrollY);
+          
+          // Change version and trigger manual refetch to avoid component unmounting
+          setSelectedVersionId(newVersionId);
+          await refetch();
+        }}
+      />
 
       {/* Mobile Overall Suggestion Button for Contributors */}
       <div className="block md:hidden mb-6 mx-4">
         <MobileOverallSuggestionDialog />
       </div>
 
-      {/* Agenda Content - Smooth transitions without loading states */}
-      {selectedVersionId === null ? (
+      {/* Agenda Content - No transition wrapper to prevent calendar disappearing */}
+      {agendaLoading ? (
         <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
         </div>
       ) : (
-        <div className={`transition-all duration-300 ${isTransitioning ? 'opacity-60 scale-[0.98]' : 'opacity-100 scale-100'}`}>
-          <AgendaBoard 
-            agendaItems={agendaItems || []} 
-            isReadOnly={false}
-            onAddSession={() => setIsModalOpen(true)}
-            onDownloadPDF={handleDownloadPDF}
-            onDataChange={async () => {
-              console.log('🔄 AgendaBoard data change - silent background refresh');
-              // Silent refresh for optimistic updates - no visual disruption
-              await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-            }}
-            selectedVersionId={selectedVersionId}
-            onVersionChange={setSelectedVersionId}
-            isTransitioning={isTransitioning}
-          />
-        </div>
+        <AgendaBoard 
+          agendaItems={agendaItems} 
+          isReadOnly={false}
+          onAddSession={() => setIsModalOpen(true)}
+          onDownloadPDF={handleDownloadPDF}
+          onDataChange={() => {
+            console.log('🔄 AgendaBoard data change - background refresh only');
+            // No visual refresh - let React Query handle updates smoothly
+          }}
+          selectedVersionId={selectedVersionId}
+          onVersionChange={setSelectedVersionId}
+        />
       )}
 
       {/* Session Modal - pass selectedVersionId */}
-      {selectedVersionId !== null && (
-        <SessionModal 
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          onSessionCreated={forceRefresh}
-          selectedVersionId={selectedVersionId}
-        />
-      )}
+      <SessionModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSessionCreated={forceRefresh}
+        selectedVersionId={selectedVersionId}
+      />
     </main>
-    </div>
   );
 }

@@ -484,18 +484,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAgendaVersion(version: InsertAgendaVersion): Promise<AgendaVersion> {
-    // Get the highest sort order to place new version at the end
-    const [maxSortOrderResult] = await db
-      .select({ maxSortOrder: agendaVersions.sortOrder })
-      .from(agendaVersions)
-      .orderBy(desc(agendaVersions.sortOrder))
-      .limit(1);
-    
-    const nextSortOrder = (maxSortOrderResult?.maxSortOrder || 0) + 1;
-    
     const [newVersion] = await db
       .insert(agendaVersions)
-      .values({ ...version, sortOrder: nextSortOrder })
+      .values(version)
       .returning();
     return newVersion;
   }
@@ -543,19 +534,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async duplicateAgendaVersion(sourceVersionId: number, newVersionName: string): Promise<AgendaVersion> {
-    // Get the highest sort order to place new version at the end
-    const [maxSortOrderResult] = await db
-      .select({ maxSortOrder: agendaVersions.sortOrder })
-      .from(agendaVersions)
-      .orderBy(desc(agendaVersions.sortOrder))
-      .limit(1);
-    
-    const nextSortOrder = (maxSortOrderResult?.maxSortOrder || 0) + 1;
-    
-    // Create new version at the end of the order
+    // Create new version
     const [newVersion] = await db
       .insert(agendaVersions)
-      .values({ name: newVersionName, status: 'active', sortOrder: nextSortOrder })
+      .values({ name: newVersionName, status: 'active' })
       .returning();
 
     // Get all agenda items from source version

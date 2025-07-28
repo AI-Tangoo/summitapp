@@ -634,9 +634,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const item = await storage.updateAgendaItem(parseInt(id), validatedData);
       console.log("Updated item:", JSON.stringify(item, null, 2));
       
-      // Light cache clearing - only clear specific item cache
-      console.log("🧹 Light cache clearing for updated item");
-      clearRequestCache(`agenda-item-${id}`);
+      // CRITICAL: Clear ALL agenda-related cache to force fresh data on next GET request
+      console.log("🧹 Clearing server-side cache for agenda data");
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
       
       res.json(item);
     } catch (error) {
@@ -678,8 +680,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { position } = req.body;
       await storage.updateAgendaItemPosition(parseInt(id), position);
       
-      // Light cache clearing for position update
-      clearRequestCache(`agenda-item-${id}`);
+      // Clear cache after position update
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
       
       res.status(200).send();
     } catch (error) {
