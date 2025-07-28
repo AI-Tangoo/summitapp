@@ -290,39 +290,19 @@ export default function Agenda() {
         <MobileOverallSuggestionDialog />
       </div>
 
-      {/* Agenda Content with position-preserving transition */}
-      <div className="relative">
-        {/* Loading overlay during transition */}
-        {(agendaLoading || isTransitioning) && (
-          <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-10 flex justify-center items-center">
-            <div className="flex items-center space-x-3">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <span className="text-blue-600 font-medium">
-                {isTransitioning ? 'Switching version...' : 'Loading...'}
-              </span>
-            </div>
-          </div>
-        )}
-        
-        {/* Always render AgendaBoard to maintain layout */}
-        <div 
-          className={`transition-opacity duration-300 ${
-            agendaLoading || isTransitioning ? 'opacity-30' : 'opacity-100'
-          }`}
-        >
-          <AgendaBoard 
-            agendaItems={agendaItems || []} 
-            isReadOnly={false}
-            onAddSession={() => setIsModalOpen(true)}
-            onDownloadPDF={handleDownloadPDF}
-            onDataChange={() => {
-              console.log('🔄 AgendaBoard data change - background refresh only');
-            }}
-            selectedVersionId={selectedVersionId}
-            onVersionChange={setSelectedVersionId}
-          />
-        </div>
-      </div>
+      {/* Agenda Content with smooth tile transitions */}
+      <AgendaBoard 
+        agendaItems={agendaItems || []} 
+        isReadOnly={false}
+        onAddSession={() => setIsModalOpen(true)}
+        onDownloadPDF={handleDownloadPDF}
+        onDataChange={() => {
+          console.log('🔄 AgendaBoard data change - background refresh only');
+        }}
+        selectedVersionId={selectedVersionId}
+        onVersionChange={setSelectedVersionId}
+        isTransitioning={isTransitioning}
+      />
 
       {/* Session Modal - pass selectedVersionId */}
       <SessionModal 

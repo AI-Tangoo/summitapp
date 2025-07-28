@@ -54,6 +54,7 @@ interface AgendaBoardProps {
   onDataChange?: () => void;
   selectedVersionId?: number;
   onVersionChange?: (versionId: number) => void;
+  isTransitioning?: boolean;
 }
 
 interface AgendaResource {
@@ -354,7 +355,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
   onAddSession,
   onDownloadPDF,
   onDataChange,
-  selectedVersionId
+  selectedVersionId,
+  isTransitioning = false
 }: AgendaBoardProps) {
   const { canEditContent, canMakeSuggestions, user } = useAuth();
   const { toast } = useToast();
@@ -1955,7 +1957,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     return (
                       <div
                         key={`tile-${session.id}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-400 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -1964,8 +1966,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
                           minHeight: is15MinSession ? '20px' : `${minTileHeight}px`,
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
-                          transform: `translateY(0px)`, // Force hardware acceleration
-                          willChange: 'transform, top', // Optimize for position changes
+                          transform: isTransitioning 
+                            ? `translateY(0px) scale(0.98)` 
+                            : `translateY(0px) scale(1)`,
+                          opacity: isTransitioning ? 0.5 : 1,
+                          willChange: 'transform, opacity', 
+                          transition: 'transform 400ms ease-out, opacity 400ms ease-out',
                           background: (() => {
                             const gradients = getItemGradients(session.color || 'blue');
                             const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
