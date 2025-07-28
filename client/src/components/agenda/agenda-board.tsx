@@ -365,9 +365,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [currentDayIndex, setCurrentDayIndex] = useState(0);
   const [mobileFullScreen, setMobileFullScreen] = useState<string | null>(null);
   
-  const headerRef = useRef<HTMLDivElement>(null);
-  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
-  const [headerOffset, setHeaderOffset] = useState(0);
+  // Removed sticky header state - using fixed header architecture
   
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
@@ -608,37 +606,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Debug sticky header with console logging
-  useEffect(() => {
-    if (isMobile) return;
-
-    const handleScroll = () => {
-      if (headerRef.current) {
-        const rect = headerRef.current.getBoundingClientRect();
-        const scrollY = window.scrollY;
-        const shouldBeSticky = rect.top <= 80;
-        
-        // Debug logging
-        console.log('🔍 Sticky Debug:', {
-          scrollY,
-          rectTop: rect.top,
-          shouldBeSticky,
-          currentSticky: isHeaderSticky
-        });
-        
-        if (shouldBeSticky !== isHeaderSticky) {
-          console.log('🎯 Changing sticky state to:', shouldBeSticky);
-          setIsHeaderSticky(shouldBeSticky);
-        }
-      }
-    };
-
-    // Initial check
-    handleScroll();
-    
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isHeaderSticky, isMobile]);
+  // Removed sticky header logic - now using fixed header architecture
 
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
@@ -1437,7 +1405,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   }
 
   return (
-    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-full flex flex-col">
+    <div key="agenda-board-permanent" className="bg-gradient-to-br from-slate-50 to-blue-50/30 h-screen flex flex-col">
       {/* Mobile full-screen session modal */}
       {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
 
@@ -1498,27 +1466,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
       )}
 
-      {/* Desktop Sticky Header Container */}
+      {/* Desktop Fixed Header Architecture */}
       {!isMobile && (
-        <>
-          {/* Placeholder to maintain layout when header is sticky */}
-          {isHeaderSticky && (
-            <div style={{ height: headerRef.current?.offsetHeight || 150 }} />
-          )}
-          
-          <div 
-            ref={headerRef}
-            className={`transition-all duration-300 ${
-              isHeaderSticky 
-                ? 'fixed top-20 left-0 right-0 w-full' 
-                : 'relative'
-            }`}
-            style={{
-              backgroundColor: isHeaderSticky ? '#ff0000' : '#0066ff',  // Bright debug colors
-              zIndex: isHeaderSticky ? 999999 : 1,
-              boxShadow: isHeaderSticky ? '0 4px 20px rgba(0,0,0,0.3)' : 'none'
-            }}
-          >
+        <div className="flex flex-col h-full">
+          {/* Fixed Header Section */}
+          <div className="bg-white/95 backdrop-blur-sm border-b border-gray-200 flex-shrink-0 shadow-lg z-50">
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
             <div className="flex items-center justify-between">
@@ -1592,1309 +1544,151 @@ const AgendaBoard = React.memo(function AgendaBoard({
             </div>
           </div>
           
-          {/* Day Headers Row - Part of sticky header */}
-          <div className="bg-white border-b border-slate-200/60 shadow-sm">
-            <div className="grid" style={{ 
-              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-            }}>
-              {/* Time Column Header */}
-              <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
-              </div>
-              
-              {/* Day Headers */}
-              {filteredDays.map((dayInfo) => (
-                <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
-                    <div>
-                      <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
-                      </div>
-                    </div>
-                  </div>
+            {/* Day Headers Row */}
+            <div className="bg-white border-b border-slate-200/60 shadow-sm">
+              <div className="grid" style={{ 
+                gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+              }}>
+                {/* Time Column Header */}
+                <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
+                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
                 </div>
-              ))}
-            </div>
-          </div>
-          </div>
-        </>
-      )}
-      
-      {/* Mobile Session List - Clean List View */}
-      {isMobile ? (
-        <div 
-          className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6" 
-          style={{ 
-            WebkitOverflowScrolling: 'touch', 
-            overscrollBehavior: 'none',
-            overscrollBehaviorY: 'none',
-            scrollBehavior: 'auto',
-            touchAction: 'manipulation'
-          }}
-        >
-          <div className="space-y-4">
-            {(() => {
-              const currentDay = agendaByDay[dayKeys[currentDayIndex]];
-              if (!currentDay?.items || currentDay.items.length === 0) {
-                return (
-                  <div className="text-center py-12">
-                    <div className="text-gray-400 text-lg mb-2">No sessions scheduled</div>
-                    <p className="text-gray-500 text-sm">for {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}</p>
-                  </div>
-                );
-              }
-
-              // Sort sessions chronologically
-              const sortedItems = currentDay.items.sort((a, b) => {
-                const parseTime = (timeStr: string) => {
-                  if (!timeStr) return 0;
-                  const [time, period] = timeStr.split(' ');
-                  const [hours, minutes] = time.split(':').map(Number);
-                  let hour24 = hours;
-                  if (period === 'PM' && hours !== 12) hour24 += 12;
-                  if (period === 'AM' && hours === 12) hour24 = 0;
-                  return hour24 * 60 + (minutes || 0);
-                };
                 
-                return parseTime(a.startTime) - parseTime(b.startTime);
-              });
-
-              return sortedItems.map((session: AgendaItem) => (
-                <div
-                  key={session.id}
-                  onClick={() => setMobileFullScreen(session.id.toString())}
-                  className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/60 p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl"
-                  style={{
-                    borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' : 
-                                   session.color === 'Sunset Orange' ? '#ea580c' : 
-                                   session.color === 'Golden Yellow' ? '#d97706' : 
-                                   session.color === 'Fresh Green' ? '#16a34a' : 
-                                   session.color === 'Ocean Blue' ? '#2563eb' : 
-                                   session.color === 'Royal Purple' ? '#9333ea' : 
-                                   session.color === 'Dusty Rose' ? '#e11d48' : 
-                                   session.color === 'Teal Blue' ? '#0891b2' : 
-                                   session.color === 'Lime Green' ? '#84cc16' : 
-                                   session.color === 'Coral Pink' ? '#f97316' : 
-                                   session.color === 'Lavender' ? '#8b5cf6' : 
-                                   session.color === 'Sky Blue' ? '#0ea5e9' : 
-                                   session.color === 'Mint Green' ? '#10b981' : 
-                                   session.color === 'Peach' ? '#fb7185' : 
-                                   session.color === 'Olive Green' ? '#65a30d' : 
-                                   session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6',
-                    borderLeftWidth: '5px'
-                  }}
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <h3 className="font-bold text-slate-800 text-lg flex-1 pr-3 leading-tight">
-                      {session.title}
-                    </h3>
-                    <div className="text-right text-sm text-slate-500 flex-shrink-0 bg-slate-50 rounded-lg px-3 py-2">
-                      <div className="font-semibold text-slate-700">{session.startTime}</div>
-                      {session.endTime && (
-                        <div className="text-xs">to {session.endTime}</div>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {session.facilitator && (
-                    <div className="text-sm text-slate-600 mb-3 bg-slate-50/60 rounded-lg p-3">
-                      <span className="font-semibold text-slate-700">Facilitator:</span> {session.facilitator}
-                    </div>
-                  )}
-                  
-                  {session.objective && (
-                    <div className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                      {session.objective}
-                    </div>
-                  )}
-                </div>
-              ));
-            })()}
-          </div>
-        </div>
-      ) : (
-        /* Desktop Calendar Grid */
-        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-        <div className="grid shadow-inner relative" style={{ 
-          minHeight: `${18 * 80 + 64}px`,
-          gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
-        }}>
-          {/* Compact Time Column */}
-          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
-            {Array.from({ length: 18 }, (_, i) => {
-              const hour = 6 + i;
-              const hourNumber = hour.toString();
-              
-              // Don't show the 6 AM label (first hour)
-              const showTimeLabel = hour !== 6;
-              
-              return (
-                <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
-                  {/* Hour number only - centered on the hour line (skip 6) */}
-                  {showTimeLabel && (
-                    <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                      <div className="text-lg font-semibold text-slate-700 leading-none">
-                        {hourNumber}
-                      </div>
-                    </div>
-                  )}
-                  {/* Horizontal line at the hour boundary */}
-                  <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
-                </div>
-              );
-            })}
-          </div>
-          
-          {/* Premium Day Columns */}
-          {filteredDays.map((dayInfo) => (
-            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
-              
-              {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
-              {Array.from({ length: 18 }, (_, i) => (
-                <div key={i} className="h-20 border-b border-slate-100/40"></div>
-              ))}
-              
-              {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
-              {(() => {
-                const pixelsPerHour = 80; // 80px per hour
-                const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
-                const viewStartMinutes = 6 * 60; // 6:00 AM in minutes
-                const minTileHeight = 40; // Minimum height for readability
-
-                // Step 1: Calculate precise timing for each session - FORCE FRESH CONVERSION
-                const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
-                  // CRITICAL: Force fresh object creation to avoid stale references
-                  const freshItem = JSON.parse(JSON.stringify(item));
-                  
-                  let sessionStartTime;
-                  if (freshItem.startTime && freshItem.startTime !== '') {
-                    // Force fresh time conversion - handle both string and number formats
-                    if (typeof freshItem.startTime === 'string') {
-                      const [hours, minutes] = freshItem.startTime.split(':').map(Number);
-                      sessionStartTime = hours * 60 + (minutes || 0);
-                    } else {
-                      sessionStartTime = freshItem.startTime;
-                    }
-                  } else {
-                    // Calculate based on previous items
-                    sessionStartTime = timeToMinutes(dayInfo.startTime);
-                    for (let i = 0; i < index; i++) {
-                      sessionStartTime += dayInfo.items[i].duration;
-                    }
-                  }
-                  
-                  console.log(`📍 Session "${freshItem.title}": startTime=${freshItem.startTime}, converted=${sessionStartTime} (${Math.floor(sessionStartTime/60)}:${(sessionStartTime%60).toString().padStart(2, '0')}), duration=${freshItem.duration}, color=${freshItem.color}, version=${selectedVersionId}, itemId=${freshItem.id}`);
-                  
-                  // Debug specific item we're testing
-                  if (freshItem.title === 'UI Test Session') {
-                    console.log('🎯 UI Test Session DETAILED DEBUG:', {
-                      originalStartTime: freshItem.startTime,
-                      convertedStartTime: sessionStartTime,
-                      version: selectedVersionId,
-                      itemData: freshItem
-                    });
-                  }
-                  return {
-                    ...freshItem,
-                    index,
-                    startTime: sessionStartTime,
-                    endTime: sessionStartTime + freshItem.duration,
-                    duration: freshItem.duration
-                  };
-                }) || [];
-
-                // Step 2: Detect overlaps and create collision groups
-                const overlapGroups: any[] = [];
-                
-                sessionTimes.forEach((session) => {
-                  // Find existing group this session overlaps with
-                  let targetGroup = overlapGroups.find(group => 
-                    group.some((existingSession: any) => 
-                      !(session.endTime <= existingSession.startTime || session.startTime >= existingSession.endTime)
-                    )
-                  );
-                  
-                  if (targetGroup) {
-                    targetGroup.push(session);
-                  } else {
-                    // Create new group
-                    overlapGroups.push([session]);
-                  }
-                });
-
-                // Step 3: Calculate positioning for each group
-                return overlapGroups.flatMap((group) => {
-                  // Sort sessions in group by start time
-                  group.sort((a: any, b: any) => a.startTime - b.startTime);
-                  
-                  // Calculate max concurrent sessions at any point in this group
-                  const maxConcurrent = group.reduce((max: number, session: any) => {
-                    const concurrent = group.filter((other: any) => 
-                      other.startTime < session.endTime && other.endTime > session.startTime
-                    ).length;
-                    return Math.max(max, concurrent);
-                  }, 1);
-
-                  // Assign horizontal positions
-                  const columnAssignments: number[] = [];
-                  group.forEach((session: any, index: number) => {
-                    // Find the first available column
-                    let column = 0;
-                    for (let col = 0; col < maxConcurrent; col++) {
-                      const conflictExists = group.slice(0, index).some((prev: any, prevIndex: number) => {
-                        return columnAssignments[prevIndex] === col && 
-                               !(session.startTime >= prev.endTime || session.endTime <= prev.startTime);
-                      });
-                      if (!conflictExists) {
-                        column = col;
-                        break;
-                      }
-                    }
-                    columnAssignments[index] = column;
-                  });
-
-                  // Render each session in the group
-                  return group.map((session: any, groupIndex: number) => {
-                    // Calculate precise positioning with forced recalculation
-                    const minutesFromViewStart = Math.max(0, session.startTime - viewStartMinutes);
-                    const topPosition = minutesFromViewStart * pixelsPerMinute;
-                    const calculatedHeight = session.duration * pixelsPerMinute;
-                    
-                    // Debug positioning for mindfulness session
-                    if (session.title?.includes('Mindfulness')) {
-                      console.log(`🔧 POSITIONING for "${session.title}" (ID: ${session.id}):`, {
-                        sessionStartTime: session.startTime,
-                        viewStartMinutes,
-                        minutesFromViewStart,
-                        topPosition,
-                        version: selectedVersionId,
-                        originalStartTimeFromItem: session.startTime ? `${Math.floor(session.startTime/60)}:${(session.startTime%60).toString().padStart(2, '0')}` : 'calculated',
-                        tileKey: `tile-${session.id}`
-                      });
-                    }
-                    
-                    // Special handling for 15-minute sessions - make them minimal
-                    const is15MinSession = session.duration === 15;
-                    const finalHeight = is15MinSession ? 20 : Math.max(minTileHeight, calculatedHeight);
-                    
-                    // Calculate horizontal positioning with CSS calc for precision
-                    const tileWidthPercent = maxConcurrent > 1 ? `calc(100% / ${maxConcurrent} - 2px)` : 'calc(100% - 4px)';
-                    const leftPositionPercent = maxConcurrent > 1 ? `calc((100% / ${maxConcurrent}) * ${columnAssignments[groupIndex]} + 2px)` : '2px';
-                    
-                    const isInEditMode = editMode?.itemId === session.id.toString() && editMode?.dayId === dayInfo.dayId;
-                    
-                    // Debug logging for edit mode
-                    if (isInEditMode) {
-                      console.log(`🔧 EDIT MODE Active for "${session.title}":`, {
-                        sessionId: session.id,
-                        editModeItemId: editMode?.itemId,
-                        dayId: dayInfo.dayId,
-                        editModeDayId: editMode?.dayId,
-                        isInEditMode: isInEditMode
-                      });
-                    }
-                    
-                    return (
-                      <div
-                        key={`tile-${session.id}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-500 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm animate-in fade-in-0 slide-in-from-bottom-2 ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
-                        style={{
-                          top: `${topPosition + 4}px`,
-                          left: leftPositionPercent,
-                          width: tileWidthPercent,
-                          height: `${finalHeight}px`,
-                          minHeight: is15MinSession ? '20px' : `${minTileHeight}px`,
-                          boxSizing: 'border-box',
-                          zIndex: isInEditMode ? 9999 : 10,
-                          transform: `translateY(0px)`, // Force hardware acceleration
-                          willChange: 'transform, top', // Optimize for position changes
-                          background: (() => {
-                            const gradients = getItemGradients(session.color || 'blue');
-                            const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
-                            return gradient;
-                          })()
-                        }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Show popover only on click
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setFixedPopover({ itemId: session.id, dayId: dayInfo.dayId, rect });
-                        }}
-                        onDragStart={(e) => {
-                          if (!isReadOnly) {
-                            setIsDragging(true);
-                            setDraggedItem(session);
-                            e.dataTransfer.effectAllowed = 'move';
-                          } else {
-                            e.preventDefault();
-                          }
-                        }}
-                        onDragEnd={() => {
-                          setIsDragging(false);
-                          setDraggedItem(null);
-                        }}
-                        draggable={!isReadOnly}
-                      >
-
-
-                        {/* Tiered Content Display Based on Duration */}
-                        <div 
-                          className="agenda-calendar-tile h-full w-full overflow-hidden"
-                          style={{ boxSizing: 'border-box' }}
-                        >
-                          {(() => {
-                            const duration = session.duration;
-                            
-                            // For EXACTLY 15 minutes: No text, just colored tile
-                            if (duration === 15) {
-                              let tooltipTime = '';
-                              if (session.startTime) {
-                                let startTimeStr = '';
-                                if (typeof session.startTime === 'number') {
-                                  const hours = Math.floor(session.startTime / 60);
-                                  const minutes = session.startTime % 60;
-                                  startTimeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-                                } else {
-                                  startTimeStr = session.startTime;
-                                }
-                                if (startTimeStr) {
-                                  const endTimeStr = calculateEndTime(startTimeStr, duration);
-                                  tooltipTime = ` (${startTimeStr} - ${endTimeStr})`;
-                                }
-                              }
-                              return (
-                                <div 
-                                  className="w-full h-full"
-                                  title={`${session.title}${tooltipTime}`}
-                                  style={{ boxSizing: 'border-box' }}
-                                />
-                              );
-                            }
-                            
-                            // For 16-44 minutes: Title only, top-left aligned
-                            if (duration >= 16 && duration <= 44) {
-                              return (
-                                <div 
-                                  className="w-full h-full flex flex-col justify-start items-start"
-                                  style={{ 
-                                    paddingTop: '8px', 
-                                    paddingLeft: '10px',
-                                    paddingRight: '8px',
-                                    paddingBottom: '6px',
-                                    boxSizing: 'border-box' 
-                                  }}
-                                >
-                                  <div 
-                                    className="text-white font-semibold text-xs leading-snug break-words text-left"
-                                    style={{
-                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                      display: '-webkit-box',
-                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 16) / 16)),
-                                      WebkitBoxOrient: 'vertical',
-                                      boxSizing: 'border-box',
-                                      textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
-                                    }}
-                                    title={session.title}
-                                  >
-                                    {session.title}
-                                  </div>
-                                </div>
-                              );
-                            }
-                            
-                            // For 45 minutes and longer: Title + Time, top-left aligned
-                            if (duration >= 45) {
-                              // Convert numeric startTime to HH:MM format
-                              let startTimeStr = '';
-                              let endTimeStr = '';
-                              
-                              if (session.startTime) {
-                                if (typeof session.startTime === 'number') {
-                                  // Convert minutes since midnight to HH:MM format
-                                  const hours = Math.floor(session.startTime / 60);
-                                  const minutes = session.startTime % 60;
-                                  startTimeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-                                } else {
-                                  startTimeStr = session.startTime;
-                                }
-                                
-                                // Calculate end time
-                                if (startTimeStr) {
-                                  endTimeStr = calculateEndTime(startTimeStr, duration);
-                                }
-                              }
-                              return (
-                                <div 
-                                  className="w-full h-full flex flex-col justify-start items-start"
-                                  style={{ 
-                                    paddingTop: '8px', 
-                                    paddingLeft: '10px',
-                                    paddingRight: '8px',
-                                    paddingBottom: '6px',
-                                    boxSizing: 'border-box' 
-                                  }}
-                                >
-                                  {/* Title on first line */}
-                                  <div 
-                                    className="text-white font-bold text-xs leading-snug break-words text-left mb-2"
-                                    style={{
-                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                      display: '-webkit-box',
-                                      WebkitLineClamp: Math.max(1, Math.floor((finalHeight - 32) / 16)),
-                                      WebkitBoxOrient: 'vertical',
-                                      boxSizing: 'border-box',
-                                      textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
-                                    }}
-                                    title={session.title}
-                                  >
-                                    {session.title}
-                                  </div>
-                                  
-                                  {/* Time on second line - Always show for sessions > 45 minutes */}
-                                  <div 
-                                    className="text-white font-medium text-[10px] leading-tight text-left bg-black/30 px-2 py-1 rounded-md border border-white/20"
-                                    style={{
-                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
-                                      boxSizing: 'border-box',
-                                      backdropFilter: 'blur(4px)',
-                                      textShadow: '0 1px 1px rgba(0, 0, 0, 0.5)'
-                                    }}
-                                  >
-                                    {startTimeStr && endTimeStr ? `${startTimeStr} - ${endTimeStr}` : `${duration} min`}
-                                  </div>
-                                </div>
-                              );
-                            }
-                            
-                            // Fallback for edge cases
-                            return null;
-                          })()}
+                {/* Day Headers */}
+                {filteredDays.map((dayInfo) => (
+                  <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
                         </div>
                       </div>
-                    );
-                  });
-                });
-              })()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Calendar Content */}
+          <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+            <div className="grid shadow-inner relative" style={{ 
+              minHeight: `${18 * 80 + 64}px`,
+              gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
+            }}>
+              {/* Time Column */}
+              <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+                {Array.from({ length: 18 }, (_, i) => {
+                  const hour = 6 + i;
+                  const hourNumber = hour.toString();
+                  const showTimeLabel = hour !== 6;
+                  
+                  return (
+                    <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
+                      {showTimeLabel && (
+                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                          <div className="text-lg font-semibold text-slate-700 leading-none">
+                            {hourNumber}
+                          </div>
+                        </div>
+                      )}
+                      <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
+                    </div>
+                  );
+                })}
+              </div>
+              
+              {/* Day Columns with Session Tiles */}
+              {filteredDays.map((dayInfo) => (
+                <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+                  
+                  {/* Time Grid */}
+                  {Array.from({ length: 18 }, (_, i) => (
+                    <div key={i} className="h-20 border-b border-slate-100/40"></div>
+                  ))}
+                  
+                  {/* Session positioning logic - continuing from the old code */}
+                  {(() => {
+                    const pixelsPerHour = 80;
+                    const pixelsPerMinute = pixelsPerHour / 60;
+                    const viewStartMinutes = 6 * 60;
+                    const minTileHeight = 40;
+
+                    const sessionTimes = dayInfo.items?.map((item: any, index: number) => {
+                      const freshItem = JSON.parse(JSON.stringify(item));
+                      
+                      let sessionStartTime;
+                      if (freshItem.startTime && freshItem.startTime !== '') {
+                        if (typeof freshItem.startTime === 'string') {
+                          const [hours, minutes] = freshItem.startTime.split(':').map(Number);
+                          sessionStartTime = hours * 60 + (minutes || 0);
+                        } else {
+                          sessionStartTime = freshItem.startTime;
+                        }
+                      } else {
+                        sessionStartTime = timeToMinutes(dayInfo.startTime);
+                        for (let i = 0; i < index; i++) {
+                          sessionStartTime += dayInfo.items[i].duration;
+                        }
+                      }
+                      
+                      return {
+                        ...freshItem,
+                        index,
+                        startTime: sessionStartTime,
+                        endTime: sessionStartTime + freshItem.duration,
+                        duration: freshItem.duration
+                      };
+                    }) || [];
+
+                    // Simple rendering without complex overlap detection for now
+                    return sessionTimes.map((session: any) => {
+                      const minutesFromViewStart = Math.max(0, session.startTime - viewStartMinutes);
+                      const topPosition = minutesFromViewStart * pixelsPerMinute;
+                      const height = Math.max(minTileHeight, session.duration * pixelsPerMinute);
+
+                      return (
+                        <div
+                          key={`tile-${session.id}`}
+                          className="absolute left-1 right-1 bg-white/95 backdrop-blur-sm rounded-lg shadow-md border border-slate-200/60 p-3 cursor-pointer hover:shadow-lg transition-all duration-200 z-10"
+                          style={{
+                            top: `${topPosition}px`,
+                            height: `${height}px`,
+                            borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' :
+                                           session.color === 'Aura Indigo' ? '#6366f1' :
+                                           session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6',
+                            borderLeftWidth: '4px'
+                          }}
+                        >
+                          <div className="h-full flex flex-col">
+                            <h4 className="font-semibold text-slate-800 text-sm leading-tight mb-1 line-clamp-2">
+                              {session.title}
+                            </h4>
+                            {session.startTime && (
+                              <div className="text-xs text-slate-500 mb-1">
+                                {Math.floor(session.startTime/60)}:{(session.startTime%60).toString().padStart(2, '0')}
+                              </div>
+                            )}
+                            {session.facilitator && (
+                              <div className="text-xs text-slate-600 mt-auto line-clamp-1">
+                                {session.facilitator}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      ))}
-    </div>
-  </div>
       )}
-  
-  {/* Mobile Full-Screen Modal - Clean White Design */}
-  {isMobile && mobileFullScreen && (() => {
-    const session = agendaItems.find(item => item.id.toString() === mobileFullScreen);
-    if (!session) return null;
-    
-    return (
-      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" style={{ WebkitOverflowScrolling: 'touch' }}>
-        <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-auto shadow-2xl border border-slate-200/50" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
-          <div className="p-8">
-            {/* Clean White Header with Professional Styling */}
-            <div className="border-b border-slate-100 pb-4 mb-6">
-              <div className="flex justify-between items-start mb-3">
-                <h2 className="text-2xl font-bold text-slate-900 flex-1 pr-4 leading-tight">
-                  {session.title}
-                </h2>
-                <button
-                  onClick={() => setMobileFullScreen(null)}
-                  className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-slate-500 hover:to-slate-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
-                  title="Close"
-                >
-                  <X className="w-6 h-6 transition-transform group-hover:rotate-90" />
-                </button>
-              </div>
-            </div>
-            
-            {/* Professional Information Display with Icons */}
-            <div className="space-y-5 text-sm">
-              {/* Timing Information */}
-              <div className="grid grid-cols-2 gap-4">
-                {/* Start Time */}
-                {session.startTime && (
-                  <div className="flex items-center space-x-2 text-slate-600">
-                    <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
-                      <div className="font-semibold">{session.startTime}</div>
-                    </div>
-                  </div>
-                )}
-                
-                {/* End Time */}
-                {session.endTime && (
-                  <div className="flex items-center space-x-2 text-slate-600">
-                    <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
-                      <div className="font-semibold">{session.endTime}</div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Duration and Facilitator */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-center space-x-2 text-slate-600">
-                  <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
-                    <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="font-medium text-xs text-slate-500 uppercase">Duration</div>
-                    <div className="font-semibold">{session.duration} minutes</div>
-                  </div>
-                </div>
-                
-                {/* Facilitator */}
-                {session.facilitator && session.facilitator.trim() && (
-                  <div className="flex items-start space-x-2 text-slate-600">
-                    <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-xs text-slate-500 uppercase">Facilitator</div>
-                      <div className="font-semibold break-words leading-tight">{session.facilitator}</div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Learning Objectives */}
-              {session.objective && (
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
-                  </div>
-                  <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
-                    {renderRichText(session.objective)}
-                  </div>
-                </div>
-              )}
-
-              {/* Description */}
-              {session.description && (
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                    </div>
-                    <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
-                  </div>
-                  <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
-                    {renderRichText(session.description)}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  })()}
-  
-  {/* Floating Popover Portal - Always on top */}
-  {fixedPopover && (() => {
-    const popoverData = fixedPopover;
-    const item = agendaItems.find(i => i.id === popoverData.itemId);
-    if (!item) return null;
-    
-    const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
-    const isFixed = !!fixedPopover;
-    
-    // Google Calendar-style positioning: larger popover, closer to tile
-    const popoverWidth = isInEditMode ? 520 : 450; // Larger popover for better UX
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-    
-    // Calculate available space in each direction
-    const spaceOnRight = screenWidth - popoverData.rect.right;
-    const spaceOnLeft = popoverData.rect.left;
-    const spaceBelow = screenHeight - popoverData.rect.bottom;
-    const spaceAbove = popoverData.rect.top;
-    
-    // Smart horizontal positioning - closer to tile, like Google Calendar
-    const showOnLeft = spaceOnRight < popoverWidth + 16 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 16);
-    const leftPosition = showOnLeft 
-      ? `${Math.max(16, popoverData.rect.left - popoverWidth - 8)}px`  // Only 8px gap from tile
-      : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 8)}px`; // Only 8px gap from tile
-    
-    // Vertical positioning - align with tile center, ensure viewport fit
-    const tileCenterY = popoverData.rect.top + (popoverData.rect.height / 2);
-    const estimatedContentHeight = isInEditMode ? Math.min(700, screenHeight * 0.85) : Math.min(500, screenHeight * 0.7);
-    let topPosition = tileCenterY - (estimatedContentHeight / 2);
-    
-    // Ensure popover fits in viewport with padding
-    const viewportPadding = 20;
-    if (topPosition < viewportPadding) {
-      topPosition = viewportPadding;
-    } else if (topPosition + estimatedContentHeight > screenHeight - viewportPadding) {
-      topPosition = screenHeight - estimatedContentHeight - viewportPadding;
-    }
-    
-    return (
-      <div 
-        className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
-          isInEditMode ? 'w-[520px]' : 'w-[450px]'
-        }`}
-        data-popover="fixed"
-        style={{
-          left: leftPosition,
-          top: `${topPosition}px`,
-          height: `${estimatedContentHeight}px`,
-          maxHeight: `${estimatedContentHeight}px`,
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
-        }}
-      >
-        <div 
-          className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
-          style={{ 
-            height: '100%',
-            maxHeight: '100%',
-            width: '100%',
-            maxWidth: '100%'
-          }}
-        >
-          <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
-          {/* Clean White Header with Professional Styling */}
-          <div className="border-b border-slate-100 pb-4">
-            <div className="flex items-start justify-between mb-3">
-              {isInEditMode ? (
-                <div className="flex-1 mr-4">
-                  <div className="relative">
-                    <textarea
-                      value={editFormData.title || ''}
-                      onChange={(e) => handleEditFormChange('title', e.target.value)}
-                      className="w-full text-lg font-bold text-slate-900 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden shadow-inner"
-                      placeholder="Session title..."
-                      rows={2}
-                      style={{ minHeight: '60px' }}
-                      onInput={(e) => {
-                        const target = e.target as HTMLTextAreaElement;
-                        target.style.height = 'auto';
-                        target.style.height = Math.min(target.scrollHeight, 120) + 'px';
-                      }}
-                    />
-                    <div className="absolute bottom-2 right-2 text-xs text-blue-400 bg-white/80 rounded px-1">
-                      {(editFormData.title || '').length}/100
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <h3 className="font-bold text-slate-900 text-xl leading-tight break-words pr-2 flex-1">
-                  {item.title}
-                </h3>
-              )}
-              <div className="flex items-center space-x-2">
-                {!isInEditMode && canEditContent && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      console.log('Edit button clicked for item:', item.id);
-                      
-                      // Force update edit mode state
-                      setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
-                      
-                      // Set form data with all required fields
-                      setEditFormData({
-                        ...item,
-                        startTime: item.startTime || '',
-                        endTime: item.endTime || '',
-                        facilitator: item.facilitator || '',
-                        objective: item.objective || '',
-                        description: item.description || '',
-                        clickupUrl: item.clickupUrl || '',
-                        notesUrl: item.notesUrl || '',
-                        slidesUrl: item.slidesUrl || '',
-                        color: item.color || 'blue'
-                      });
-                      
-                      console.log('Edit mode set, form data:', item);
-                    }}
-                    className="group flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg text-sm font-medium shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    <span>Edit</span>
-                  </button>
-                )}
-                {isInEditMode && (
-                  <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={async (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        console.log('🖱️ Save button clicked - simplified approach');
-                        
-                        try {
-                          // Simple, direct approach without complex refresh logic
-                          await saveEditForm();
-                          console.log('✅ Save completed successfully');
-                        } catch (error) {
-                          console.error('❌ Save failed:', error);
-                        }
-                      }}
-                      className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                      </svg>
-                      <span>Save</span>
-                    </button>
-
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (window.confirm(`Are you sure you want to delete "${item.title}"?`)) {
-                          handleDeleteItem(item.id);
-                        }
-                      }}
-                      className="flex items-center space-x-2 px-3 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1H7a1 1 0 00-1 1v3m14 0H2" />
-                      </svg>
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                )}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setFixedPopover(null);
-                    setEditMode(null);
-                  }}
-                  className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-slate-500 hover:to-slate-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
-                  title="Close"
-                >
-                  <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
-                </button>
-              </div>
-            </div>
-            {isInEditMode ? (
-              // Edit Form
-              <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Start Time</label>
-                    <input
-                      type="time"
-                      value={editFormData.startTime || ''}
-                      onChange={(e) => handleEditFormChange('startTime', e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Duration (min)</label>
-                    <input
-                      type="number"
-                      value={editFormData.duration || ''}
-                      onChange={(e) => handleEditFormChange('duration', parseInt(e.target.value) || 0)}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      min="1"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">End Time</label>
-                    <input
-                      type="time"
-                      value={editFormData.endTime || ''}
-                      onChange={(e) => handleEditFormChange('endTime', e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Facilitator</label>
-                  <input
-                    type="text"
-                    value={editFormData.facilitator || ''}
-                    onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Facilitator name"
-                  />
-                </div>
-
-
-              </div>
-            ) : (
-              // Display Mode - Comprehensive Information Display
-              <div className="space-y-4 text-sm">
-                {/* Timing Information */}
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Start Time - Always show */}
-                  {item.startTime && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
-                        <div className="font-semibold">{item.startTime}</div>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* End Time - Only show if exists */}
-                  {item.endTime && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
-                        <div className="font-semibold">{item.endTime}</div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Duration and Facilitator */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center space-x-2 text-slate-600">
-                    <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Duration</div>
-                      <div className="font-semibold">{item.duration} minutes</div>
-                    </div>
-                  </div>
-                  
-                  {/* Facilitator - Only show if exists */}
-                  {item.facilitator && item.facilitator.trim() && (
-                    <div className="flex items-start space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-xs text-slate-500 uppercase">Facilitator</div>
-                        <div className="font-semibold break-words leading-tight">{item.facilitator}</div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Learning Objectives - Only show if exists */}
-                {item.objective && (
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                      </div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
-                    </div>
-                    <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
-                      {renderRichText(item.objective)}
-                    </div>
-                  </div>
-                )}
-
-                {/* Description - Only show if exists */}
-                {item.description && (
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-5 h-5 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      </div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
-                    </div>
-                    <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
-                      {renderRichText(item.description)}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          
-          {/* Content Sections */}
-          <div className="space-y-4">
-            {isInEditMode ? (
-              <>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center space-x-2">
-                    <span>Learning Objectives</span>
-                    <div className="flex space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const textarea = document.querySelector('[data-field="objective"]') as HTMLTextAreaElement;
-                          const start = textarea.selectionStart;
-                          const end = textarea.selectionEnd;
-                          const text = editFormData.objective || '';
-                          const before = text.substring(0, start);
-                          const selected = text.substring(start, end);
-                          const after = text.substring(end);
-                          const newText = before + '**' + selected + '**' + after;
-                          handleEditFormChange('objective', newText);
-                        }}
-                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 font-bold"
-                        title="Bold"
-                      >
-                        B
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const textarea = document.querySelector('[data-field="objective"]') as HTMLTextAreaElement;
-                          const start = textarea.selectionStart;
-                          const end = textarea.selectionEnd;
-                          const text = editFormData.objective || '';
-                          const before = text.substring(0, start);
-                          const selected = text.substring(start, end);
-                          const after = text.substring(end);
-                          const newText = before + '*' + selected + '*' + after;
-                          handleEditFormChange('objective', newText);
-                        }}
-                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 italic"
-                        title="Italic"
-                      >
-                        I
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const text = editFormData.objective || '';
-                          const lines = text.split('\n');
-                          const lastLine = lines[lines.length - 1];
-                          if (!lastLine.startsWith('• ')) {
-                            const newText = text + (text ? '\n' : '') + '• ';
-                            handleEditFormChange('objective', newText);
-                          }
-                        }}
-                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700"
-                        title="Bullet Point"
-                      >
-                        •
-                      </button>
-                    </div>
-                  </label>
-                  <div className="relative">
-                    <textarea
-                      data-field="objective"
-                      value={editFormData.objective || ''}
-                      onChange={(e) => handleEditFormChange('objective', e.target.value)}
-                      className="w-full border-2 border-blue-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-vertical bg-gradient-to-br from-blue-50/50 to-indigo-50/50"
-                      rows={4}
-                      placeholder="What will participants learn or achieve?&#10;Use **bold**, *italic*, or • bullet points"
-                    />
-                    <div className="absolute bottom-2 right-2 text-xs text-blue-400 bg-white/80 rounded px-1">
-                      {(editFormData.objective || '').length}/500
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center space-x-2">
-                    <span>Description</span>
-                    <div className="flex space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const textarea = document.querySelector('[data-field="description"]') as HTMLTextAreaElement;
-                          const start = textarea.selectionStart;
-                          const end = textarea.selectionEnd;
-                          const text = editFormData.description || '';
-                          const before = text.substring(0, start);
-                          const selected = text.substring(start, end);
-                          const after = text.substring(end);
-                          const newText = before + '**' + selected + '**' + after;
-                          handleEditFormChange('description', newText);
-                        }}
-                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 font-bold"
-                        title="Bold"
-                      >
-                        B
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const textarea = document.querySelector('[data-field="description"]') as HTMLTextAreaElement;
-                          const start = textarea.selectionStart;
-                          const end = textarea.selectionEnd;
-                          const text = editFormData.description || '';
-                          const before = text.substring(0, start);
-                          const selected = text.substring(start, end);
-                          const after = text.substring(end);
-                          const newText = before + '*' + selected + '*' + after;
-                          handleEditFormChange('description', newText);
-                        }}
-                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700 italic"
-                        title="Italic"
-                      >
-                        I
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const text = editFormData.description || '';
-                          const lines = text.split('\n');
-                          const lastLine = lines[lines.length - 1];
-                          if (!lastLine.startsWith('• ')) {
-                            const newText = text + (text ? '\n' : '') + '• ';
-                            handleEditFormChange('description', newText);
-                          }
-                        }}
-                        className="text-xs px-2 py-1 bg-slate-200 hover:bg-slate-300 rounded text-slate-700"
-                        title="Bullet Point"
-                      >
-                        •
-                      </button>
-                    </div>
-                  </label>
-                  <div className="relative">
-                    <textarea
-                      data-field="description"
-                      value={editFormData.description || ''}
-                      onChange={(e) => handleEditFormChange('description', e.target.value)}
-                      className="w-full border-2 border-purple-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 resize-vertical bg-gradient-to-br from-purple-50/50 to-pink-50/50"
-                      rows={4}
-                      placeholder="Detailed description of the session&#10;Use **bold**, *italic*, or • bullet points"
-                    />
-                    <div className="absolute bottom-2 right-2 text-xs text-purple-400 bg-white/80 rounded px-1">
-                      {(editFormData.description || '').length}/1000
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Location</label>
-                  <input
-                    type="text"
-                    value={editFormData.location || ''}
-                    onChange={(e) => handleEditFormChange('location', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Room or venue location"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Day ID</label>
-                  <select
-                    value={editFormData.dayId || ''}
-                    onChange={(e) => handleEditFormChange('dayId', e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="day-1">Day 1: Sep 9</option>
-                    <option value="day-2">Day 2: Sep 10</option>
-                    <option value="day-3">Day 3: Sep 11</option>
-                    <option value="day-4">Day 4: Sep 12</option>
-                    <option value="day-5">Day 5: Sep 13</option>
-                  </select>
-                </div>
-                
-                {/* Color Selection */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tile Color</label>
-                  <div className="grid grid-cols-5 gap-2">
-                    {sessionColors.map((color) => (
-                      <button
-                        key={color.id}
-                        type="button"
-                        onClick={() => handleEditFormChange('color', color.id)}
-                        className={`w-full h-12 rounded-lg border-2 transition-all duration-200 hover:scale-105 ${
-                          (editFormData.color || 'blue') === color.id 
-                            ? `${color.borderClass} ring-2 ring-offset-2 ring-slate-400` 
-                            : 'border-slate-200'
-                        }`}
-                        style={{
-                          background: color.gradient
-                        }}
-                        title={color.name}
-                      >
-                        <span className="sr-only">{color.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="text-xs text-slate-500 mt-1 text-center">
-                    Selected: {sessionColors.find(c => c.id === (editFormData.color || 'blue'))?.name || 'Ocean Blue'}
-                  </div>
-                </div>
-              </>
-            ) : null}
-          </div>
-          
-          {/* Resources Section - Show differently in edit vs view mode */}
-          {isInEditMode ? (
-            /* Edit Mode: Show URL input fields only */
-            <div className="border-t border-slate-100 pt-4 mt-4">
-              <div className="flex items-center space-x-2 mb-3">
-                <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
-                  <ExternalLink className="w-3 h-3 text-emerald-600" />
-                </div>
-                <div className="font-medium text-xs text-slate-500 uppercase">Resources</div>
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">ClickUP URL</label>
-                  <input
-                    type="url"
-                    value={editFormData.clickupUrl || ''}
-                    onChange={(e) => handleEditFormChange('clickupUrl', e.target.value)}
-                    placeholder="https://app.clickup.com/..."
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Notes URL</label>
-                  <input
-                    type="url"
-                    value={editFormData.notesUrl || ''}
-                    onChange={(e) => handleEditFormChange('notesUrl', e.target.value)}
-                    placeholder="https://docs.google.com/..."
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Slides URL</label>
-                  <input
-                    type="url"
-                    value={editFormData.slidesUrl || ''}
-                    onChange={(e) => handleEditFormChange('slidesUrl', e.target.value)}
-                    placeholder="https://slides.google.com/..."
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* View Mode: Show CTA buttons only if URLs exist */
-            (item.clickupUrl || item.notesUrl || item.slidesUrl) && (
-              <div className="border-t border-slate-100 pt-4 mt-4">
-                <div className="flex items-center space-x-2 mb-3">
-                  <div className="w-5 h-5 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg flex items-center justify-center">
-                    <ExternalLink className="w-3 h-3 text-emerald-600" />
-                  </div>
-                  <div className="font-medium text-xs text-slate-500 uppercase">Resources</div>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {/* ClickUP Button - Show if URL exists */}
-                  {item.clickupUrl && (
-                    <a
-                      href={item.clickupUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg text-xs font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:shadow-lg"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>ClickUP</span>
-                    </a>
-                  )}
-                  
-                  {/* Notes Button - Show if URL exists */}
-                  {item.notesUrl && (
-                    <a
-                      href={item.notesUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg text-xs font-medium hover:from-green-600 hover:to-green-700 transition-all duration-200 hover:shadow-lg"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>Notes</span>
-                    </a>
-                  )}
-                  
-                  {/* Slides Button - Show if URL exists */}
-                  {item.slidesUrl && (
-                    <a
-                      href={item.slidesUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center space-x-1 px-3 py-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg text-xs font-medium hover:from-purple-600 hover:to-purple-700 transition-all duration-200 hover:shadow-lg"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>Slides</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-            )
-          )}
-
-          {/* Edit Mode Indicator */}
-          {isInEditMode && (
-            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4">
-              <div className="flex items-center space-x-2 text-blue-700">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                <span className="text-sm font-medium">Edit Mode Active</span>
-              </div>
-              <p className="text-xs text-blue-600 mt-1">Click on the session tile to edit its content, or use the controls in the main grid.</p>
-            </div>
-          )}
-
-          {/* Session Suggestion Form */}
-          {!isInEditMode && canMakeSuggestions && (
-            showSuggestionForm ? (
-              <SessionSuggestionForm 
-                item={item} 
-                onClose={() => setShowSuggestionForm(false)} 
-              />
-            ) : (
-              <div className="border-t border-slate-100 pt-4">
-                <Button 
-                  onClick={() => setShowSuggestionForm(true)}
-                  variant="outline"
-                  size="sm"
-                  className="w-full bg-blue-50 border-blue-200 hover:bg-blue-100"
-                >
-                  <MessageSquare className="w-3 h-3 mr-1" />
-                  Suggest Changes for This Session
-                </Button>
-              </div>
-            )
-          )}
-          </div>
-        </div>
-      </div>
-    );
-  })()}
-  
-  </div>
-);
-}, (prevProps, nextProps) => {
-  // Allow updates only when agenda content actually changes, not when version ID changes
-  return JSON.stringify(prevProps.agendaItems) === JSON.stringify(nextProps.agendaItems);
+    </div>
+  );
 });
 
 export default AgendaBoard;
-
