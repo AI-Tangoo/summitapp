@@ -1586,7 +1586,16 @@ const AgendaBoard = React.memo(function AgendaBoard({
               return sortedItems.map((session: AgendaItem) => (
                 <div
                   key={session.id}
-                  onClick={() => setMobileFullScreen(session.id.toString())}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Mobile: show centered popover instead of full screen modal
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setFixedPopover({ 
+                      itemId: session.id, 
+                      dayId: dayKeys[currentDayIndex], 
+                      rect 
+                    });
+                  }}
                   className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/60 p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl"
                   style={{
                     borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' : 
@@ -2172,7 +2181,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     );
   })()}
   
-  {/* Desktop-Only Popover System (Mobile uses full-screen modal) */}
+  {/* Mobile & Desktop Popover System */}
   {fixedPopover && (() => {
     const popoverData = fixedPopover;
     const item = agendaItems.find(i => i.id === popoverData.itemId);
@@ -2181,8 +2190,217 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     const isMobile = window.innerWidth < 768;
     
-    // Only show desktop popover - mobile uses MobileSessionModal
-    if (isMobile) return null;
+    if (isMobile) {
+      // Mobile: Centered full-mode popover with overlay
+      return (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
+          <div 
+            className="bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 w-[95vw] max-w-[420px] max-h-[85vh] overflow-hidden"
+            style={{
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+              background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
+            }}
+          >
+            <div 
+              className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
+              style={{ maxHeight: '80vh', width: '100%' }}
+            >
+              <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
+                {/* Mobile popover content - identical to desktop version */}
+                {/* Clean White Header with Professional Styling */}
+                <div className="border-b border-slate-100 pb-4">
+                  <div className="flex items-start justify-between mb-3">
+                    {isInEditMode ? (
+                      <div className="flex-1 mr-4">
+                        <div className="relative">
+                          <textarea
+                            value={editFormData.title || ''}
+                            onChange={(e) => handleEditFormChange('title', e.target.value)}
+                            className="w-full text-lg font-bold text-slate-900 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden shadow-inner"
+                            placeholder="Session title..."
+                            rows={2}
+                            style={{ minHeight: '60px' }}
+                            onInput={(e) => {
+                              const target = e.target as HTMLTextAreaElement;
+                              target.style.height = 'auto';
+                              target.style.height = Math.min(target.scrollHeight, 120) + 'px';
+                            }}
+                          />
+                          <div className="absolute bottom-2 right-2 text-xs text-blue-400 bg-white/80 rounded px-1">
+                            {(editFormData.title || '').length}/100
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <h3 className="font-bold text-slate-900 text-xl leading-tight break-words pr-2 flex-1">
+                        {item.title}
+                      </h3>
+                    )}
+                    <div className="flex items-center space-x-2">
+                      {!isInEditMode && canEditContent && (
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            console.log('Edit button clicked for item:', item.id);
+                            
+                            // Force update edit mode state
+                            setEditMode({ itemId: item.id.toString(), dayId: popoverData.dayId });
+                            
+                            // Set form data with all required fields
+                            setEditFormData({
+                              ...item,
+                              startTime: item.startTime || '',
+                              endTime: item.endTime || '',
+                              facilitator: item.facilitator || '',
+                              objective: item.objective || '',
+                              description: item.description || '',
+                              clickupUrl: item.clickupUrl || '',
+                              notesUrl: item.notesUrl || '',
+                              slidesUrl: item.slidesUrl || '',
+                              color: item.color || 'blue'
+                            });
+                            
+                            console.log('Edit mode set, form data:', item);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium text-sm rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl active:scale-95"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                          Edit
+                        </button>
+                      )}
+                      
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setFixedPopover(null);
+                        }}
+                        className="p-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all duration-200 active:scale-95"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Time and Duration Section */}
+                <div className="space-y-3">
+                  {isInEditMode ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-semibold text-slate-700 mb-2">Start Time</label>
+                          <input
+                            type="time"
+                            value={editFormData.startTime || ''}
+                            onChange={(e) => handleEditFormChange('startTime', e.target.value)}
+                            className="w-full px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-inner"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-semibold text-slate-700 mb-2">End Time</label>
+                          <input
+                            type="time"
+                            value={editFormData.endTime || ''}
+                            onChange={(e) => handleEditFormChange('endTime', e.target.value)}
+                            className="w-full px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-inner"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-4">
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-blue-600" />
+                        <span className="font-semibold text-slate-700">Time:</span>
+                        <span className="text-slate-900 font-bold">
+                          {item.startTime}
+                          {item.endTime && ` - ${item.endTime}`}
+                        </span>
+                      </div>
+                      {item.duration && (
+                        <div className="flex items-center gap-2">
+                          <Timer className="w-5 h-5 text-emerald-600" />
+                          <span className="font-semibold text-slate-700">Duration:</span>
+                          <span className="text-slate-900 font-bold">{item.duration} min</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Content sections */}
+                {item.facilitator && !isInEditMode && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <User className="w-5 h-5 text-purple-600" />
+                      <span className="font-bold text-slate-700">Facilitator</span>
+                    </div>
+                    <p className="text-slate-900 bg-purple-50 rounded-xl p-4 font-medium">{item.facilitator}</p>
+                  </div>
+                )}
+
+                {item.objective && !isInEditMode && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Target className="w-5 h-5 text-amber-600" />
+                      <span className="font-bold text-slate-700">Objective</span>
+                    </div>
+                    <p className="text-slate-900 leading-relaxed bg-amber-50 rounded-xl p-4">{item.objective}</p>
+                  </div>
+                )}
+
+                {/* Edit mode sections */}
+                {isInEditMode && (
+                  <div className="space-y-4">
+                    {/* Facilitator field */}
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Facilitator</label>
+                      <input
+                        type="text"
+                        value={editFormData.facilitator || ''}
+                        onChange={(e) => handleEditFormChange('facilitator', e.target.value)}
+                        placeholder="Enter facilitator name..."
+                        className="w-full px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-inner"
+                      />
+                    </div>
+
+                    {/* Objective field */}
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Objective</label>
+                      <textarea
+                        value={editFormData.objective || ''}
+                        onChange={(e) => handleEditFormChange('objective', e.target.value)}
+                        placeholder="Enter session objective..."
+                        rows={3}
+                        className="w-full px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl text-slate-900 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-inner"
+                      />
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex gap-3 pt-4">
+                      <button
+                        onClick={handleSaveEdit}
+                        className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl active:scale-95"
+                      >
+                        Save Changes
+                      </button>
+                      <button
+                        onClick={() => setEditMode(null)}
+                        className="px-6 py-3 bg-gradient-to-r from-slate-500 to-slate-600 hover:from-slate-600 hover:to-slate-700 text-white font-medium rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl active:scale-95"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     
     // Desktop: Original Popover system
     let side, align;
@@ -2190,9 +2408,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const spaceOnRight = window.innerWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
     
-    side = spaceOnRight >= popoverWidth + 20 ? 'right' : 
-           spaceOnLeft >= popoverWidth + 20 ? 'left' : 'right';
-    align = 'start';
+    side = spaceOnRight >= popoverWidth + 20 ? 'right' as const : 
+           spaceOnLeft >= popoverWidth + 20 ? 'left' as const : 'right' as const;
+    align = 'start' as const;
     
     return (
       <Popover open={true} onOpenChange={() => setFixedPopover(null)}>
