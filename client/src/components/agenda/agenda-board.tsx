@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { 
   Dialog, 
   DialogContent, 
@@ -2170,84 +2171,66 @@ const AgendaBoard = React.memo(function AgendaBoard({
     );
   })()}
   
-  {/* Floating Popover Portal - Always on top */}
+  {/* Restored Original Popover with Radix positioning */}
   {fixedPopover && (() => {
     const popoverData = fixedPopover;
     const item = agendaItems.find(i => i.id === popoverData.itemId);
     if (!item) return null;
     
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
-    const isFixed = !!fixedPopover;
     
-    // Google Calendar-style positioning: medium popover, close to tile
-    const popoverWidth = isInEditMode ? 520 : 400; // Optimized width for better positioning
+    // Calculate smart side positioning like the original
     const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-    
-    // Calculate available space in each direction
     const spaceOnRight = screenWidth - popoverData.rect.right;
     const spaceOnLeft = popoverData.rect.left;
-    const spaceBelow = screenHeight - popoverData.rect.bottom;
-    const spaceAbove = popoverData.rect.top;
     
-    // Google Calendar style: prefer right side, fallback to left
-    const preferRight = spaceOnRight >= popoverWidth + 20; // Need 20px buffer
-    const canFitLeft = spaceOnLeft >= popoverWidth + 20;
-    
-    let leftPosition;
-    if (preferRight) {
-      // Position to the right of the tile
-      leftPosition = `${popoverData.rect.right + 8}px`;
-    } else if (canFitLeft) {
-      // Position to the left of the tile
-      leftPosition = `${popoverData.rect.left - popoverWidth - 8}px`;
-    } else {
-      // Fallback: center but bias toward available space
-      const centerX = popoverData.rect.left + (popoverData.rect.width / 2);
-      leftPosition = `${Math.max(8, Math.min(screenWidth - popoverWidth - 8, centerX - (popoverWidth / 2)))}px`;
-    }
-    
-    // Google Calendar-style vertical positioning
-    const estimatedContentHeight = isInEditMode ? Math.min(600, screenHeight * 0.8) : Math.min(450, screenHeight * 0.7);
-    
-    // Try to align top of popover with top of session tile
-    let topPosition = popoverData.rect.top;
-    
-    // If popover would go below viewport, shift it up
-    if (topPosition + estimatedContentHeight > screenHeight - 16) {
-      topPosition = screenHeight - estimatedContentHeight - 16;
-    }
-    
-    // If popover would go above viewport, align with viewport top
-    if (topPosition < 16) {
-      topPosition = 16;
-    }
+    // Determine side - prefer right, fallback to left
+    const side = spaceOnRight >= 400 ? 'right' : (spaceOnLeft >= 400 ? 'left' : 'right');
+    const align = 'start'; // Align with top of trigger
     
     return (
-      <div 
-        className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
-          isInEditMode ? 'w-[520px]' : 'w-[400px]'
-        }`}
-        data-popover="fixed"
-        style={{
-          left: leftPosition,
-          top: `${topPosition}px`,
-          height: `${estimatedContentHeight}px`,
-          maxHeight: `${estimatedContentHeight}px`,
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
-        }}
-      >
-        <div 
-          className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
-          style={{ 
-            height: '100%',
-            maxHeight: '100%',
-            width: '100%',
-            maxWidth: '100%'
+      <Popover open={true} onOpenChange={() => setFixedPopover(null)}>
+        <PopoverTrigger asChild>
+          <div 
+            style={{
+              position: 'fixed',
+              left: `${popoverData.rect.left}px`,
+              top: `${popoverData.rect.top}px`,
+              width: `${popoverData.rect.width}px`,
+              height: `${popoverData.rect.height}px`,
+              pointerEvents: 'none',
+              zIndex: -1
+            }}
+          />
+        </PopoverTrigger>
+        <PopoverContent 
+          side={side}
+          align={align}
+          sideOffset={8}
+          alignOffset={0}
+          className={`bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 z-[99999] tile-popover ${
+            isInEditMode ? 'w-[520px]' : 'w-[420px]'
+          }`}
+          style={{
+            maxHeight: '80vh',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
+          }}
+          onInteractOutside={(e) => {
+            // Don't close on tile clicks
+            if ((e.target as Element).closest('.agenda-tile')) {
+              e.preventDefault();
+            }
           }}
         >
-          <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
+          <div 
+            className={`overflow-y-auto overflow-x-hidden popover-scroll ${isInEditMode ? 'p-4' : 'p-8'}`} 
+            style={{ 
+              maxHeight: '70vh',
+              width: '100%'
+            }}
+          >
+            <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
           {/* Clean White Header with Professional Styling */}
           <div className="border-b border-slate-100 pb-4">
             <div className="flex items-start justify-between mb-3">
@@ -2850,9 +2833,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
               </div>
             )
           )}
+            </div>
           </div>
-        </div>
-      </div>
+        </PopoverContent>
+      </Popover>
     );
   })()}
   
