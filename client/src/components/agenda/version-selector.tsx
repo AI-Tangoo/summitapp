@@ -309,13 +309,19 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [localVersions, setLocalVersions] = useState<AgendaVersion[]>([]);
   
-  // Drag and drop sensors
+  // Drag and drop sensors with debugging
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8, // Require 8px movement to start drag
+      },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
+
+  console.log('🔧 Version selector sensors initialized:', sensors.length);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [renameVersionId, setRenameVersionId] = useState<number | null>(null);
@@ -905,6 +911,12 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
+          onDragStart={(event) => {
+            console.log('🎯 DndContext: Drag started for item:', event.active.id);
+          }}
+          onDragOver={(event) => {
+            console.log('🔄 DndContext: Drag over:', event.active.id, '->', event.over?.id);
+          }}
         >
           <SortableContext 
             items={displayVersions.map(v => v.id)}
