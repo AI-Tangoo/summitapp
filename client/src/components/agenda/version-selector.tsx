@@ -321,24 +321,36 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   // Handle drag end
   const handleDragEnd = (event: DragEndEvent) => {
+    console.log('🎯 handleDragEnd called:', { active: active.id, over: over?.id });
     const { active, over } = event;
 
-    if (active.id !== over?.id) {
+    if (active.id !== over?.id && over) {
+      console.log('📋 Reordering versions - active:', active.id, 'over:', over.id);
       setLocalVersions((items) => {
         const oldIndex = items.findIndex((item) => item.id === active.id);
-        const newIndex = items.findIndex((item) => item.id === over?.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+        
+        console.log('📊 Indexes - old:', oldIndex, 'new:', newIndex);
+
+        if (oldIndex === -1 || newIndex === -1) {
+          console.warn('⚠️ Could not find index for items');
+          return items;
+        }
 
         const newOrder = arrayMove(items, oldIndex, newIndex);
         
         // Save the new order to backend
         const orderedIds = newOrder.map(v => v.id);
-        console.log('Saving new version order:', newOrder.map(v => `${v.id}:${v.name}`));
+        console.log('💾 Saving new version order:', newOrder.map(v => `${v.id}:${v.name}`));
+        console.log('🔢 Ordered IDs array:', orderedIds);
         
         // Call API to save order
         reorderVersionsMutation.mutate(orderedIds);
         
         return newOrder;
       });
+    } else {
+      console.log('🚫 No reorder needed - same position or no target');
     }
   };
 
