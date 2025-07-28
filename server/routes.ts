@@ -379,13 +379,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔄 Reordering agenda versions: ${orderedIds.join(', ')}`);
       
       // Update sort order for each version
-      const updatePromises = orderedIds.map((id, index) => 
-        db.update(agendaVersions)
+      const updatePromises = orderedIds.map((id, index) => {
+        console.log(`   Setting version ${id} to sortOrder ${index}`);
+        return db.update(agendaVersions)
           .set({ sortOrder: index, updatedAt: new Date() })
-          .where(eq(agendaVersions.id, parseInt(id)))
-      );
+          .where(eq(agendaVersions.id, parseInt(id)));
+      });
       
       await Promise.all(updatePromises);
+      
+      // Verify the updates worked
+      const updatedVersions = await db.select().from(agendaVersions).orderBy(asc(agendaVersions.sortOrder));
+      console.log(`✅ Updated order:`, updatedVersions.map(v => `${v.id}:${v.name}(sort=${v.sortOrder})`));
       
       // Clear all version-related cache
       clearRequestCache('agenda-versions');
