@@ -2179,8 +2179,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const isInEditMode = editMode?.itemId === item.id.toString() && editMode?.dayId === popoverData.dayId;
     const isFixed = !!fixedPopover;
     
-    // Google Calendar-style positioning: larger popover, closer to tile
-    const popoverWidth = isInEditMode ? 520 : 450; // Larger popover for better UX
+    // Google Calendar-style positioning: medium popover, close to tile
+    const popoverWidth = isInEditMode ? 520 : 400; // Optimized width for better positioning
     const screenWidth = window.innerWidth;
     const screenHeight = window.innerHeight;
     
@@ -2190,11 +2190,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const spaceBelow = screenHeight - popoverData.rect.bottom;
     const spaceAbove = popoverData.rect.top;
     
-    // Smart horizontal positioning - closer to tile, like Google Calendar
-    const showOnLeft = spaceOnRight < popoverWidth + 16 || (spaceOnLeft > spaceOnRight && spaceOnLeft > popoverWidth + 16);
+    // Prefer right side positioning, fall back to left if insufficient space
+    const showOnLeft = spaceOnRight < popoverWidth + 24; // Need more space buffer
     const leftPosition = showOnLeft 
-      ? `${Math.max(16, popoverData.rect.left - popoverWidth - 8)}px`  // Only 8px gap from tile
-      : `${Math.min(screenWidth - popoverWidth - 16, popoverData.rect.right + 8)}px`; // Only 8px gap from tile
+      ? `${Math.max(12, popoverData.rect.left - popoverWidth - 12)}px`  // 12px gap from tile
+      : `${popoverData.rect.right + 12}px`; // 12px gap from tile, right side
     
     // Vertical positioning - align with tile center, ensure viewport fit
     const tileCenterY = popoverData.rect.top + (popoverData.rect.height / 2);
@@ -2212,7 +2212,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     return (
       <div 
         className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
-          isInEditMode ? 'w-[520px]' : 'w-[450px]'
+          isInEditMode ? 'w-[520px]' : 'w-[400px]'
         }`}
         data-popover="fixed"
         style={{
