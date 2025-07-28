@@ -81,6 +81,15 @@ The application uses PostgreSQL database with comprehensive schema including use
 
 ## Recent Changes (July 2025)
 
+### Critical Agenda Versioning Bug Resolution (July 28, 2025)
+- **React Query Cache Key Bug Fix**: Resolved critical version mismatch issue where agenda data query used generic `['/api/agenda']` cache key while `selectedVersionId` was changing independently
+- **Version-Specific Query Keys**: Updated all React Query cache keys to include selectedVersionId: `['/api/agenda', selectedVersionId]` ensuring version-specific data retrieval
+- **Mutation Cache Synchronization**: Fixed all mutation operations (delete, update, position reorder) to use version-specific cache keys for proper optimistic updates and cache invalidation
+- **Version Switching Stability**: Eliminated version redirect issues after editing sessions, ensuring users stay in selected version throughout operations
+- **Data Consistency**: Fixed agenda items displaying incorrect version data when switching between versions in the dropdown selector
+- **Cache Invalidation Fix**: Updated forceRefresh and all cache clearing operations to target version-specific query keys for accurate real-time updates
+- **Production Verification**: Confirmed through server logs that version-specific data fetching is working correctly (version 1: 46 items, version 20: 47 items)
+
 ### Advanced Agenda Versioning System Implementation (July 25, 2025)
 - **Complete Version Management**: Implemented comprehensive agenda versioning with rename, unfinalize, hide/show capabilities, and advanced role-based version visibility
 - **Role-Based Version Access**: Contributors now see active+finalized versions, viewers see only finalized versions, super admins see all versions including hidden ones
