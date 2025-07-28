@@ -366,8 +366,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [mobileFullScreen, setMobileFullScreen] = useState<string | null>(null);
   
   const headerRef = useRef<HTMLDivElement>(null);
-  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
-  const [headerOffset, setHeaderOffset] = useState(0);
   
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
@@ -608,40 +606,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Group agenda items by day - force refresh with current timestamp  
 
   
-  // Sticky header scroll detection
-  useEffect(() => {
-    if (isMobile) return;
 
-    const handleScroll = () => {
-      if (!headerRef.current) return;
-      
-      const headerElement = headerRef.current;
-      const headerTop = headerElement.offsetTop;
-      const scrollY = window.scrollY;
-      const navbarHeight = 80; // Height of main navigation
-      
-      // Store the original position for smooth transition
-      if (headerOffset === 0) {
-        setHeaderOffset(headerTop);
-      }
-      
-      // Make sticky when scrolling past the header position
-      setIsHeaderSticky(scrollY > headerTop - navbarHeight);
-    };
-
-    // Initial measurement
-    if (headerRef.current) {
-      setHeaderOffset(headerRef.current.offsetTop);
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true });
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleScroll);
-    };
-  }, [isMobile, headerOffset]);
 
   // Smooth dependency on agendaItems - no forced re-renders
   useEffect(() => {
@@ -1503,14 +1468,10 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
       {/* Sticky Header Container - Desktop only */}
       {!isMobile && (
-        <>
-          {/* Placeholder div to maintain layout when header is fixed */}
-          {isHeaderSticky && <div style={{ height: (headerRef.current?.offsetHeight || 0) + 'px' }} />}
-          
-          <div 
-            ref={headerRef}
-            className={`${isHeaderSticky ? 'fixed top-20 left-0 right-0' : 'relative'} z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200`}
-          >
+        <div 
+          ref={headerRef}
+          className="sticky top-0 z-50 bg-white shadow-lg border-b border-gray-200"
+        >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
             <div className="flex items-center justify-between">
@@ -1610,8 +1571,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
               ))}
             </div>
           </div>
-          </div>
-        </>
+        </div>
       )}
       
       {/* Mobile Session List - Clean List View */}
