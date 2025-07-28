@@ -630,7 +630,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
               headerOffset,
               navbarHeight,
               shouldBeSticky,
-              currentSticky: isHeaderSticky
+              currentSticky: isHeaderSticky,
+              headerElement: headerRef.current ? 'found' : 'missing'
             });
             
             if (shouldBeSticky !== isHeaderSticky) {
@@ -1536,7 +1537,18 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           <div 
             ref={headerRef}
-            className={`${isHeaderSticky ? 'fixed top-20 left-0 right-0' : 'relative'} z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200`}
+            className="z-50 bg-white shadow-lg border-b border-gray-200 transition-all duration-200"
+            style={{
+              position: isHeaderSticky ? 'fixed' : 'relative',
+              top: isHeaderSticky ? '80px' : 'auto',
+              left: isHeaderSticky ? '0' : 'auto',
+              right: isHeaderSticky ? '0' : 'auto',
+              width: isHeaderSticky ? '100%' : 'auto',
+              zIndex: 50,
+              ...(isHeaderSticky && {
+                backgroundColor: '#ff0000' // Red background when sticky for debugging
+              })
+            }}
           >
           {/* Premium Executive Header */}
           <div className="bg-white/95 backdrop-blur-sm px-8 py-6 flex-shrink-0 border-b border-gray-100">
