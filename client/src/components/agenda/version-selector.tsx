@@ -133,6 +133,12 @@ function SortableVersionCard({
           className="absolute left-3 top-1/2 transform -translate-y-1/2 cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-colors duration-200"
           {...attributes}
           {...listeners}
+          onMouseDown={(e) => {
+            console.log('🖱️ Drag handle mousedown for version:', version.id);
+          }}
+          onDragStart={(e) => {
+            console.log('🎯 Drag start for version:', version.id);
+          }}
         >
           <GripVertical className="h-4 w-4" />
         </div>
