@@ -57,6 +57,9 @@ html, body {
   --color-logistics: hsl(0, 0%, 87.8%);
   --color-break: hsl(208, 55%, 86.1%);
   --color-meal: hsl(122, 43%, 85.5%);
+  
+  /* Header height for sticky elements */
+  --header-height: 72px;
 }
 
 .dark {
