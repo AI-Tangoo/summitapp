@@ -5,6 +5,7 @@ import { VersionSelector } from "@/components/agenda/version-selector";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import type { AgendaVersion } from "@shared/schema";
 
 import { Button } from "@/components/ui/button";
 import { FileText, MessageSquare } from "lucide-react";
@@ -113,14 +114,52 @@ function MobileOverallSuggestionDialog() {
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Removed refreshKey - using stable query key to prevent component unmounting
-  const [selectedVersionId, setSelectedVersionId] = useState<number>(1); // Default to version 1
+  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null); // Will be set to first version
   const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
+  // Fetch versions to determine the default version
+  const { data: versions = [] } = useQuery<AgendaVersion[]>({
+    queryKey: ['/api/agenda/versions'],
+    queryFn: async () => {
+      const timestamp = Date.now();
+      const response = await fetch(`/api/agenda/versions?_t=${timestamp}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        },
+        credentials: 'include',
+        cache: 'no-cache'
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      return await response.json();
+    },
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
+  });
+
+  // Set selectedVersionId to first version when versions are loaded
+  useEffect(() => {
+    if (versions.length > 0 && selectedVersionId === null) {
+      const firstVersion = versions[0];
+      console.log('🎯 Setting default version to first in list:', firstVersion.id, firstVersion.name);
+      setSelectedVersionId(firstVersion.id);
+    }
+  }, [versions, selectedVersionId]);
+
   // Live agenda items with version-aware query key
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
     queryKey: ['/api/agenda', selectedVersionId],
+    enabled: selectedVersionId !== null, // Only run when we have a version selected
     queryFn: async () => {
       console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
       const timestamp = Date.now();
@@ -236,19 +275,21 @@ export default function Agenda() {
       </section>
 
       {/* Version Selector */}
-      <VersionSelector 
-        selectedVersionId={selectedVersionId}
-        onVersionChange={async (newVersionId) => {
-          // Preserve current scroll position
-          const currentScrollY = window.scrollY;
-          console.log('💾 Preserving scroll position:', currentScrollY);
-          setPreservedScrollY(currentScrollY);
-          
-          // Change version and trigger manual refetch to avoid component unmounting
-          setSelectedVersionId(newVersionId);
-          await refetch();
-        }}
-      />
+      {selectedVersionId !== null && (
+        <VersionSelector 
+          selectedVersionId={selectedVersionId}
+          onVersionChange={async (newVersionId) => {
+            // Preserve current scroll position
+            const currentScrollY = window.scrollY;
+            console.log('💾 Preserving scroll position:', currentScrollY);
+            setPreservedScrollY(currentScrollY);
+            
+            // Change version and trigger manual refetch to avoid component unmounting
+            setSelectedVersionId(newVersionId);
+            await refetch();
+          }}
+        />
+      )}
 
       {/* Mobile Overall Suggestion Button for Contributors */}
       <div className="block md:hidden mb-6 mx-4">
@@ -256,7 +297,11 @@ export default function Agenda() {
       </div>
 
       {/* Agenda Content - No transition wrapper to prevent calendar disappearing */}
-      {agendaLoading ? (
+      {selectedVersionId === null ? (
+        <div className="flex justify-center items-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
+        </div>
+      ) : agendaLoading ? (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-tangoo-primary"></div>
         </div>
@@ -278,12 +323,14 @@ export default function Agenda() {
       )}
 
       {/* Session Modal - pass selectedVersionId */}
-      <SessionModal 
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSessionCreated={forceRefresh}
-        selectedVersionId={selectedVersionId}
-      />
+      {selectedVersionId !== null && (
+        <SessionModal 
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSessionCreated={forceRefresh}
+          selectedVersionId={selectedVersionId}
+        />
+      )}
     </main>
   );
 }
