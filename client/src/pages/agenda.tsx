@@ -118,9 +118,9 @@ export default function Agenda() {
   const { canEditContent, user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Live agenda items with stable query key to prevent component unmounting
+  // Live agenda items with version-aware query key
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: ['/api/agenda'],
+    queryKey: ['/api/agenda', selectedVersionId],
     queryFn: async () => {
       console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
       const timestamp = Date.now();
@@ -188,9 +188,9 @@ export default function Agenda() {
     console.log('🔄 Parent force refresh triggered for session creation');
     
     // Invalidate cache and force fresh fetch without changing component keys
-    await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+    await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
     await refetch();
-  }, [queryClient, refetch]);
+  }, [queryClient, refetch, selectedVersionId]);
 
   const handleDownloadPDF = async () => {
     try {
@@ -269,7 +269,7 @@ export default function Agenda() {
           onDataChange={async () => {
             console.log('🔄 AgendaBoard data change - preserving version context:', selectedVersionId);
             // Invalidate cache and refetch with current version context
-            await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+            await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
             await refetch();
           }}
           selectedVersionId={selectedVersionId}

@@ -442,7 +442,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       setFixedPopover(null);
       
       // Only invalidate agenda cache (preserve version context)
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // Call parent refresh to trigger version-aware data fetch
       if (onDataChange) {
@@ -483,14 +483,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
       console.log('🔄 Smooth deletion strategy - background update');
       
       // 1. Optimistic update for immediate visual feedback
-      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
+      queryClient.setQueryData(['/api/agenda', selectedVersionId], (oldData: AgendaItem[] | undefined) => {
         if (!oldData) return oldData;
         return oldData.filter(item => item.id !== itemId);
       });
       
       // 2. Silently invalidate and refetch data in background
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // 3. NO force re-render or parent refresh to avoid visual interruption
       setEditMode(null);
@@ -632,7 +632,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       console.log('🔄 Preserving version context during edit form save:', selectedVersionId);
       
       // 1. Silently invalidate and refetch data in background
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // 2. Call parent refresh to trigger version-aware data fetch
       if (onDataChange) {
@@ -754,13 +754,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
     },
     onMutate: async (deletedId: number) => {
       // Cancel any outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // Snapshot the previous value
-      const previousAgenda = queryClient.getQueryData(['/api/agenda']);
+      const previousAgenda = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
       
       // Optimistically remove the item
-      queryClient.setQueryData(['/api/agenda'], (old: AgendaItem[] | undefined) => {
+      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: AgendaItem[] | undefined) => {
         return old?.filter(item => item.id !== deletedId) || [];
       });
       
@@ -769,14 +769,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
     onError: (err, deletedId, context) => {
       // Rollback on error
       if (context?.previousAgenda) {
-        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousAgenda);
       }
       // Removed force render - rely on React Query invalidation
     },
     onSettled: async () => {
       // Force immediate UI updates
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // Trigger parent refresh
       if (onDataChange) {
@@ -797,13 +797,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
     },
     onMutate: async ({ id, data }) => {
       // Cancel any outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // Snapshot the previous value
-      const previousAgenda = queryClient.getQueryData(['/api/agenda']);
+      const previousAgenda = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
       
       // Optimistically update the cache
-      queryClient.setQueryData(['/api/agenda'], (old: AgendaItem[] | undefined) => {
+      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: AgendaItem[] | undefined) => {
         return old?.map(item => 
           item.id === id 
             ? { ...item, ...data }
@@ -818,7 +818,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     onError: (err, variables, context) => {
       // Rollback on error
       if (context?.previousAgenda) {
-        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousAgenda);
       }
       // Removed force render - rely on React Query invalidation
     },
@@ -834,7 +834,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
       console.log('✅ Mutation success - refreshing with version:', selectedVersionId);
       
       // Clear only agenda cache and refetch with current version
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
       
       // Call parent data change callback to trigger version-aware refresh
       if (onDataChange) {
@@ -845,7 +845,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     },
     onSettled: async () => {
       // Secondary refresh as backup
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
     }
   });
 
@@ -855,8 +855,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
       return await apiRequest('POST', '/api/agenda/reorder', { updates });
     },
     onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: ['/api/agenda'] });
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda'] });
+      queryClient.removeQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      await queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
     }
   });
 
