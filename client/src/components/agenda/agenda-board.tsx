@@ -402,6 +402,58 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [editFormData, setEditFormData] = useState<Partial<AgendaItem>>({});
   const queryClient = useQueryClient();
 
+  // Optimistic update mutation for instant visual feedback
+  const updateMutation = useMutation({
+    mutationFn: async ({ itemId, updates }: { itemId: number; updates: Partial<AgendaItem> }) => {
+      return await apiRequest(`/api/agenda/${itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates)
+      });
+    },
+    onMutate: async ({ itemId, updates }) => {
+      // Cancel any outgoing refetches so they don't overwrite our optimistic update
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+
+      // Snapshot the previous value
+      const previousItems = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
+
+      // Optimistically update to the new value
+      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: any[]) => {
+        if (!old) return old;
+        return old.map(item => 
+          item.id === itemId 
+            ? { ...item, ...updates }
+            : item
+        );
+      });
+
+      // Return a context object with the snapshotted value
+      return { previousItems };
+    },
+    onError: (err, variables, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousItems) {
+        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousItems);
+      }
+      
+      toast({
+        title: "Error",
+        description: "Failed to update session",
+        variant: "destructive",
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Session updated successfully",
+      });
+    },
+    onSettled: () => {
+      // Always refetch after error or success to ensure server state
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+    },
+  });
+
   // Enhanced tile hover system functions
   const enterEditMode = (itemId: number, dayId: string, item: AgendaItem) => {
     setEditingTile({ itemId, dayId });
@@ -420,48 +472,24 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const saveTileEdit = async () => {
     if (!editingTile) return;
     
-    try {
-      const dataToSave = {
-        startTime: tileFormData.startTime || '',
-        endTime: tileFormData.endTime || '',
-        facilitator: (tileFormData.facilitator || '').trim(),
-        objective: (tileFormData.objectives || '').trim(),
-        description: (tileFormData.description || '').trim(),
-      };
+    const dataToSave = {
+      startTime: tileFormData.startTime || '',
+      endTime: tileFormData.endTime || '',
+      facilitator: (tileFormData.facilitator || '').trim(),
+      objective: (tileFormData.objectives || '').trim(),
+      description: (tileFormData.description || '').trim(),
+    };
 
-      await apiRequest(`/api/agenda/${editingTile.itemId}`, {
-        method: 'PUT',
-        body: JSON.stringify(dataToSave)
-      });
-      
-      // CRITICAL: Preserve version context during tile edit
-      console.log('🔄 Session updated, preserving version context:', selectedVersionId);
-      
-      // Close popover and clear editing states immediately
-      setEditingTile(null);
-      setTileFormData({});
-      setFixedPopover(null);
-      
-      // Only invalidate agenda cache (preserve version context)
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      
-      // Call parent refresh to trigger version-aware data fetch
-      if (onDataChange) {
-        console.log('🔄 Calling parent refresh with preserved version context');
-        onDataChange();
-      }
-      
-      toast({
-        title: "Success",
-        description: "Session updated successfully",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to save changes",
-        variant: "destructive",
-      });
-    }
+    // Close editing states immediately for instant UX
+    setEditingTile(null);
+    setTileFormData({});
+    setFixedPopover(null);
+
+    // Use optimistic update mutation
+    updateMutation.mutate({
+      itemId: editingTile.itemId,
+      updates: dataToSave
+    });
   };
 
   const cancelTileEdit = () => {
@@ -568,97 +596,36 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
 
 
-  // Save edit form data - simplified approach
+  // Save edit form data - optimistic updates approach
   const saveEditForm = async () => {
     if (!editMode) return;
     
-    console.log('🚀 Starting simplified save...');
-    
-    try {
-      // Prepare the data with proper field mapping and ensure proper types
-      const dataToSave = {
-        title: (editFormData.title || '').trim(),
-        duration: Number(editFormData.duration) || 0,
-        startTime: editFormData.startTime || '',
-        endTime: editFormData.endTime || '',
-        objective: (editFormData.objective || '').trim(),
-        description: (editFormData.description || '').trim(),
-        facilitator: (editFormData.facilitator || '').trim(),
-        location: (editFormData.location || '').trim(),
-        dayId: editFormData.dayId || '',
-        // Add URL fields
-        clickupUrl: editFormData.clickupUrl || '',
-        notesUrl: editFormData.notesUrl || '',
-        slidesUrl: editFormData.slidesUrl || '',
-        // Add color field
-        color: editFormData.color || 'blue',
-      };
+    // Prepare the data with proper field mapping and ensure proper types
+    const dataToSave = {
+      title: (editFormData.title || '').trim(),
+      duration: Number(editFormData.duration) || 0,
+      startTime: editFormData.startTime || '',
+      endTime: editFormData.endTime || '',
+      objective: (editFormData.objective || '').trim(),
+      description: (editFormData.description || '').trim(),
+      facilitator: (editFormData.facilitator || '').trim(),
+      location: (editFormData.location || '').trim(),
+      dayId: editFormData.dayId || '',
+      clickupUrl: editFormData.clickupUrl || '',
+      notesUrl: editFormData.notesUrl || '',
+      slidesUrl: editFormData.slidesUrl || '',
+      color: editFormData.color || 'blue',
+    };
 
-      console.log('Saving agenda item:', dataToSave);
+    // Close editing states immediately for instant UX
+    setEditMode(null);
+    setEditFormData({});
 
-      try {
-        const response = await fetch(`/api/agenda/${editMode.itemId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(dataToSave)
-        });
-
-        console.log('📡 Fetch response status:', response.status, response.statusText);
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ API Error:', response.status, errorText);
-          throw new Error(`Failed to update item: ${response.status} ${errorText}`);
-        }
-
-        const responseData = await response.json();
-        console.log('✅ API call successful:', responseData);
-      } catch (fetchError) {
-        console.error('❌ Fetch failed:', fetchError);
-        throw fetchError;
-      }
-      
-      // Simple success handling - just close edit mode and show success
-      setEditMode(null);
-      setEditFormData({});
-      
-      toast({
-        title: "Success",
-        description: "Session updated successfully",
-      });
-      
-      // SMOOTH refresh strategy - preserve version context
-      console.log('🔄 Preserving version context during edit form save:', selectedVersionId);
-      
-      // 1. Silently invalidate and refetch data in background
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      
-      // 2. Call parent refresh to trigger version-aware data fetch
-      if (onDataChange) {
-        console.log('🔄 Calling parent refresh with preserved version context');
-        onDataChange();
-      }
-      
-      console.log('✅ Simple refresh completed');
-      
-      console.log('✅ Save process completed');
-      
-    } catch (error) {
-      console.error('❌ Save failed:', error);
-      
-      // Simple error handling - NO NAVIGATION
-      setEditMode(null);
-      setEditFormData({});
-      setFixedPopover(null);
-      
-      toast({
-        title: "Error",
-        description: "Failed to save changes",
-        variant: "destructive",
-      });
-    }
+    // Use optimistic update mutation
+    updateMutation.mutate({
+      itemId: Number(editMode.itemId),
+      updates: dataToSave
+    });
   };
 
   // Drag and drop sensors
@@ -784,69 +751,6 @@ const AgendaBoard = React.memo(function AgendaBoard({
         onDataChange();
         setTimeout(() => onDataChange(), 100);
       }
-    }
-  });
-
-  // Update mutation with immediate UI refresh
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<AgendaItem> }) => {
-      return await apiRequest(`/api/agenda/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
-      });
-    },
-    onMutate: async ({ id, data }) => {
-      // Cancel any outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      
-      // Snapshot the previous value
-      const previousAgenda = queryClient.getQueryData(['/api/agenda', selectedVersionId]);
-      
-      // Optimistically update the cache
-      queryClient.setQueryData(['/api/agenda', selectedVersionId], (old: AgendaItem[] | undefined) => {
-        return old?.map(item => 
-          item.id === id 
-            ? { ...item, ...data }
-            : item
-        ) || [];
-      });
-      
-      // Removed force render - rely on React Query optimistic updates
-      
-      return { previousAgenda };
-    },
-    onError: (err, variables, context) => {
-      // Rollback on error
-      if (context?.previousAgenda) {
-        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousAgenda);
-      }
-      // Removed force render - rely on React Query invalidation
-    },
-    onSuccess: async () => {
-      console.log('🚀 Update mutation success - preserving version context');
-      
-      // Close editing states immediately
-      setFixedPopover(null);
-      setEditingTile(null);
-      setEditMode(null);
-      
-      // CRITICAL: Refresh data while preserving current version context
-      console.log('✅ Mutation success - refreshing with version:', selectedVersionId);
-      
-      // Clear only agenda cache and refetch with current version
-      await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-      
-      // Call parent data change callback to trigger version-aware refresh
-      if (onDataChange) {
-        console.log('🔄 Calling parent data change callback with version context');
-        onDataChange();
-        console.log('✅ Parent data change callback completed');
-      }
-    },
-    onSettled: async () => {
-      // Secondary refresh as backup
-      await queryClient.refetchQueries({ queryKey: ['/api/agenda', selectedVersionId] });
     }
   });
 

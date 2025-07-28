@@ -318,10 +318,9 @@ export default function Agenda() {
             onAddSession={() => setIsModalOpen(true)}
             onDownloadPDF={handleDownloadPDF}
             onDataChange={async () => {
-              console.log('🔄 AgendaBoard data change - preserving version context:', selectedVersionId);
-              // Invalidate cache and refetch with current version context
+              console.log('🔄 AgendaBoard data change - silent background refresh');
+              // Silent refresh for optimistic updates - no visual disruption
               await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
-              await refetch();
             }}
             selectedVersionId={selectedVersionId}
             onVersionChange={setSelectedVersionId}
