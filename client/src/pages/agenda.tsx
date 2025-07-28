@@ -267,14 +267,6 @@ export default function Agenda() {
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
-      {/* Introduction Section */}
-      <section className="bg-white p-6 rounded-lg shadow mb-8 text-center">
-        <h2 className="text-3xl font-bold text-tangoo-primary">ETNA RISING</h2>
-        <p className="mt-4 max-w-4xl mx-auto text-slate-600">
-          This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire.
-        </p>
-      </section>
-
       {/* Version Selector */}
       {selectedVersionId !== null && (
         <VersionSelector 
