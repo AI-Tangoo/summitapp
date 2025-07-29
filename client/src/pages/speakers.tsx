@@ -160,12 +160,12 @@ export default function Speakers() {
   useEffect(() => {
     if (filterConfig) {
       setStatusFilterConfig(filterConfig);
-      // Set default status if configured and it's different from current
+      // Only set default status on initial load, not when user manually changes filter
       if (filterConfig.defaultStatus && filterConfig.defaultStatus !== 'all' && statusFilter === 'all') {
         setStatusFilter(filterConfig.defaultStatus);
       }
     }
-  }, [filterConfig, statusFilter]);
+  }, [filterConfig]); // Remove statusFilter dependency to prevent resetting user selections
 
   // Get available status options (excluding hidden ones)
   const getAvailableStatuses = () => {
