@@ -1271,19 +1271,11 @@ export class DatabaseStorage implements IStorage {
   // ==========================================
 
   async getPublicAgendaVersions(): Promise<AgendaVersion[]> {
-    // Return only finalized and visible versions for public access
-    const versions = await db
-      .select()
-      .from(agendaVersions)
-      .where(
-        and(
-          eq(agendaVersions.status, 'finalized'),
-          eq(agendaVersions.isVisible, true)
-        )
-      )
-      .orderBy(desc(agendaVersions.finalizedAt));
-    
-    return versions;
+    // Return only finalized versions for public access using raw SQL to avoid syntax issues
+    const result = await db.execute(
+      sql`SELECT * FROM agenda_versions WHERE status = 'finalized' ORDER BY updated_at DESC`
+    );
+    return result.rows as AgendaVersion[];
   }
 
   async getPublicAgenda(): Promise<AgendaItem[]> {

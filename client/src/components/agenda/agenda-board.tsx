@@ -55,6 +55,8 @@ interface AgendaBoardProps {
   selectedVersionId?: number;
   onVersionChange?: (versionId: number) => void;
   isTransitioning?: boolean;
+  isPublicView?: boolean;
+  onSessionClick?: (session: AgendaItem) => void;
 }
 
 interface AgendaResource {
