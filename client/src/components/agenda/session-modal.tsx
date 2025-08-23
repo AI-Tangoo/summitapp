@@ -48,8 +48,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
 
   // Fetch session colors from API
   const { data: sessionColors = [] } = useQuery<SessionColor[]>({
-    queryKey: ['/api/session-colors/active'],
-    retry: false // Don't retry if unauthorized (public views)
+    queryKey: ['/api/session-colors/active']
   });
 
   const createAgendaItemMutation = useMutation({
@@ -304,7 +303,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
           <div>
             <Label className="text-sm font-medium">Session Color</Label>
             <div className="grid grid-cols-5 gap-2 mt-2">
-              {Array.isArray(sessionColors) && sessionColors.map((color) => (
+              {sessionColors.map((color) => (
                 <button
                   key={color.id}
                   type="button"
@@ -322,7 +321,7 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
               ))}
             </div>
             <div className="text-xs text-gray-500 mt-2 text-center">
-              Selected: {Array.isArray(sessionColors) ? sessionColors.find(c => c.id === formData.color)?.name || 'Ocean Blue' : 'Ocean Blue'}
+              Selected: {sessionColors.find(c => c.id === formData.color)?.name || 'Ocean Blue'}
             </div>
           </div>
           

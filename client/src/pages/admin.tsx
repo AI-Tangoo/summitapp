@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useEffect } from "react";
-import { Shield, Users, Trash2, UserPlus, Mail, Palette, MousePointer2, Plus, Edit, GripVertical, Globe } from "lucide-react";
+import { Shield, Users, Trash2, UserPlus, Mail, Palette, MousePointer2, Plus, Edit, GripVertical } from "lucide-react";
 import { Link } from "wouter";
 
 interface User {
@@ -355,15 +355,6 @@ export default function Admin() {
             >
               <Palette className="h-4 w-4" />
               Session Colors
-            </Button>
-          </Link>
-          <Link href="/admin/public-views">
-            <Button
-              variant="outline"
-              className="flex items-center gap-2 hover:bg-blue-50 hover:border-blue-300"
-            >
-              <Globe className="h-4 w-4" />
-              Public Views
             </Button>
           </Link>
         </div>

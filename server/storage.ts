@@ -14,7 +14,6 @@ import {
   statusFilterConfig,
   notificationReadStatus,
   summitButtons,
-  publicViewConfigs,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -43,8 +42,6 @@ import {
   type InsertStatusFilterConfig,
   type SummitButton,
   type InsertSummitButton,
-  type PublicViewConfig,
-  type InsertPublicViewConfig,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull, sql, ne, inArray, max } from "drizzle-orm";
@@ -162,15 +159,6 @@ export interface IStorage {
   updateSummitButton(id: number, button: Partial<InsertSummitButton>): Promise<SummitButton>;
   deleteSummitButton(id: number): Promise<void>;
   updateSummitButtonPosition(id: number, position: number): Promise<void>;
-  
-  // Public view management
-  getPublicAgendaVersions(): Promise<AgendaVersion[]>;
-  getPublicAgenda(): Promise<AgendaItem[]>;
-  getPublicViewConfig(viewType: string): Promise<PublicViewConfig | undefined>;
-  getAllPublicViewConfigs(): Promise<PublicViewConfig[]>;
-  createPublicViewConfig(data: InsertPublicViewConfig): Promise<PublicViewConfig>;
-  updatePublicViewConfig(id: number, data: Partial<InsertPublicViewConfig>): Promise<PublicViewConfig>;
-  getGuestAgenda(): Promise<AgendaItem[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1264,81 +1252,6 @@ export class DatabaseStorage implements IStorage {
       .update(summitButtons)
       .set({ position, updatedAt: new Date() })
       .where(eq(summitButtons.id, id));
-  }
-
-  // ==========================================
-  // PUBLIC VIEW METHODS
-  // ==========================================
-
-  async getPublicAgendaVersions(): Promise<AgendaVersion[]> {
-    // Return only finalized versions for public access using raw SQL to avoid syntax issues
-    const result = await db.execute(
-      sql`SELECT * FROM agenda_versions WHERE status = 'finalized' ORDER BY updated_at DESC`
-    );
-    return result.rows as AgendaVersion[];
-  }
-
-  async getPublicAgenda(): Promise<AgendaItem[]> {
-    // Get the latest finalized agenda items for Tangoers view
-    const finalizedVersions = await this.getPublicAgendaVersions();
-    
-    if (finalizedVersions.length === 0) {
-      return [];
-    }
-
-    // Get items from the most recent finalized version
-    const latestVersion = finalizedVersions[0];
-    const items = await db
-      .select()
-      .from(agendaItems)
-      .where(eq(agendaItems.versionId, latestVersion.id))
-      .orderBy(agendaItems.dayId, agendaItems.startTime);
-
-    return items;
-  }
-
-  async getGuestAgenda(): Promise<AgendaItem[]> {
-    // For now, return a curated subset of the public agenda
-    // This can be enhanced later with admin controls to select specific items
-    const publicAgenda = await this.getPublicAgenda();
-    
-    // Filter to show only main sessions (no breaks, free time, etc.)
-    // This is a basic implementation - can be enhanced with admin configuration
-    const guestAgenda = publicAgenda.filter(item => {
-      const title = item.title.toLowerCase();
-      // Include workshops, presentations, major sessions
-      // Exclude breaks, free time, etc.
-      return !title.includes('coffee') && 
-             !title.includes('break') && 
-             !title.includes('free time') &&
-             !title.includes('lunch') &&
-             item.duration >= 30; // Only include sessions 30+ minutes
-    });
-
-    return guestAgenda;
-  }
-
-  // Public view config management
-  async getPublicViewConfig(viewType: string): Promise<PublicViewConfig | undefined> {
-    const [config] = await db.select().from(publicViewConfigs).where(eq(publicViewConfigs.viewType, viewType));
-    return config;
-  }
-
-  async getAllPublicViewConfigs(): Promise<PublicViewConfig[]> {
-    return await db.select().from(publicViewConfigs).orderBy(publicViewConfigs.viewType);
-  }
-
-  async createPublicViewConfig(data: InsertPublicViewConfig): Promise<PublicViewConfig> {
-    const [config] = await db.insert(publicViewConfigs).values(data).returning();
-    return config;
-  }
-
-  async updatePublicViewConfig(id: number, data: Partial<InsertPublicViewConfig>): Promise<PublicViewConfig> {
-    const [config] = await db.update(publicViewConfigs)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(publicViewConfigs.id, id))
-      .returning();
-    return config;
   }
 }
 

@@ -55,8 +55,6 @@ interface AgendaBoardProps {
   selectedVersionId?: number;
   onVersionChange?: (versionId: number) => void;
   isTransitioning?: boolean;
-  isPublicView?: boolean;
-  onSessionClick?: (session: AgendaItem) => void;
 }
 
 interface AgendaResource {
@@ -1045,12 +1043,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
   });
 
   const getItemColorClass = (color: string = 'blue') => {
-    const sessionColor = Array.isArray(sessionColors) ? sessionColors.find(c => c.id === color) : null;
+    const sessionColor = sessionColors.find(c => c.id === color);
     return sessionColor ? sessionColor.bgClass : 'bg-blue-500';
   };
 
   const getItemGradients = (color: string = 'blue') => {
-    const sessionColor = Array.isArray(sessionColors) ? sessionColors.find(c => c.id === color) : null;
+    const sessionColor = sessionColors.find(c => c.id === color);
     return sessionColor ? {
       from: sessionColor.primaryColor,
       to: sessionColor.secondaryColor
@@ -2808,7 +2806,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tile Color</label>
                   <div className="grid grid-cols-5 gap-2">
-                    {Array.isArray(sessionColors) && sessionColors.map((color) => (
+                    {sessionColors.map((color) => (
                       <button
                         key={color.id}
                         type="button"
@@ -2828,7 +2826,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     ))}
                   </div>
                   <div className="text-xs text-slate-500 mt-1 text-center">
-                    Selected: {Array.isArray(sessionColors) ? sessionColors.find(c => c.id === (editFormData.color || 'blue'))?.name || 'Ocean Blue' : 'Ocean Blue'}
+                    Selected: {sessionColors.find(c => c.id === (editFormData.color || 'blue'))?.name || 'Ocean Blue'}
                   </div>
                 </div>
               </>

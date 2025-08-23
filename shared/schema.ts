@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, json, index, varchar, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, json, index, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -97,21 +97,6 @@ export const summitButtons = pgTable("summit_buttons", {
 }, (table) => [
   index("idx_summit_buttons_position").on(table.position),
 ]);
-
-// Public view configurations for unauthenticated views
-export const publicViewConfigs = pgTable("public_view_configs", {
-  id: serial("id").primaryKey(),
-  viewType: varchar("view_type", { length: 50 }).notNull().unique(), // 'tangooers' or 'guests'
-  isEnabled: boolean("is_enabled").default(true),
-  welcomeTitle: varchar("welcome_title", { length: 200 }),
-  welcomeMessage: text("welcome_message"),
-  agendaTitle: varchar("agenda_title", { length: 200 }),
-  agendaDescription: varchar("agenda_description", { length: 500 }),
-  customCss: text("custom_css"),
-  selectedAgendaItems: jsonb("selected_agenda_items").default('[]'), // For guest view curation [agendaItemId, ...]
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
 
 export const insertAgendaItemSchema = createInsertSchema(agendaItems).omit({
   id: true,
@@ -359,20 +344,12 @@ export const insertSummitButtonSchema = createInsertSchema(summitButtons).omit({
   label: z.string().min(1, "Button label is required"),
 });
 
-export const insertPublicViewConfigSchema = createInsertSchema(publicViewConfigs).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
 export type InsertInvite = z.infer<typeof insertInviteSchema>;
 export type Invite = typeof invites.$inferSelect;
 export type InsertSessionColor = z.infer<typeof insertSessionColorSchema>;
 export type SessionColor = typeof sessionColors.$inferSelect;
 export type InsertSummitButton = z.infer<typeof insertSummitButtonSchema>;
 export type SummitButton = typeof summitButtons.$inferSelect;
-export type InsertPublicViewConfig = z.infer<typeof insertPublicViewConfigSchema>;
-export type PublicViewConfig = typeof publicViewConfigs.$inferSelect;
 
 // Agenda version schema definitions
 export const insertAgendaVersionSchema = createInsertSchema(agendaVersions).omit({
