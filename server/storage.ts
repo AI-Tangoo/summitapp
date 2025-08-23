@@ -159,6 +159,11 @@ export interface IStorage {
   updateSummitButton(id: number, button: Partial<InsertSummitButton>): Promise<SummitButton>;
   deleteSummitButton(id: number): Promise<void>;
   updateSummitButtonPosition(id: number, position: number): Promise<void>;
+  
+  // Public view management
+  getPublicAgendaVersions(): Promise<AgendaVersion[]>;
+  getPublicAgenda(): Promise<AgendaItem[]>;
+  getGuestAgenda(): Promise<AgendaItem[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1252,6 +1257,66 @@ export class DatabaseStorage implements IStorage {
       .update(summitButtons)
       .set({ position, updatedAt: new Date() })
       .where(eq(summitButtons.id, id));
+  }
+
+  // ==========================================
+  // PUBLIC VIEW METHODS
+  // ==========================================
+
+  async getPublicAgendaVersions(): Promise<AgendaVersion[]> {
+    // Return only finalized and visible versions for public access
+    const versions = await db
+      .select()
+      .from(agendaVersions)
+      .where(
+        and(
+          eq(agendaVersions.status, 'finalized'),
+          eq(agendaVersions.isVisible, true)
+        )
+      )
+      .orderBy(desc(agendaVersions.finalizedAt));
+    
+    return versions;
+  }
+
+  async getPublicAgenda(): Promise<AgendaItem[]> {
+    // Get the latest finalized agenda items for Tangoers view
+    const finalizedVersions = await this.getPublicAgendaVersions();
+    
+    if (finalizedVersions.length === 0) {
+      return [];
+    }
+
+    // Get items from the most recent finalized version
+    const latestVersion = finalizedVersions[0];
+    const items = await db
+      .select()
+      .from(agendaItems)
+      .where(eq(agendaItems.versionId, latestVersion.id))
+      .orderBy(agendaItems.dayId, agendaItems.startTime);
+
+    return items;
+  }
+
+  async getGuestAgenda(): Promise<AgendaItem[]> {
+    // For now, return a curated subset of the public agenda
+    // This can be enhanced later with admin controls to select specific items
+    const publicAgenda = await this.getPublicAgenda();
+    
+    // Filter to show only main sessions (no breaks, free time, etc.)
+    // This is a basic implementation - can be enhanced with admin configuration
+    const guestAgenda = publicAgenda.filter(item => {
+      const title = item.title.toLowerCase();
+      // Include workshops, presentations, major sessions
+      // Exclude breaks, free time, etc.
+      return !title.includes('coffee') && 
+             !title.includes('break') && 
+             !title.includes('free time') &&
+             !title.includes('lunch') &&
+             item.duration >= 30; // Only include sessions 30+ minutes
+    });
+
+    return guestAgenda;
   }
 }
 

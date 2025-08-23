@@ -67,6 +67,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==========================================
+  // PUBLIC UNAUTHENTICATED ENDPOINTS
+  // ==========================================
+  
+  // Public endpoint for Tangoers view - returns finalized agenda versions
+  app.get('/api/public/agenda/versions', async (req, res) => {
+    try {
+      console.log('📋 PUBLIC: Fetching finalized agenda versions for Tangoers view');
+      const versions = await storage.getPublicAgendaVersions();
+      console.log(`📋 PUBLIC: Returning ${versions.length} finalized versions`);
+      res.json(versions);
+    } catch (error) {
+      console.error("Error fetching public agenda versions:", error);
+      res.status(500).json({ error: "Failed to fetch agenda versions" });
+    }
+  });
+
+  // Public endpoint for Tangoers view - returns full finalized agenda
+  app.get('/api/public/agenda', async (req, res) => {
+    try {
+      console.log('📋 PUBLIC: Fetching full finalized agenda for Tangoers view');
+      const agendaItems = await storage.getPublicAgenda();
+      console.log(`📋 PUBLIC: Returning ${agendaItems.length} public agenda items`);
+      res.json(agendaItems);
+    } catch (error) {
+      console.error("Error fetching public agenda:", error);
+      res.status(500).json({ error: "Failed to fetch agenda" });
+    }
+  });
+
+  // Public endpoint for Guest view - returns curated guest agenda
+  app.get('/api/public/guest-agenda', async (req, res) => {
+    try {
+      console.log('📋 PUBLIC: Fetching curated guest agenda');
+      const guestAgenda = await storage.getGuestAgenda();
+      console.log(`📋 PUBLIC: Returning ${guestAgenda.length} guest agenda items`);
+      res.json(guestAgenda);
+    } catch (error) {
+      console.error("Error fetching guest agenda:", error);
+      res.status(500).json({ error: "Failed to fetch guest agenda" });
+    }
+  });
+
+  // ==========================================
+  // AUTHENTICATED ENDPOINTS
+  // ==========================================
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
