@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef } from "react";
 import AgendaBoard from "@/components/agenda/agenda-board";
-import SessionModal from "@/components/agenda/session-modal";
+// SessionModal not needed for public views
+// import SessionModal from "@/components/agenda/session-modal";
 import { VersionSelector } from "@/components/agenda/version-selector";
 import { downloadPDF } from "@/lib/pdf-export";
 import { useQuery } from "@tanstack/react-query";
@@ -40,10 +41,7 @@ interface AgendaVersion {
 }
 
 export default function TangooersView() {
-  const [selectedSession, setSelectedSession] = useState<AgendaItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
-  const sessionModalRef = useRef<HTMLDivElement>(null);
 
   // Fetch public agenda versions (finalized only)
   const { data: versions = [], isLoading: versionsLoading } = useQuery<AgendaVersion[]>({
@@ -65,14 +63,11 @@ export default function TangooersView() {
   }, [versions, selectedVersionId]);
 
   const handleSessionClick = useCallback((session: AgendaItem) => {
-    setSelectedSession(session);
-    setIsModalOpen(true);
+    // For public views, we can show a simple info tooltip or do nothing
+    // No modal editing should be available in public view
   }, []);
 
-  const handleCloseModal = useCallback(() => {
-    setIsModalOpen(false);
-    setSelectedSession(null);
-  }, []);
+  // No modal handling needed for public views
 
   const handleExportPDF = useCallback(async () => {
     if (!versions.length || !agendaItems.length) return;
@@ -143,14 +138,7 @@ export default function TangooersView() {
           isPublicView={true} // This will disable editing features
         />
 
-        {/* Session Modal */}
-        <SessionModal
-          session={selectedSession}
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
-          ref={sessionModalRef}
-          isPublicView={true} // This will disable editing/commenting features
-        />
+        {/* No session modal for public views - read-only access only */}
       </div>
     </div>
   );
