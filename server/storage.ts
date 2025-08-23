@@ -14,6 +14,7 @@ import {
   statusFilterConfig,
   notificationReadStatus,
   summitButtons,
+  publicViewConfigs,
   type User,
   type UpsertUser,
   type AgendaItem,
@@ -42,6 +43,8 @@ import {
   type InsertStatusFilterConfig,
   type SummitButton,
   type InsertSummitButton,
+  type PublicViewConfig,
+  type InsertPublicViewConfig,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, gt, asc, isNull, sql, ne, inArray, max } from "drizzle-orm";
@@ -163,6 +166,10 @@ export interface IStorage {
   // Public view management
   getPublicAgendaVersions(): Promise<AgendaVersion[]>;
   getPublicAgenda(): Promise<AgendaItem[]>;
+  getPublicViewConfig(viewType: string): Promise<PublicViewConfig | undefined>;
+  getAllPublicViewConfigs(): Promise<PublicViewConfig[]>;
+  createPublicViewConfig(data: InsertPublicViewConfig): Promise<PublicViewConfig>;
+  updatePublicViewConfig(id: number, data: Partial<InsertPublicViewConfig>): Promise<PublicViewConfig>;
   getGuestAgenda(): Promise<AgendaItem[]>;
 }
 
@@ -1317,6 +1324,29 @@ export class DatabaseStorage implements IStorage {
     });
 
     return guestAgenda;
+  }
+
+  // Public view config management
+  async getPublicViewConfig(viewType: string): Promise<PublicViewConfig | undefined> {
+    const [config] = await db.select().from(publicViewConfigs).where(eq(publicViewConfigs.viewType, viewType));
+    return config;
+  }
+
+  async getAllPublicViewConfigs(): Promise<PublicViewConfig[]> {
+    return await db.select().from(publicViewConfigs).orderBy(publicViewConfigs.viewType);
+  }
+
+  async createPublicViewConfig(data: InsertPublicViewConfig): Promise<PublicViewConfig> {
+    const [config] = await db.insert(publicViewConfigs).values(data).returning();
+    return config;
+  }
+
+  async updatePublicViewConfig(id: number, data: Partial<InsertPublicViewConfig>): Promise<PublicViewConfig> {
+    const [config] = await db.update(publicViewConfigs)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(publicViewConfigs.id, id))
+      .returning();
+    return config;
   }
 }
 

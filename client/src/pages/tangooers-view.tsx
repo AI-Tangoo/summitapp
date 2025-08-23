@@ -35,19 +35,19 @@ interface AgendaVersion {
   finalizedAt?: string;
 }
 
-export default function TangoersView() {
+export default function TangooersView() {
   const [showAgenda, setShowAgenda] = useState(false);
   const { isMobile } = useMobile();
 
   // Fetch agenda data - only finalized versions
   const { data: versions = [] } = useQuery<AgendaVersion[]>({
-    queryKey: ['/api/public/agenda/versions'],
-    queryFn: () => fetch('/api/public/agenda/versions').then(res => res.json()),
+    queryKey: ['/api/public/tangooers/agenda/versions'],
+    queryFn: () => fetch('/api/public/tangooers/agenda/versions').then(res => res.json()),
   });
 
   const { data: agendaItems = [] } = useQuery<AgendaItem[]>({
-    queryKey: ['/api/public/agenda'],
-    queryFn: () => fetch('/api/public/agenda').then(res => res.json()),
+    queryKey: ['/api/public/tangooers/agenda'],
+    queryFn: () => fetch('/api/public/tangooers/agenda').then(res => res.json()),
     enabled: showAgenda,
   });
 
@@ -123,7 +123,7 @@ export default function TangoersView() {
                 <Calendar className="h-16 w-16 text-blue-600" />
               </div>
               <h2 className="text-2xl md:text-3xl font-semibold text-gray-800 mb-6">
-                Welcome, Tangoers!
+                Welcome, Tangooers!
               </h2>
               <p className="text-lg text-gray-600 mb-8 leading-relaxed">
                 We're excited to have you join us for this incredible summit experience. 

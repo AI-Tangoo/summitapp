@@ -110,6 +110,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public endpoint for view configuration (no auth)
+  app.get('/api/public/view-config/:viewType', async (req, res) => {
+    try {
+      const { viewType } = req.params;
+      console.log(`📋 PUBLIC: Fetching view config for ${viewType}`);
+      const config = await storage.getPublicViewConfig(viewType);
+      res.json(config);
+    } catch (error) {
+      console.error("Error fetching public view config:", error);
+      res.status(500).json({ error: "Failed to fetch view config" });
+    }
+  });
+
   // ==========================================
   // AUTHENTICATED ENDPOINTS
   // ==========================================
@@ -1715,6 +1728,38 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     } catch (error) {
       console.error("Error updating summit button position:", error);
       res.status(500).json({ message: "Failed to update summit button position" });
+    }
+  });
+
+  // Admin routes for public view management
+  app.get('/api/admin/public-views', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const configs = await storage.getAllPublicViewConfigs();
+      res.json(configs);
+    } catch (error) {
+      console.error("Error fetching public view configs:", error);
+      res.status(500).json({ message: "Failed to fetch public view configs" });
+    }
+  });
+
+  app.post('/api/admin/public-views', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const config = await storage.createPublicViewConfig(req.body);
+      res.json(config);
+    } catch (error) {
+      console.error("Error creating public view config:", error);
+      res.status(500).json({ message: "Failed to create public view config" });
+    }
+  });
+
+  app.put('/api/admin/public-views/:id', isAuthenticated, requireRole(['super_admin', 'admin']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const config = await storage.updatePublicViewConfig(parseInt(id), req.body);
+      res.json(config);
+    } catch (error) {
+      console.error("Error updating public view config:", error);
+      res.status(500).json({ message: "Failed to update public view config" });
     }
   });
 

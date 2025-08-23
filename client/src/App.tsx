@@ -12,11 +12,12 @@ import Home from "@/pages/home";
 import Agenda from "@/pages/agenda";
 import Speakers from "@/pages/speakers";
 import SpeakerDetail from "@/pages/speaker-detail";
-import TangoersView from "@/pages/tangoers-view";
+import TangooersView from "@/pages/tangooers-view";
 import GuestView from "@/pages/guest-view";
 import Notifications from "@/pages/notifications";
 import Admin from "@/pages/admin";
 import ColorManagement from "@/pages/color-management";
+import PublicViewsAdmin from "@/pages/admin/public-views";
 import NotFound from "@/pages/not-found";
 import Join from "@/pages/join";
 import Landing from "@/pages/landing";
@@ -31,7 +32,7 @@ function Router() {
       <Route path="/access-denied" component={AccessDenied} />
       
       {/* Public unauthenticated views */}
-      <Route path="/tangoers" component={TangoersView} />
+      <Route path="/tangooers" component={TangooersView} />
       <Route path="/guests" component={GuestView} />
       
       {/* Always show landing page for unauthenticated users on root path */}
@@ -79,6 +80,12 @@ function Router() {
       <Route path="/admin/colors">
         <ProtectedRoute requiredRole="admin">
           <ColorManagement />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/admin/public-views">
+        <ProtectedRoute requiredRole="admin">
+          <PublicViewsAdmin />
         </ProtectedRoute>
       </Route>
       
