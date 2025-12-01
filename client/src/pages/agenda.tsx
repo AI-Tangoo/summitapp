@@ -264,9 +264,9 @@ export default function Agenda() {
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
       {/* Introduction Section */}
       <section className="bg-white p-6 rounded-lg shadow mb-8 text-center">
-        <h2 className="text-3xl font-bold text-tangoo-primary">ETNA RISING</h2>
+        <h2 className="text-3xl font-bold text-tangoo-primary">Summit Topics Overview</h2>
         <p className="mt-4 max-w-4xl mx-auto text-slate-600">
-          This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire.
+          The 2026 Summit brings together the entire Tangoo team for a program of strategic sessions, leadership conversations, practical AI learning, and team-building   experiences. Everything contributes to one shared goal: strengthening clarity, connection, and capability as we enter 2026.
         </p>
       </section>
 

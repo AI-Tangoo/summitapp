@@ -11,6 +11,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       colors: {
+        // Tangoo Brand Colors
+        'brand-orange': '#FF5321',
+        'brand-grey': '#F4F4F4',
+        'brand-black': '#000000',
         background: "var(--background)",
         foreground: "var(--foreground)",
         card: {

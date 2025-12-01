@@ -142,7 +142,7 @@ export default function Join() {
           </div>
           <CardTitle className="text-xl">You're Invited!</CardTitle>
           <CardDescription>
-            You've been invited to join Tangoo Sync Summit 2025
+            You've been invited to join Tangoo LevelUp Summit 2026
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

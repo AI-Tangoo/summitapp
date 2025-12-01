@@ -1605,7 +1605,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 </svg>
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Tangoo Sync Summit 2025</h1>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">LevelUp Summit 2026</h1>
                 <p className="text-sm text-slate-600 mt-0.5">Strategic Planning Calendar</p>
               </div>
             </div>

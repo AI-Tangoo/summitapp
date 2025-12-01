@@ -71,7 +71,7 @@ export default function Header() {
                 </svg>
               </div>
               <h1 className={`${isMobile ? 'text-lg' : 'text-xl'} font-bold text-gray-900 dark:text-white`}>
-                {isMobile ? 'Tangoo Summit' : 'Tangoo Sync Summit 2025'}
+                {isMobile ? 'Tangoo Summit' : 'LevelUp Summit 2026'}
               </h1>
             </div>
           </Link>

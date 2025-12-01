@@ -1,33 +1,24 @@
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 
-interface SummitButton {
-  id: number;
-  label: string;
-  url: string;
-  position: number;
-  isActive: boolean;
-}
-
 const SUMMIT_CONFIG = {
-  eventName: "Tangoo Sync Summit 2025",
+  eventName: "LevelUp Summit 2026",
   tagline: "For the Executive Leadership and Project Teams of Tangoo. Streamlining decision-making for a faster, more effective planning process.",
   eventDates: "January 19-23, 2025",
   coreSummitDates: "January 20-22, 2025",
-  location: "Sicily, Italy",
+  location: "Prishtina, Kosovo",
   internalLinks: {
     agenda: "/agenda",
     speakers: "/speakers",
+  },
+  externalLinks: {
+    miro: "https://miro.com/app/board/uXjVJ85oBfo=/",
+    clickup: "https://app.clickup.com/37452450/v/f/901510940920",
   },
 };
 
 export default function Home() {
   const { user } = useAuth();
-  
-  const { data: summitButtons = [] } = useQuery<SummitButton[]>({
-    queryKey: ['/api/summit-buttons'],
-  });
 
   return (
     <div>
@@ -60,36 +51,40 @@ export default function Home() {
             )}
           </div>
           
-          {/* Dynamic Summit Buttons - Only show for non-viewer roles */}
-          {summitButtons.length > 0 && user?.role !== 'viewer' && (
+          {/* Static External Links - Only show for non-viewer roles */}
+          {user?.role !== 'viewer' && (
             <div className="mt-10">
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">
-                {summitButtons.map((button) => (
-                  <a
-                    key={button.id}
-                    href={button.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group w-full sm:w-auto"
-                    data-testid={`button-summit-${button.id}`}
-                  >
-                    <div className="bg-white/5 backdrop-blur-md border border-white/20 text-white font-semibold py-4 px-8 rounded-full shadow-lg transform transition-all duration-300 ease-out hover:scale-105 hover:bg-white/15 hover:border-white/40 hover:shadow-xl cursor-pointer">
-                      <span className="text-lg tracking-wide">{button.label}</span>
-                    </div>
-                  </a>
-                ))}
+                <a
+                  href={SUMMIT_CONFIG.externalLinks.miro}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#FF5321] text-white rounded-full px-8 py-4 font-bold hover:opacity-90 transition-all"
+                  data-testid="button-launch-miro"
+                >
+                  Launch Miro Canvas
+                </a>
+                <a
+                  href={SUMMIT_CONFIG.externalLinks.clickup}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-transparent border-2 border-gray-400 text-white rounded-full px-8 py-4 font-bold hover:bg-gray-200 hover:text-black transition-all"
+                  data-testid="button-open-clickup"
+                >
+                  Open ClickUp Environment
+                </a>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* ETNA RISING Section */}
+      {/* Summit Topics Overview Section */}
       <section className="bg-white py-16">
         <div className="container mx-auto px-6 text-center">
-          <h2 className="text-4xl font-bold text-[#FF5321] mb-6">ETNA RISING</h2>
+          <h2 className="text-4xl font-bold text-[#FF5321] mb-6">SummitTopicsOverview</h2>
           <p className="text-lg text-slate-600 max-w-4xl mx-auto leading-relaxed font-light">
-            This January, from the 19th to the 23rd in {SUMMIT_CONFIG.location}, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire. This isn't just a meeting; it's a mission to face the unknown, manage a roadmap before the mountain manages them, and emerge stronger. Welcome to Etna Rising.
+            The 2026 Summit brings together the entire Tangoo team for a program of strategic sessions, leadership conversations, practical AI learning, and team-building   experiences. Everything contributes to one shared goal: strengthening clarity, connection, and capability as we enter 2026.
           </p>
         </div>
       </section>

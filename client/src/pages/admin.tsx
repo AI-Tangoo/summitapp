@@ -342,7 +342,7 @@ export default function Admin() {
             Admin Dashboard
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Manage users and system settings for the Tangoo Sync Summit
+            Manage users and system settings for the LevelUp Summit
           </p>
         </div>
 

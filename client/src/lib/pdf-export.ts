@@ -74,7 +74,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
     let htmlContent = `
       <html>
         <head>
-          <title>Tangoo Sync Summit 2025 - Complete Agenda</title>
+          <title>LevelUp Summit 2026 - Complete Agenda</title>
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
             
@@ -405,8 +405,8 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
           <!-- Cover Page -->
           <div class="cover-page">
             <div class="cover-content">
-              <h1 class="main-title">Tangoo Sync Summit 2025</h1>
-              <p class="subtitle">ETNA RISING</p>
+              <h1 class="main-title">LevelUp Summit 2026</h1>
+              <p class="subtitle">Summit Topics Overview</p>
               
               <div class="event-details">
                 <div class="event-date">January 19-23, 2025</div>

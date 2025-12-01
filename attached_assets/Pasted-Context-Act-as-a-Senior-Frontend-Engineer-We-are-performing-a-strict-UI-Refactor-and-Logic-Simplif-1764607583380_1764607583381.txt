@@ -1,0 +1,57 @@
+Context: Act as a Senior Frontend Engineer. We are performing a strict UI Refactor and Logic Simplification on the Home Landing Page of a Next.js/Tailwind CSS application.
+
+Current State: The app currently uses a default "Slate Blue" theme with conditional rendering for buttons. Desired State: The app must strictly adhere to the "Tangoo" Brand Guidelines (Orange/Grey/Black) and use hardcoded, static navigation links.
+
+Phase 1: Global Theme Architecture (Strict Brand Enforcement)
+
+Action 1: Tailwind Configuration Override
+
+Open tailwind.config.ts (or .js).
+
+Extend the color palette with these exact hex codes: * brand-orange: #FF5321 (Primary Action Color) * brand-grey: #F4F4F4 (Global Background) * brand-black: #000000 (Primary Text) 
+
+
+
+Ensure border-radius defaults are set to allow for rounded-full (pill shapes).
+
+Action 2: Global CSS Reset (globals.css)
+
+Locate the global CSS file. * Typography: Set the global font-family to "Helvetica Neue", Helvetica, Arial, sans-serif. Remove any references to "Inter" or Serif fonts.
+
+Background: Force the body background to use #F4F4F4 (Light Grey). Delete any existing classes setting the background to bg-slate-900, bg-blue-950, or similar dark themes.
+
+Text: Set default text color to #000000.
+
+Phase 2: Home Page Component Refactor (Logic & Links)
+
+Target File: Open the main Landing Page component (likely src/app/page.tsx or src/components/Hero.tsx).
+
+Action 1: Remove Conditional Logic
+
+Identify the code blocks for the "Miro" and "ClickUp" buttons.
+
+DELETE the conditional wrappers (e.g., {session.url && ...}). We do not want to check the database for these links anymore.
+
+Action 2: Hardcode "Launch Miro Canvas" Button
+
+Element: Replace the button with a standard HTML <a> tag.
+
+HREF: https://miro.com/app/board/uXjVJ85oBfo=/
+
+Attributes: target="_blank" rel="noopener noreferrer"
+
+Styling (Tailwind): Apply bg-[#FF5321] text-white rounded-full px-8 py-4 font-bold hover:opacity-90 transition-all. This must be a filled pill-shaped button.
+
+Action 3: Hardcode "Open ClickUp Environment" Button
+
+Element: Replace the button with a standard HTML <a> tag.
+
+HREF: https://app.clickup.com/37452450/v/f/901510940920
+
+Attributes: target="_blank" rel="noopener noreferrer"
+
+Styling (Tailwind): Apply bg-transparent border-2 border-gray-400 text-black rounded-full px-8 py-4 font-bold hover:bg-gray-200 transition-all. This must be an outline pill-shaped button.
+
+Action 4: Final Cleanup
+
+Ensure all remaining "Blue" gradients (e.g., from-blue-500 to-indigo-600) are removed from the Home page main container and headers. Replace them with solid colors or the clean Grey background.
