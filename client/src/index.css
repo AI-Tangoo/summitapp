@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -30,30 +28,36 @@ html, body {
 }
 
 :root {
+  /* Tangoo Brand Colors - January 2025 */
+  --tangoo-primary: #FF5321;
+  --tangoo-primary-hsl: 14, 100%, 56%;
+  --tangoo-secondary: #003366;
+  --tangoo-white: #FFFFFF;
+  --tangoo-light-grey: #F4F4F4;
+  --tangoo-black: #000000;
+  
   --background: hsl(0, 0%, 100%);
-  --foreground: hsl(20, 14.3%, 4.1%);
-  --muted: hsl(60, 4.8%, 95.9%);
-  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --foreground: hsl(0, 0%, 0%);
+  --muted: hsl(0, 0%, 95.7%);
+  --muted-foreground: hsl(0, 0%, 40%);
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --popover-foreground: hsl(0, 0%, 0%);
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(20, 14.3%, 4.1%);
-  --border: hsl(20, 5.9%, 90%);
-  --input: hsl(20, 5.9%, 90%);
-  --primary: hsl(207, 90%, 54%);
-  --primary-foreground: hsl(211, 100%, 99%);
-  --secondary: hsl(60, 4.8%, 95.9%);
-  --secondary-foreground: hsl(24, 9.8%, 10%);
-  --accent: hsl(60, 4.8%, 95.9%);
-  --accent-foreground: hsl(24, 9.8%, 10%);
+  --card-foreground: hsl(0, 0%, 0%);
+  --border: hsl(0, 0%, 90%);
+  --input: hsl(0, 0%, 90%);
+  --primary: hsl(14, 100%, 56%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(0, 0%, 95.7%);
+  --secondary-foreground: hsl(0, 0%, 0%);
+  --accent: hsl(0, 0%, 95.7%);
+  --accent-foreground: hsl(0, 0%, 0%);
   --destructive: hsl(0, 84.2%, 60.2%);
-  --destructive-foreground: hsl(60, 9.1%, 97.8%);
-  --ring: hsl(20, 14.3%, 4.1%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --ring: hsl(0, 0%, 0%);
   --radius: 0.5rem;
 
-  --tangoo-primary: hsl(20, 100%, 50%);
-  --tangoo-secondary: hsl(206, 100%, 20%);
-  --tangoo-neutral: hsl(0, 0%, 96.1%);
+  --tangoo-neutral: hsl(0, 0%, 95.7%);
   --color-logistics: hsl(0, 0%, 87.8%);
   --color-break: hsl(208, 55%, 86.1%);
   --color-meal: hsl(122, 43%, 85.5%);
@@ -89,10 +93,29 @@ html, body {
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
-    background-color: var(--tangoo-neutral);
+    font-family: 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 300;
+    background-color: var(--tangoo-light-grey);
+    color: var(--tangoo-black);
     overscroll-behavior: none;
     overscroll-behavior-y: none;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 700;
+  }
+
+  .font-light {
+    font-weight: 300;
+  }
+
+  .font-regular {
+    font-weight: 400;
+  }
+
+  .font-bold {
+    font-weight: 700;
   }
 }
 
@@ -185,10 +208,9 @@ html, body {
 
   /* Modern Typography for Calendar Tiles */
   .agenda-calendar-title {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    font-weight: 600; /* Semi-bold for better presence */
-    letter-spacing: -0.01em; /* Subtle negative tracking for cohesion */
-    font-feature-settings: 'ss01' on, 'ss02' on; /* Inter stylistic sets for better readability */
+    font-family: 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

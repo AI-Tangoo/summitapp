@@ -25,7 +25,7 @@ export interface AgendaData {
 
 export const agendaData: AgendaData = {
   'day-1': {
-    title: 'Day 1: Sep 9',
+    title: 'Day 1: Jan 19',
     startTime: '16:30',
     items: [
       {
@@ -49,7 +49,7 @@ export const agendaData: AgendaData = {
     ]
   },
   'day-2': {
-    title: 'Day 2: Sep 10',
+    title: 'Day 2: Jan 20',
     startTime: '08:00',
     items: [
       {
@@ -114,7 +114,7 @@ export const agendaData: AgendaData = {
     ]
   },
   'day-3': {
-    title: 'Day 3: Sep 11',
+    title: 'Day 3: Jan 21',
     startTime: '09:30',
     items: [
       {

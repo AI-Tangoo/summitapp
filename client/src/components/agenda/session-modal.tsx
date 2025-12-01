@@ -196,11 +196,11 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
                   <SelectValue placeholder="Select a day" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="day-1">Day 1: Sep 9</SelectItem>
-                  <SelectItem value="day-2">Day 2: Sep 10</SelectItem>
-                  <SelectItem value="day-3">Day 3: Sep 11</SelectItem>
-                  <SelectItem value="day-4">Day 4: Sep 12</SelectItem>
-                  <SelectItem value="day-5">Day 5: Sep 13</SelectItem>
+                  <SelectItem value="day-1">Day 1: Jan 19</SelectItem>
+                  <SelectItem value="day-2">Day 2: Jan 20</SelectItem>
+                  <SelectItem value="day-3">Day 3: Jan 21</SelectItem>
+                  <SelectItem value="day-4">Day 4: Jan 22</SelectItem>
+                  <SelectItem value="day-5">Day 5: Jan 23</SelectItem>
                 </SelectContent>
               </Select>
             </div>

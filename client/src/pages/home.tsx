@@ -10,10 +10,21 @@ interface SummitButton {
   isActive: boolean;
 }
 
+const SUMMIT_CONFIG = {
+  eventName: "Tangoo Sync Summit 2025",
+  tagline: "For the Executive Leadership and Project Teams of Tangoo. Streamlining decision-making for a faster, more effective planning process.",
+  eventDates: "January 19-23, 2025",
+  coreSummitDates: "January 20-22, 2025",
+  location: "Sicily, Italy",
+  internalLinks: {
+    agenda: "/agenda",
+    speakers: "/speakers",
+  },
+};
+
 export default function Home() {
   const { user } = useAuth();
   
-  // Fetch summit buttons
   const { data: summitButtons = [] } = useQuery<SummitButton[]>({
     queryKey: ['/api/summit-buttons'],
   });
@@ -24,25 +35,24 @@ export default function Home() {
       <div className="hero-bg flex items-center justify-center min-h-screen w-full">
         <div className="hero-content text-center text-white p-8 max-w-4xl mx-auto">
           <h1 className="text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-4">
-            Tangoo Sync Summit 2025
+            {SUMMIT_CONFIG.eventName}
           </h1>
-          <p className="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-12">
-            For the Executive Leadership and Project Teams of Tangoo. Streamlining decision-making for a faster, more effective planning process.
+          <p className="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-12 font-light">
+            {SUMMIT_CONFIG.tagline}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <Link href="/agenda">
+            <Link href={SUMMIT_CONFIG.internalLinks.agenda}>
               <div className="group w-full sm:w-auto">
-                <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-bold py-5 px-10 rounded-2xl shadow-xl transform transition-all duration-300 ease-out hover:scale-105 hover:shadow-2xl hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 cursor-pointer border border-blue-500/20">
+                <div className="bg-[#FF5321] text-white font-bold py-5 px-10 rounded-full shadow-xl transform transition-all duration-300 ease-out hover:scale-105 hover:shadow-2xl hover:bg-[#E64A1C] cursor-pointer border border-white/20" data-testid="button-launch-agenda">
                   <span className="text-xl tracking-wide">Launch Agenda Planner</span>
-                  <p className="text-sm font-normal text-blue-100 mt-1.5 opacity-90">For agenda proposal and finalization.</p>
+                  <p className="text-sm font-light text-white/90 mt-1.5">For agenda proposal and finalization.</p>
                 </div>
               </div>
             </Link>
-            {/* Only show View Keynote Speakers button for non-viewer roles */}
             {user?.role !== 'viewer' && (
-              <Link href="/speakers">
+              <Link href={SUMMIT_CONFIG.internalLinks.speakers}>
                 <div className="group w-full sm:w-auto">
-                  <div className="bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white font-bold py-5 px-10 rounded-2xl shadow-xl transform transition-all duration-300 ease-out hover:scale-105 hover:bg-white/20 hover:border-white/50 hover:shadow-2xl cursor-pointer">
+                  <div className="bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white font-bold py-5 px-10 rounded-full shadow-xl transform transition-all duration-300 ease-out hover:scale-105 hover:bg-white/20 hover:border-white/50 hover:shadow-2xl cursor-pointer" data-testid="button-view-speakers">
                     <span className="text-xl tracking-wide">View Keynote Speakers</span>
                   </div>
                 </div>
@@ -61,8 +71,9 @@ export default function Home() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group w-full sm:w-auto"
+                    data-testid={`button-summit-${button.id}`}
                   >
-                    <div className="bg-white/5 backdrop-blur-md border border-white/20 text-white font-semibold py-4 px-8 rounded-xl shadow-lg transform transition-all duration-300 ease-out hover:scale-105 hover:bg-white/15 hover:border-white/40 hover:shadow-xl cursor-pointer">
+                    <div className="bg-white/5 backdrop-blur-md border border-white/20 text-white font-semibold py-4 px-8 rounded-full shadow-lg transform transition-all duration-300 ease-out hover:scale-105 hover:bg-white/15 hover:border-white/40 hover:shadow-xl cursor-pointer">
                       <span className="text-lg tracking-wide">{button.label}</span>
                     </div>
                   </a>
@@ -76,9 +87,9 @@ export default function Home() {
       {/* ETNA RISING Section */}
       <section className="bg-white py-16">
         <div className="container mx-auto px-6 text-center">
-          <h2 className="text-4xl font-bold text-tangoo-primary mb-6">ETNA RISING</h2>
-          <p className="text-lg text-slate-600 max-w-4xl mx-auto leading-relaxed">
-            This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire. This isn't just a meeting; it's a mission to face the unknown, manage a roadmap before the mountain manages them, and emerge stronger. Welcome to Etna Rising.
+          <h2 className="text-4xl font-bold text-[#FF5321] mb-6">ETNA RISING</h2>
+          <p className="text-lg text-slate-600 max-w-4xl mx-auto leading-relaxed font-light">
+            This January, from the 19th to the 23rd in {SUMMIT_CONFIG.location}, on the slopes of Europe's most unpredictable volcano, a team of brave Tangooers and select partners will come together. They came for alignment, but they'll leave as a team forged in fire. This isn't just a meeting; it's a mission to face the unknown, manage a roadmap before the mountain manages them, and emerge stronger. Welcome to Etna Rising.
           </p>
         </div>
       </section>

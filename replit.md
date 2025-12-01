@@ -4,6 +4,12 @@
 
 This is a comprehensive React-based event management platform for the Tangoo Sync Summit 2025. It provides tools for managing event agendas and speaker analysis through an interactive dashboard. The system features a robust role-based access control system with 5 distinct user roles (Super Admin, Admin, Approver, Contributor, Viewer), supporting draft agenda functionality, proposal workflows, and AI-assisted planning capabilities. The project aims to streamline event management, offering a centralized hub for planning, collaboration, and content organization.
 
+## Event Details
+
+- **Event Dates**: January 19-23, 2025
+- **Core Summit**: January 20-22, 2025
+- **Location**: Sicily, Italy (Slopes of Mount Etna)
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -12,8 +18,13 @@ Preferred communication style: Simple, everyday language.
 
 ### UI/UX Decisions
 - **Design System**: Shadcn/ui components built on Radix UI primitives.
-- **Styling**: Tailwind CSS with custom brand colors (Tangoo orange #FF6A00, navy #003366).
-- **Visual Design**: Sophisticated blue-themed interface with gradients, glass morphism effects, and enhanced shadows for a professional appearance across all pages (home, agenda board, speakers interface, navigation, login, interactive buttons).
+- **Styling**: Tailwind CSS with Tangoo brand colors:
+  - Primary Brand Color: #FF5321 (True Orange) - used for primary buttons, active states, and key highlights
+  - Neutral/Backgrounds: #FFFFFF (White) and #F4F4F4 (Light Grey)
+  - Text: #000000 (Black) for high contrast
+- **Typography**: Helvetica Neue font family (Regular/Bold for headlines, Light for body copy)
+- **Button Styling**: Pill-shaped buttons (fully rounded corners) on the Home Landing Page
+- **Visual Design**: Clean, professional interface with the Tangoo orange brand identity
 - **Mobile Optimization**: Comprehensive mobile optimization for speaker management, including vertical button layouts, compact text sizing, and touch-friendly controls.
 
 ### Technical Implementations

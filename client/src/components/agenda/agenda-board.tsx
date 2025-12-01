@@ -368,11 +368,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
-    'day-1': 'Day 1: Sep 9',
-    'day-2': 'Day 2: Sep 10', 
-    'day-3': 'Day 3: Sep 11',
-    'day-4': 'Day 4: Sep 12',
-    'day-5': 'Day 5: Sep 13'
+    'day-1': 'Day 1: Jan 19',
+    'day-2': 'Day 2: Jan 20', 
+    'day-3': 'Day 3: Jan 21',
+    'day-4': 'Day 4: Jan 22',
+    'day-5': 'Day 5: Jan 23'
   };
 
 
@@ -709,11 +709,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
     const dayTitles = {
-      'day-1': 'Day 1: Sep 9',
-      'day-2': 'Day 2: Sep 10', 
-      'day-3': 'Day 3: Sep 11',
-      'day-4': 'Day 4: Sep 12',
-      'day-5': 'Day 5: Sep 13'
+      'day-1': 'Day 1: Jan 19',
+      'day-2': 'Day 2: Jan 20', 
+      'day-3': 'Day 3: Jan 21',
+      'day-4': 'Day 4: Jan 22',
+      'day-5': 'Day 5: Jan 23'
     };
     
     const dayStartTimes = {
@@ -1186,11 +1186,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Create stable day structure that persists during transitions
   const stableDayStructure = useMemo(() => {
     const dayTitles = {
-      'day-1': 'Day 1: Sep 9',
-      'day-2': 'Day 2: Sep 10', 
-      'day-3': 'Day 3: Sep 11',
-      'day-4': 'Day 4: Sep 12',
-      'day-5': 'Day 5: Sep 13'
+      'day-1': 'Day 1: Jan 19',
+      'day-2': 'Day 2: Jan 20', 
+      'day-3': 'Day 3: Jan 21',
+      'day-4': 'Day 4: Jan 22',
+      'day-5': 'Day 5: Jan 23'
     };
     
     const allDays = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map(dayId => ({
@@ -2794,11 +2794,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     onChange={(e) => handleEditFormChange('dayId', e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="day-1">Day 1: Sep 9</option>
-                    <option value="day-2">Day 2: Sep 10</option>
-                    <option value="day-3">Day 3: Sep 11</option>
-                    <option value="day-4">Day 4: Sep 12</option>
-                    <option value="day-5">Day 5: Sep 13</option>
+                    <option value="day-1">Day 1: Jan 19</option>
+                    <option value="day-2">Day 2: Jan 20</option>
+                    <option value="day-3">Day 3: Jan 21</option>
+                    <option value="day-4">Day 4: Jan 22</option>
+                    <option value="day-5">Day 5: Jan 23</option>
                   </select>
                 </div>
                 

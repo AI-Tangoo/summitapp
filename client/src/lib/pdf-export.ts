@@ -12,11 +12,11 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
     console.log('PDF Input - All start times:', agendaItems.map(item => ({ id: item.id, title: item.title, startTime: item.startTime })));
 
     const dayTitles = {
-      'day-1': 'Day 1: Monday, September 9, 2025',
-      'day-2': 'Day 2: Tuesday, September 10, 2025', 
-      'day-3': 'Day 3: Wednesday, September 11, 2025',
-      'day-4': 'Day 4: Thursday, September 12, 2025',
-      'day-5': 'Day 5: Friday, September 13, 2025'
+      'day-1': 'Day 1: Sunday, January 19, 2025',
+      'day-2': 'Day 2: Monday, January 20, 2025', 
+      'day-3': 'Day 3: Tuesday, January 21, 2025',
+      'day-4': 'Day 4: Wednesday, January 22, 2025',
+      'day-5': 'Day 5: Thursday, January 23, 2025'
     };
     
     // Group agenda items by day and sort by actual start time (not database position)
@@ -85,10 +85,10 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             body { 
-              font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              font-family: 'Helvetica Neue', Helvetica, Arial, -apple-system, sans-serif;
               line-height: 1.6;
-              color: #1a1a1a;
-              background: white;
+              color: #000000;
+              background: #FFFFFF;
             }
             
             /* Cover Page Styles */
@@ -99,7 +99,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
               justify-content: center;
               align-items: center;
               text-align: center;
-              background: linear-gradient(135deg, #FF6A00 0%, #FF8533 50%, #003366 100%);
+              background: linear-gradient(135deg, #FF5321 0%, #FF6B3D 50%, #003366 100%);
               color: white;
               page-break-after: always;
               position: relative;
@@ -192,7 +192,7 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
               text-align: center;
               margin-bottom: 40px;
               padding-bottom: 20px;
-              border-bottom: 3px solid #FF6A00;
+              border-bottom: 3px solid #FF5321;
             }
             
             .page-title {
@@ -263,8 +263,8 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .session-item:hover {
-              box-shadow: 0 4px 12px rgba(255,106,0,0.15);
-              border-color: #FF6A00;
+              box-shadow: 0 4px 12px rgba(255,83,33,0.15);
+              border-color: #FF5321;
             }
             
             .session-item::before {
@@ -274,20 +274,20 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
               top: 0;
               bottom: 0;
               width: 5px;
-              background: linear-gradient(135deg, #FF6A00, #FF8533);
+              background: linear-gradient(135deg, #FF5321, #FF6B3D);
             }
             
             .session-title {
               font-size: 1rem;
               font-weight: 600;
-              color: #1a1a1a;
+              color: #000000;
               margin-bottom: 8px;
               margin-left: 12px;
               line-height: 1.4;
             }
             
             .session-time {
-              color: #FF6A00;
+              color: #FF5321;
               font-weight: 600;
               font-size: 0.85rem;
               margin-bottom: 12px;
@@ -354,9 +354,9 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
             }
             
             .resource-link:hover {
-              background: linear-gradient(135deg, #FF6A00, #FF8533);
+              background: linear-gradient(135deg, #FF5321, #FF6B3D);
               color: white;
-              border-color: #FF6A00;
+              border-color: #FF5321;
             }
             
             .resource-link::before {
@@ -409,10 +409,10 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
               <p class="subtitle">ETNA RISING</p>
               
               <div class="event-details">
-                <div class="event-date">September 9-13, 2025</div>
+                <div class="event-date">January 19-23, 2025</div>
                 <div class="event-location">Sicily, Italy • Slopes of Mount Etna</div>
                 <div class="event-description">
-                  This September, from the 9th to the 13th in Sicily, on the slopes of Europe's most unpredictable volcano, 
+                  This January, from the 19th to the 23rd in Sicily, on the slopes of Europe's most unpredictable volcano, 
                   a team of brave Tangooers and select partners will come together. They came for alignment, 
                   but they'll leave as a team forged in fire.
                 </div>
@@ -543,14 +543,14 @@ export const downloadPDF = async (agendaItems?: AgendaItem[]) => {
         const printButtonHtml = `
           <div style="position: fixed; top: 20px; right: 20px; z-index: 1000;">
             <button onclick="window.print()" style="
-              background: linear-gradient(135deg, #FF6A00, #FF8533);
+              background: linear-gradient(135deg, #FF5321, #FF6B3D);
               color: white;
               border: none;
               padding: 12px 24px;
               border-radius: 8px;
               font-weight: 600;
               cursor: pointer;
-              box-shadow: 0 4px 12px rgba(255,106,0,0.3);
+              box-shadow: 0 4px 12px rgba(255,83,33,0.3);
               transition: all 0.2s ease;
             " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
               🖨️ Print / Save as PDF

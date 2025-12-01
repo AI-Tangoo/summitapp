@@ -178,7 +178,7 @@ const RichTextEditor = forwardRef<any, RichTextEditorProps>(({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => toggleColor('#FF6A00')}
+            onClick={() => toggleColor('#FF5321')}
             className="p-1"
             disabled={disabled}
           >
