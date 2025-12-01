@@ -1,7 +1,11 @@
-// Remove unused useQuery import since we now receive speakers as props
 import { Speaker } from "@shared/schema";
-import { Link } from "wouter";
-import { ExternalLink } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, Trash2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 
 interface SpeakerComparisonProps {
   speakers: Speaker[];
@@ -9,8 +13,38 @@ interface SpeakerComparisonProps {
 }
 
 export default function SpeakerComparison({ speakers, isLoading = false }: SpeakerComparisonProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   // Ensure speakers is always an array
   const speakersArray = Array.isArray(speakers) ? speakers : [];
+
+  const canDeleteSpeakers = () => {
+    return ['super_admin', 'admin'].includes(user?.role || '');
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: async (speakerId: number) => {
+      return apiRequest(`/api/speakers/${speakerId}`, {
+        method: "DELETE"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/speakers"] });
+      toast({
+        title: "Speaker deleted",
+        description: "Speaker has been permanently deleted.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete speaker.",
+        variant: "destructive",
+      });
+    }
+  });
 
   if (isLoading) {
     return <div className="text-center py-8">Loading speakers...</div>;
@@ -86,18 +120,54 @@ export default function SpeakerComparison({ speakers, isLoading = false }: Speak
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <button 
-                      onClick={() => {
-                        // Switch to profile view and select this speaker
-                        window.dispatchEvent(new CustomEvent('switchToSpeakerProfile', { 
-                          detail: { speakerId: speaker.speakerId } 
-                        }));
-                      }}
-                      className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      View Profile
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={() => {
+                          // Switch to profile view and select this speaker
+                          window.dispatchEvent(new CustomEvent('switchToSpeakerProfile', { 
+                            detail: { speakerId: speaker.speakerId } 
+                          }));
+                        }}
+                        className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm"
+                        data-testid={`button-view-profile-${speaker.id}`}
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        View Profile
+                      </button>
+                      
+                      {canDeleteSpeakers() && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={deleteMutation.isPending}
+                              className="text-red-600 hover:text-red-800 hover:bg-red-50 p-1 h-auto"
+                              data-testid={`button-delete-speaker-${speaker.id}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Speaker</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to permanently delete {speaker.name}? This action cannot be undone and will also remove all associated comments.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => deleteMutation.mutate(speaker.id)}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                Delete Permanently
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
