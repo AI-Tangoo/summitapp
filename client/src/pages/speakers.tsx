@@ -177,17 +177,23 @@ export default function Speakers() {
     );
   };
 
+  // Debug: Log current user role
+  console.log('🔐 Current User Role:', user?.role, '| Can Propose:', canProposeSpeakers());
+
   // New speaker creation mutation
   const createSpeakerMutation = useMutation({
     mutationFn: async (data: Partial<Speaker>) => {
-      return await apiRequest('/api/speakers', {
+      console.log('📤 Sending speaker data:', JSON.stringify(data, null, 2));
+      const response = await apiRequest('/api/speakers', {
         method: 'POST',
         body: JSON.stringify(data)
       });
+      console.log('📥 Server response:', response);
+      return response;
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       // SMOOTH speaker creation strategy - no visual interruption
-      console.log('🚀 New speaker created - smooth background update');
+      console.log('🚀 New speaker created successfully:', data);
       
       // 1. Silently invalidate and refetch data in background
       queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
@@ -204,10 +210,13 @@ export default function Speakers() {
         description: "Speaker proposed successfully",
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error('❌ Mutation failed:', error);
+      console.error('❌ Error details:', error?.message, error?.response);
+      const errorMessage = error?.message || error?.response?.data?.error || "Failed to propose speaker";
       toast({
         title: "Error",
-        description: "Failed to propose speaker",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -226,6 +235,9 @@ export default function Speakers() {
   };
 
   const handleCreateSpeaker = () => {
+    console.log('🎯 handleCreateSpeaker called');
+    console.log('📋 Current form state:', newSpeakerForm);
+    
     // Generate a unique speakerId based on the name
     const speakerId = newSpeakerForm.name?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || '';
     
@@ -244,6 +256,7 @@ export default function Speakers() {
       languages: newSpeakerForm.languages || 'English'
     };
     
+    console.log('📤 Final speaker data to submit:', speakerData);
     createSpeakerMutation.mutate(speakerData);
   };
 
