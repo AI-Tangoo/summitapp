@@ -400,9 +400,91 @@ export default function Speakers() {
           <p className="mt-4 text-lg text-gray-600">Keynote Speaker Selection</p>
         </header>
         <div className="text-center py-8">
-          <p className="text-gray-500">No speakers found.</p>
+          <p className="text-gray-500 mb-6">No speakers found.</p>
           {canSeeHidden && !includeHidden && (
-            <p className="text-sm text-gray-400 mt-2">Try toggling "Include Hidden" to see all speakers.</p>
+            <p className="text-sm text-gray-400 mb-4">Try toggling "Include Hidden" to see all speakers.</p>
+          )}
+          
+          {/* Propose New Speaker Button for Empty State */}
+          {isAuthenticated && canProposeSpeakers() && (
+            <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
+              <DialogTrigger asChild>
+                <Button 
+                  className="px-8 py-4 flex items-center gap-2 bg-[#FF5321] hover:bg-[#E64A1C] text-white rounded-full font-bold shadow-lg hover:shadow-xl transition-all duration-300 mx-auto"
+                  onClick={resetNewSpeakerForm}
+                  data-testid="button-propose-speaker-empty"
+                >
+                  <Plus className="h-5 w-5" />
+                  Propose New Speaker
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Propose New Speaker</DialogTitle>
+                </DialogHeader>
+                
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="empty-new-name">Speaker Name *</Label>
+                    <Input
+                      id="empty-new-name"
+                      value={newSpeakerForm.name || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, name: e.target.value })}
+                      placeholder="Enter speaker's full name"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="empty-new-role">Professional Role</Label>
+                    <Input
+                      id="empty-new-role"
+                      value={newSpeakerForm.role || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, role: e.target.value })}
+                      placeholder="e.g., CEO, Author, Consultant"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="empty-new-country">Country</Label>
+                    <Input
+                      id="empty-new-country"
+                      value={newSpeakerForm.country || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, country: e.target.value })}
+                      placeholder="e.g., United States"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="empty-new-imageUrl">Profile Image URL</Label>
+                    <Input
+                      id="empty-new-imageUrl"
+                      value={newSpeakerForm.imageUrl || ''}
+                      onChange={(e) => setNewSpeakerForm({ ...newSpeakerForm, imageUrl: e.target.value })}
+                      placeholder="https://example.com/image.jpg"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsNewSpeakerModalOpen(false)}
+                      className="border-2 border-gray-400 text-black rounded-full px-6 py-2 font-bold hover:bg-gray-200 transition-all duration-300"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={handleCreateSpeaker}
+                      disabled={createSpeakerMutation.isPending || !newSpeakerForm.name}
+                      className="bg-[#FF5321] hover:bg-[#E64A1C] text-white rounded-full px-6 py-2 font-bold shadow-lg hover:shadow-xl transition-all duration-300"
+                      data-testid="button-submit-speaker-empty"
+                    >
+                      {createSpeakerMutation.isPending ? 'Creating...' : 'Propose Speaker'}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           )}
         </div>
       </div>
