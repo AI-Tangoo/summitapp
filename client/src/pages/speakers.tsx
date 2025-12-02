@@ -192,19 +192,22 @@ export default function Speakers() {
       return response;
     },
     onSuccess: async (data) => {
-      // SMOOTH speaker creation strategy - no visual interruption
       console.log('🚀 New speaker created successfully:', data);
       
-      // 1. Silently invalidate and refetch data in background
-      queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
-      queryClient.refetchQueries({ queryKey: ['/api/speakers'] });
-      
-      // 2. NO force re-render to avoid visual interruption
-      // The React Query will automatically update the UI when fresh data arrives
-      
+      // Close modal and reset form first
       setIsNewSpeakerModalOpen(false);
       setNewSpeakerForm({});
       setImageUploadMode('url');
+      
+      // Force a complete refresh of the speakers data
+      setRefreshKey(prev => prev + 1);
+      
+      // Also invalidate all speaker-related queries
+      await queryClient.invalidateQueries({ queryKey: ['/api/speakers'] });
+      
+      // Force refetch
+      await refetch();
+      
       toast({
         title: "Success",
         description: "Speaker proposed successfully",
