@@ -500,7 +500,8 @@ export default function Speakers() {
               <DialogTrigger asChild>
                 <Button 
                   variant="outline" 
-                  className={`${isMobile ? 'px-2 py-1 text-xs' : 'px-3 py-2'} flex items-center gap-2 border-blue-400/60 text-blue-700 bg-white/5 backdrop-blur-sm hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:text-white hover:border-blue-500/80 transition-all duration-300 hover:shadow-lg`}
+                  className={`${isMobile ? 'px-4 py-2 text-xs' : 'px-6 py-3'} flex items-center gap-2 bg-transparent border-2 border-gray-400 text-black rounded-full font-bold hover:bg-gray-200 transition-all duration-300`}
+                  data-testid="button-configure-filters"
                 >
                   <Settings className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
                   {isMobile ? 'Filter' : 'Configure Filters'}
@@ -529,11 +530,12 @@ export default function Speakers() {
             <Dialog open={isNewSpeakerModalOpen} onOpenChange={setIsNewSpeakerModalOpen}>
               <DialogTrigger asChild>
                 <Button 
-                  className={`${isMobile ? 'px-2 py-1 text-xs' : 'px-3 py-2'} flex items-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300`}
+                  className={`${isMobile ? 'px-4 py-2 text-xs' : 'px-6 py-3'} flex items-center gap-2 bg-[#FF5321] hover:bg-[#E64A1C] text-white rounded-full font-bold shadow-lg hover:shadow-xl transition-all duration-300`}
                   onClick={resetNewSpeakerForm}
+                  data-testid="button-propose-speaker"
                 >
                   <Plus className={`${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-                  {isMobile ? 'Propose' : 'Propose New Speaker'}
+                  {isMobile ? 'Add' : 'Propose New Speaker'}
                 </Button>
               </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -771,14 +773,16 @@ export default function Speakers() {
                     type="button"
                     variant="outline"
                     onClick={() => setIsNewSpeakerModalOpen(false)}
-                    className="border-gray-300 text-gray-600 hover:bg-gray-50 hover:border-gray-400 transition-all duration-300"
+                    className="border-2 border-gray-400 text-black rounded-full px-6 py-2 font-bold hover:bg-gray-200 transition-all duration-300"
+                    data-testid="button-cancel-speaker"
                   >
                     Cancel
                   </Button>
                   <Button 
                     onClick={handleCreateSpeaker}
                     disabled={createSpeakerMutation.isPending || !newSpeakerForm.name}
-                    className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+                    className="bg-[#FF5321] hover:bg-[#E64A1C] text-white rounded-full px-6 py-2 font-bold shadow-lg hover:shadow-xl transition-all duration-300"
+                    data-testid="button-submit-speaker"
                   >
                     {createSpeakerMutation.isPending ? 'Creating...' : 'Propose Speaker'}
                   </Button>
