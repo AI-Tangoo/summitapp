@@ -259,20 +259,46 @@ export default function DraggableCalendarGrid({
         body: JSON.stringify({ startTime, endTime, dayId })
       });
     },
+    onMutate: async ({ id, startTime, endTime, dayId }) => {
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
+      const currentAgenda = queryClient.getQueryData<AgendaItem[]>(['/api/agenda']);
+      const previousAgenda = currentAgenda ? structuredClone(currentAgenda) : undefined;
+      
+      queryClient.setQueryData<AgendaItem[]>(['/api/agenda'], (old) => {
+        if (!old) return old;
+        return old.map(item => {
+          if (item.id === id) {
+            return {
+              ...item,
+              startTime,
+              endTime,
+              dayId: dayId || item.dayId
+            };
+          }
+          return item;
+        });
+      });
+
+      return { previousAgenda };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
       toast({
         title: "Session moved",
         description: "The session has been rescheduled successfully.",
       });
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
       console.error('Failed to update session time:', error);
+      if (context?.previousAgenda) {
+        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+      }
       toast({
         title: "Failed to move session",
         description: "Could not update the session time. Please try again.",
         variant: "destructive",
       });
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
     }
   });
@@ -411,21 +437,6 @@ export default function DraggableCalendarGrid({
     const newDayId = overData.dayId !== item.dayId ? overData.dayId : undefined;
 
     if (newStartTime !== item.startTime || newDayId) {
-      queryClient.setQueryData(['/api/agenda'], (oldData: AgendaItem[] | undefined) => {
-        if (!oldData) return oldData;
-        return oldData.map(existingItem => {
-          if (existingItem.id === item.id) {
-            return {
-              ...existingItem,
-              startTime: newStartTime,
-              endTime: newEndTime,
-              dayId: newDayId || existingItem.dayId
-            };
-          }
-          return existingItem;
-        });
-      });
-
       updateTimeMutation.mutate({
         id: item.id,
         startTime: newStartTime,
@@ -433,7 +444,7 @@ export default function DraggableCalendarGrid({
         dayId: newDayId
       });
     }
-  }, [isReadOnly, canEditContent, snapIncrement, queryClient, updateTimeMutation]);
+  }, [isReadOnly, canEditContent, snapIncrement, updateTimeMutation]);
 
   const handleDragCancel = useCallback(() => {
     setActiveDragItem(null);
