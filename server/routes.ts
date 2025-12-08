@@ -715,6 +715,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PATCH endpoint for drag-and-drop time/day updates (Google Calendar-like functionality)
+  app.patch("/api/agenda/:id/time", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { startTime, endTime, dayId, duration } = req.body;
+      
+      console.log(`⏰ PATCH /api/agenda/${id}/time - Updating time/day`);
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
+      
+      // Validate required fields
+      if (!startTime || typeof startTime !== 'string') {
+        return res.status(400).json({ error: "startTime is required and must be a string in HH:MM format" });
+      }
+      
+      // Validate time format (HH:MM)
+      const timeRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
+      if (!timeRegex.test(startTime)) {
+        return res.status(400).json({ error: "startTime must be in HH:MM format" });
+      }
+      if (endTime && !timeRegex.test(endTime)) {
+        return res.status(400).json({ error: "endTime must be in HH:MM format" });
+      }
+      
+      // Validate dayId if provided
+      const validDayIds = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+      if (dayId && !validDayIds.includes(dayId)) {
+        return res.status(400).json({ error: "Invalid dayId. Must be one of: " + validDayIds.join(', ') });
+      }
+      
+      // Build update object
+      const updateData: any = { startTime };
+      if (endTime) updateData.endTime = endTime;
+      if (dayId) updateData.dayId = dayId;
+      if (duration && typeof duration === 'number' && duration > 0) updateData.duration = duration;
+      
+      const item = await storage.updateAgendaItem(parseInt(id), updateData);
+      console.log("✅ Updated item time:", JSON.stringify(item, null, 2));
+      
+      // Clear all agenda-related cache
+      clearRequestCache('agenda-items');
+      clearRequestCache('agenda:all');
+      clearRequestCache('agenda:items:all');
+      
+      res.json(item);
+    } catch (error) {
+      console.error(`❌ Error updating agenda item time: ${error}`);
+      res.status(500).json({ error: "Failed to update agenda item time" });
+    }
+  });
+
   // Draft agenda API routes (for contributors)
   app.get("/api/draft-agenda", isAuthenticated, requireRole(['contributor', 'admin', 'super_admin']), async (req: any, res) => {
     try {

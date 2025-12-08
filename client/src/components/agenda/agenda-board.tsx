@@ -45,6 +45,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import DraggableCalendarGrid from './DraggableCalendarGrid';
 
 interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
@@ -385,6 +386,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
   const [editMode, setEditMode] = useState<{ itemId: string; dayId: string } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedItem, setDraggedItem] = useState<AgendaItem | null>(null);
+  const [useDraggableCalendar, setUseDraggableCalendar] = useState(true);
+  const [snapIncrement, setSnapIncrement] = useState<15 | 30>(15);
   
   // Click-based popover system state
   const [fixedPopover, setFixedPopover] = useState<{itemId: number, dayId: string, rect: DOMRect} | null>(null);
@@ -1792,8 +1795,21 @@ const AgendaBoard = React.memo(function AgendaBoard({
             })()}
           </div>
         </div>
+      ) : useDraggableCalendar && !isReadOnly ? (
+        /* Enhanced Draggable Calendar Grid - Google Calendar-like drag and drop */
+        <DraggableCalendarGrid
+          agendaItems={agendaItems}
+          sessionColors={sessionColors}
+          isReadOnly={isReadOnly}
+          selectedVersionId={selectedVersionId}
+          isTransitioning={isTransitioning}
+          snapIncrement={snapIncrement}
+          onItemClick={(item, dayId, rect) => {
+            setFixedPopover({ itemId: item.id, dayId, rect });
+          }}
+        />
       ) : (
-        /* Desktop Calendar Grid */
+        /* Static Desktop Calendar Grid */
         <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
           minHeight: `${18 * 80 + 64}px`,
