@@ -81,8 +81,6 @@ interface DraggableSessionTileProps {
   item: AgendaItem;
   topPosition: number;
   height: number;
-  leftPosition: string;
-  width: string;
   gradients: { from: string; to: string };
   isTransitioning?: boolean;
   onClick?: (e: React.MouseEvent) => void;
@@ -93,8 +91,6 @@ function DraggableSessionTile({
   item,
   topPosition,
   height,
-  leftPosition,
-  width,
   gradients,
   isTransitioning,
   onClick,
@@ -108,17 +104,16 @@ function DraggableSessionTile({
 
   const style: React.CSSProperties = {
     position: 'absolute',
-    top: `${topPosition + 4}px`,
-    left: leftPosition,
-    width: width,
+    top: `${topPosition}px`,
+    left: '2px',
+    right: '2px',
     height: `${height}px`,
-    minHeight: item.duration === 15 ? '20px' : `${MIN_TILE_HEIGHT}px`,
+    minHeight: `${MIN_TILE_HEIGHT}px`,
     boxSizing: 'border-box',
     zIndex: isDragging ? 9999 : 10,
-    transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-    opacity: isDragging ? 0.6 : 1,
+    transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0) scale(0.98)` : undefined,
     cursor: isDragDisabled ? 'pointer' : 'grab',
-    transition: isDragging ? 'none' : 'transform 250ms ease-out, opacity 150ms ease-out',
+    transition: isDragging ? 'none' : 'transform 150ms ease-out',
     background: `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`,
     willChange: isDragging ? 'transform' : 'auto'
   };
@@ -281,10 +276,10 @@ export default function DraggableCalendarGrid({
 
       return { previousAgenda };
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       toast({
-        title: "Session moved",
-        description: "The session has been rescheduled successfully.",
+        title: `Moved to ${variables.startTime}`,
+        duration: 2000,
       });
     },
     onError: (error, _variables, context) => {
@@ -376,7 +371,7 @@ export default function DraggableCalendarGrid({
     const minutesFromViewStart = Math.max(0, startTimeMinutes - VIEW_START_MINUTES);
     const topPosition = minutesFromViewStart * PIXELS_PER_MINUTE;
     const calculatedHeight = item.duration * PIXELS_PER_MINUTE;
-    const finalHeight = item.duration === 15 ? 20 : Math.max(MIN_TILE_HEIGHT, calculatedHeight);
+    const finalHeight = Math.max(MIN_TILE_HEIGHT, calculatedHeight);
 
     return { topPosition, height: finalHeight, startTimeMinutes };
   }, []);
@@ -491,7 +486,8 @@ export default function DraggableCalendarGrid({
           {filteredDays.map((dayInfo) => (
             <div 
               key={dayInfo.dayId} 
-              className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible"
+              className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible p-0"
+              style={{ padding: 0 }}
               data-day-column={dayInfo.dayId}
               data-testid={`day-column-${dayInfo.dayId}`}
             >
@@ -519,8 +515,6 @@ export default function DraggableCalendarGrid({
                     item={item}
                     topPosition={topPosition}
                     height={height}
-                    leftPosition="2px"
-                    width="calc(100% - 4px)"
                     gradients={getItemGradients(item.color || 'blue')}
                     isTransitioning={isTransitioning}
                     isDragDisabled={isReadOnly || !canEditContent}
