@@ -73,6 +73,15 @@ export default function Home() {
                 >
                   Open ClickUp Environment
                 </a>
+                <a
+                  href="https://docs.google.com/spreadsheets/d/1-BSWQvxOJVo-AAptF1jBJruXy7TihILCNn4cHGeuADo/edit?gid=534966343#gid=534966343"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-transparent border-2 border-gray-400 text-white rounded-full px-8 py-4 font-bold hover:bg-gray-200 hover:text-black transition-all"
+                  data-testid="button-summit-budget"
+                >
+                  Summit - Budget
+                </a>
               </div>
             </div>
           )}

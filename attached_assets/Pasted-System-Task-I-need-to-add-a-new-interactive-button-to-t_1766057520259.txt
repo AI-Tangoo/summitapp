@@ -1,0 +1,41 @@
+System Task: I need to add a new interactive button to the existing "LevelUp Summit 2026" landing page. You must match the exact design language shown in the attached UI screenshot.
+
+1. HTML Structure & Hyperlink:
+
+New Element: Add an <a> tag or a <button> wrapped in a link.
+
+Link Destination: https://docs.google.com/spreadsheets/d/1-BSWQvxOJVo-AAptF1jBJruXy7TihILCNn4cHGeuADo/edit?gid=534966343#gid=534966343
+
+Attributes: Add target="_blank" and rel="noopener noreferrer" for security and to ensure the budget opens in a new tab.
+
+Button Label: "Summit - Budget" (Case sensitive).
+
+2. Visual Styling (CSS):
+
+Class Inheritance: Identify the CSS class used for the "Open ClickUp Environment" button (the secondary, transparent/grey style). Apply that exact class to this new button.
+
+Background: Use the semi-transparent slate/grey-blue background (likely an RGBA value like rgba(255, 255, 255, 0.1) or a specific hex code from the existing secondary buttons).
+
+Border: A 1px or 2px solid border in a light grey/silver color.
+
+Corner Radius: Ensure the border-radius matches the pill-shaped design of the existing buttons (likely 30px or higher).
+
+Typography: White text, sans-serif font (Inter, Arial, or Helvetica), centered, with font-weight approximately 500 or 600.
+
+3. Exact Positioning & Grid Layout:
+
+Container: Locate the div or section that holds the current 4 buttons.
+
+Placement: Insert this button as a third row.
+
+Alignment: > * If the layout uses CSS Grid: Place it in grid-row: 3 and use grid-column: 1 / -1 (span across) or align it specifically under the right-hand column.
+
+If the layout uses Flexbox: Ensure the container has flex-wrap: wrap and give the new button a width or margin that centers it beneath the "Open ClickUp Environment" button.
+
+Spacing: Use the exact same gap or margin-bottom as the previous rows to ensure vertical symmetry.
+
+4. Interactive States:
+
+Hover Effect: Apply the same hover transition used on the other buttons (e.g., a slight brightness increase or background color shift).
+
+Please review index.html and style.css first to identify the existing button class names before writing the code.

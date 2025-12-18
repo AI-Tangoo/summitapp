@@ -385,16 +385,27 @@ export default function DraggableCalendarGrid({
   }, []);
 
   const handleDragMove = useCallback((event: DragMoveEvent) => {
-    const { over, delta } = event;
-    
+    const { over, delta, active } = event;
+
     if (over && activeDragItem) {
       const overData = over.data.current;
       if (overData?.dayId && typeof overData?.hour === 'number') {
-        const baseMinutes = (overData.hour + 6) * 60;
-        const offsetMinutes = Math.round((delta.y % PIXELS_PER_HOUR) / PIXELS_PER_MINUTE);
-        const totalMinutes = snapToIncrement(baseMinutes + offsetMinutes, snapIncrement);
-        
-        const clampedMinutes = Math.max(6 * 60, Math.min(23 * 60, totalMinutes));
+        // Get the current mouse Y position relative to the dragged item
+        // This gives us the cumulative movement from start
+        const totalPixelsMoved = delta.y;
+
+        // Convert the original start time to minutes
+        const originalStartMinutes = timeToMinutes(activeDragItem.startTime);
+
+        // Calculate how many minutes we've moved based on pixels
+        const minutesDelta = Math.round(totalPixelsMoved / PIXELS_PER_MINUTE);
+
+        // New position = original position + movement
+        const newMinutes = originalStartMinutes + minutesDelta;
+
+        const snappedMinutes = snapToIncrement(newMinutes, snapIncrement);
+        const clampedMinutes = Math.max(6 * 60, Math.min(23 * 60, snappedMinutes));
+
         setDragPreviewTime(minutesToTime(clampedMinutes));
         setDragPreviewDay(overData.dayId);
       }
@@ -402,35 +413,54 @@ export default function DraggableCalendarGrid({
   }, [activeDragItem, snapIncrement]);
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
-    const { active, over } = event;
-    
+    const { active, over, delta } = event;
+
+    // 1. Reset visual state
     setActiveDragItem(null);
     setDragPreviewTime(null);
     setDragPreviewDay(null);
 
+    // 2. Safety checks
     if (!over || isReadOnly || !canEditContent) return;
 
+    // Make sure we have the item data
     const item = active.data.current?.item as AgendaItem;
     const overData = over.data.current;
 
+    // If we dropped it nowhere, or on a non-day element, stop.
     if (!item || !overData?.dayId) return;
 
-    const gridElement = document.querySelector(`[data-day-column="${overData.dayId}"]`);
-    if (!gridElement) return;
+    // ---------------------------------------------------------
+    // THE FIX: "Delta" Calculation (Relative Movement)
+    // ---------------------------------------------------------
 
-    const gridRect = gridElement.getBoundingClientRect();
-    const dropY = (event.activatorEvent as MouseEvent).clientY - gridRect.top;
-    
-    const minutesFromViewStart = (dropY / PIXELS_PER_MINUTE);
-    const absoluteMinutes = VIEW_START_MINUTES + minutesFromViewStart;
-    const snappedMinutes = snapToIncrement(absoluteMinutes, snapIncrement);
-    
-    const clampedMinutes = Math.max(6 * 60, Math.min(23 * 60 - item.duration, snappedMinutes));
-    
+    // 1. Get the item's ORIGINAL starting time in minutes (e.g., 9:00 = 540 mins)
+    const originalStartMinutes = timeToMinutes(item.startTime);
+
+    // 2. Calculate how many minutes dragging 'delta.y' pixels equals
+    // Example: If I moved down 80px, and 80px is 1 hour, I moved +60 minutes.
+    // This ignores headers and scrolling completely.
+    const minutesMoved = delta.y / PIXELS_PER_MINUTE;
+
+    // 3. Add the change to the original time
+    const newRawMinutes = originalStartMinutes + minutesMoved;
+
+    // 4. Snap to grid (15 minutes)
+    const snappedMinutes = snapToIncrement(newRawMinutes, snapIncrement);
+
+    // 5. Clamp (Don't let it go past the view limits, e.g. 6:00 AM - 11:00 PM)
+    // Adjust VIEW_START_MINUTES (e.g. 360 for 6:00 AM) as needed.
+    const clampedMinutes = Math.max(VIEW_START_MINUTES, Math.min(23 * 60 - item.duration, snappedMinutes));
+
     const newStartTime = minutesToTime(clampedMinutes);
     const newEndTime = minutesToTime(clampedMinutes + item.duration);
+
+    // Handle changing days
     const newDayId = overData.dayId !== item.dayId ? overData.dayId : undefined;
 
+    // ---------------------------------------------------------
+
+    // 6. Save Changes
     if (newStartTime !== item.startTime || newDayId) {
       updateTimeMutation.mutate({
         id: item.id,
@@ -440,7 +470,6 @@ export default function DraggableCalendarGrid({
       });
     }
   }, [isReadOnly, canEditContent, snapIncrement, updateTimeMutation]);
-
   const handleDragCancel = useCallback(() => {
     setActiveDragItem(null);
     setDragPreviewTime(null);
