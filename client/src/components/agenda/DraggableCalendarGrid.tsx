@@ -38,7 +38,7 @@ interface DayInfo {
 const PIXELS_PER_HOUR = 80;
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
 const VIEW_START_MINUTES = 6 * 60;
-const MIN_TILE_HEIGHT = 40;
+const MIN_TILE_HEIGHT = 50;
 const TOTAL_HOURS = 18;
 
 const DAY_TITLES: Record<string, string> = {
@@ -134,10 +134,23 @@ function DraggableSessionTile({
       <div className="agenda-calendar-tile h-full w-full overflow-hidden" style={{ boxSizing: 'border-box' }}>
         {is15MinSession ? (
           <div 
-            className="w-full h-full"
+            className="w-full h-full flex items-center"
             title={item.title}
-            style={{ boxSizing: 'border-box' }}
-          />
+            style={{ padding: '4px 8px', boxSizing: 'border-box' }}
+          >
+            <div 
+              className="text-white font-semibold text-xs leading-tight truncate"
+              style={{
+                fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}
+            >
+              {item.title}
+            </div>
+          </div>
         ) : duration >= 16 && duration <= 44 ? (
           <div 
             className="w-full h-full flex flex-col justify-start items-start"
