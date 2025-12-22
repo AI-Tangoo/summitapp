@@ -1969,9 +1969,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       });
                     }
                     
-                    // Special handling for 15-minute sessions - make them minimal
+                    // Special handling for 15-minute sessions - enforce minimum height for visibility
                     const is15MinSession = session.duration === 15;
-                    const finalHeight = is15MinSession ? 20 : Math.max(minTileHeight, calculatedHeight);
+                    const finalHeight = Math.max(50, calculatedHeight);
                     
                     // Calculate horizontal positioning with CSS calc for precision
                     const tileWidthPercent = maxConcurrent > 1 ? `calc(100% / ${maxConcurrent} - 2px)` : 'calc(100% - 4px)';
@@ -1999,7 +1999,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                           left: leftPositionPercent,
                           width: tileWidthPercent,
                           height: `${finalHeight}px`,
-                          minHeight: is15MinSession ? '20px' : `${minTileHeight}px`,
+                          minHeight: '50px',
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           transform: isTransitioning 
@@ -2044,7 +2044,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                           {(() => {
                             const duration = session.duration;
                             
-                            // For EXACTLY 15 minutes: No text, just colored tile
+                            // For EXACTLY 15 minutes: Compact text display with title
                             if (duration === 15) {
                               let tooltipTime = '';
                               if (session.startTime) {
@@ -2063,10 +2063,23 @@ const AgendaBoard = React.memo(function AgendaBoard({
                               }
                               return (
                                 <div 
-                                  className="w-full h-full"
+                                  className="w-full h-full flex items-center"
                                   title={`${session.title}${tooltipTime}`}
-                                  style={{ boxSizing: 'border-box' }}
-                                />
+                                  style={{ padding: '4px 8px', boxSizing: 'border-box' }}
+                                >
+                                  <div 
+                                    className="text-white font-semibold text-xs leading-tight truncate"
+                                    style={{
+                                      fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                                      textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis'
+                                    }}
+                                  >
+                                    {session.title}
+                                  </div>
+                                </div>
                               );
                             }
                             
