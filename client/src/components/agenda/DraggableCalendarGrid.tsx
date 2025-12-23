@@ -35,7 +35,7 @@ interface DayInfo {
   totalMinutes: number;
 }
 
-const PIXELS_PER_HOUR = 80;
+const PIXELS_PER_HOUR = 160;
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
 const VIEW_START_MINUTES = 6 * 60;
 const MIN_TILE_HEIGHT = 50;
@@ -102,20 +102,27 @@ function DraggableSessionTile({
     disabled: isDragDisabled
   });
 
+  // Get the accent color from the gradient (use the 'from' color as accent)
+  const accentColor = gradients.from;
+
   const style: React.CSSProperties = {
     position: 'absolute',
     top: `${topPosition}px`,
-    left: '2px',
-    right: '2px',
+    left: '4px',
+    right: '4px',
     height: `${height}px`,
     minHeight: `${MIN_TILE_HEIGHT}px`,
     boxSizing: 'border-box',
     zIndex: isDragging ? 9999 : 10,
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0) scale(0.98)` : undefined,
     cursor: isDragDisabled ? 'pointer' : 'grab',
-    transition: isDragging ? 'none' : 'transform 150ms ease-out',
+    transition: isDragging ? 'none' : 'transform 150ms ease-out, box-shadow 150ms ease-out',
     background: `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`,
-    willChange: isDragging ? 'transform' : 'auto'
+    willChange: isDragging ? 'transform' : 'auto',
+    borderLeft: `4px solid ${accentColor}`,
+    borderBottom: '2px solid rgba(255, 255, 255, 0.3)',
+    borderRadius: '6px',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08)'
   };
 
   const duration = item.duration;
@@ -124,7 +131,7 @@ function DraggableSessionTile({
   return (
     <div
       ref={setNodeRef}
-      className={`rounded-xl group cursor-pointer border border-white/30 hover:shadow-2xl hover:-translate-y-0.5 backdrop-blur-sm ${isDragging ? 'shadow-2xl ring-2 ring-blue-400' : ''}`}
+      className={`group cursor-pointer border-t border-r border-white/20 hover:shadow-xl hover:-translate-y-0.5 backdrop-blur-sm ${isDragging ? 'shadow-2xl ring-2 ring-blue-400' : ''}`}
       style={style}
       onClick={onClick}
       {...attributes}
@@ -221,7 +228,7 @@ function DroppableTimeSlot({ dayId, hour, isOver, previewTime }: DroppableTimeSl
   return (
     <div
       ref={setNodeRef}
-      className={`h-20 border-b border-slate-100/40 transition-colors duration-150 ${
+      className={`h-40 border-b border-slate-100/40 transition-colors duration-150 ${
         isOverThisSlot ? 'bg-blue-100/50' : ''
       }`}
       data-testid={`time-slot-${dayId}-${hour}`}
@@ -383,7 +390,8 @@ export default function DraggableCalendarGrid({
 
     const minutesFromViewStart = Math.max(0, startTimeMinutes - VIEW_START_MINUTES);
     const topPosition = minutesFromViewStart * PIXELS_PER_MINUTE;
-    const calculatedHeight = item.duration * PIXELS_PER_MINUTE;
+    // Correct
+    const calculatedHeight = (item.duration * PIXELS_PER_MINUTE);
     const finalHeight = Math.max(MIN_TILE_HEIGHT, calculatedHeight);
 
     return { topPosition, height: finalHeight, startTimeMinutes };
@@ -511,7 +519,7 @@ export default function DraggableCalendarGrid({
               const showTimeLabel = hour !== 6;
               
               return (
-                <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
+                <div key={hour} className="h-40 border-b border-slate-100/60 px-2 relative">
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                       <div className="text-lg font-semibold text-slate-700 leading-none">

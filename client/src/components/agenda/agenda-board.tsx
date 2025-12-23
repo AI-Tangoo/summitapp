@@ -1812,7 +1812,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
         /* Static Desktop Calendar Grid */
         <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
         <div className="grid shadow-inner relative" style={{ 
-          minHeight: `${18 * 80 + 64}px`,
+          // Change 80 to 160
+          minHeight: `${18 * 160 + 64}px`,
           gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
           {/* Compact Time Column */}
@@ -1825,7 +1826,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
               const showTimeLabel = hour !== 6;
               
               return (
-                <div key={hour} className="h-20 border-b border-slate-100/60 px-2 relative">
+                // Change h-20 to h-40
+                <div key={hour} className="h-40 border-b border-slate-100/60 px-2 relative"> {/* Changed h-20 to h-40 */}
                   {/* Hour number only - centered on the hour line (skip 6) */}
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
@@ -1847,12 +1849,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
               {Array.from({ length: 18 }, (_, i) => (
-                <div key={i} className="h-20 border-b border-slate-100/40"></div>
+                <div key={i} className="h-40 border-b border-slate-100/40"></div>
               ))}
               
               {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
               {(() => {
-                const pixelsPerHour = 80; // 80px per hour
+                const pixelsPerHour = 160; // 80px per hour
                 const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
                 const viewStartMinutes = 6 * 60; // 6:00 AM in minutes
                 const minTileHeight = 40; // Minimum height for readability
@@ -1990,10 +1992,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       });
                     }
                     
+                    // Get accent color for left border
+                    const sessionGradients = getItemGradients(session.color || 'blue');
+                    const accentColor = sessionGradients.from;
+                    
                     return (
                       <div
                         key={`tile-${session.id}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-400 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute group cursor-pointer transition-all duration-200 ease-out border-t border-r border-white/20 hover:shadow-xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -2006,12 +2012,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
                             ? `translateY(0px) scale(0.97)` 
                             : `translateY(0px) scale(1)`,
                           willChange: 'transform', 
-                          transition: 'transform 250ms ease-out',
-                          background: (() => {
-                            const gradients = getItemGradients(session.color || 'blue');
-                            const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
-                            return gradient;
-                          })()
+                          transition: 'transform 250ms ease-out, box-shadow 150ms ease-out',
+                          background: `linear-gradient(135deg, ${sessionGradients.from} 0%, ${sessionGradients.to} 100%)`,
+                          borderLeft: `4px solid ${accentColor}`,
+                          borderBottom: '2px solid rgba(255, 255, 255, 0.3)',
+                          borderRadius: '6px',
+                          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08)'
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
