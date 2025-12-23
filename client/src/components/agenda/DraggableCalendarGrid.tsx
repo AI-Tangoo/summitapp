@@ -102,27 +102,20 @@ function DraggableSessionTile({
     disabled: isDragDisabled
   });
 
-  // Get the accent color from the gradient (use the 'from' color as accent)
-  const accentColor = gradients.from;
-
   const style: React.CSSProperties = {
     position: 'absolute',
     top: `${topPosition}px`,
-    left: '4px',
-    right: '4px',
+    left: '2px',
+    right: '2px',
     height: `${height}px`,
-    minHeight: `${MIN_TILE_HEIGHT}px`,
+    minHeight: '1px',
     boxSizing: 'border-box',
     zIndex: isDragging ? 9999 : 10,
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0) scale(0.98)` : undefined,
     cursor: isDragDisabled ? 'pointer' : 'grab',
-    transition: isDragging ? 'none' : 'transform 150ms ease-out, box-shadow 150ms ease-out',
+    transition: isDragging ? 'none' : 'transform 150ms ease-out',
     background: `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`,
-    willChange: isDragging ? 'transform' : 'auto',
-    borderLeft: `4px solid ${accentColor}`,
-    borderBottom: '2px solid rgba(255, 255, 255, 0.3)',
-    borderRadius: '6px',
-    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08)'
+    willChange: isDragging ? 'transform' : 'auto'
   };
 
   const duration = item.duration;
@@ -131,7 +124,7 @@ function DraggableSessionTile({
   return (
     <div
       ref={setNodeRef}
-      className={`group cursor-pointer border-t border-r border-white/20 hover:shadow-xl hover:-translate-y-0.5 backdrop-blur-sm ${isDragging ? 'shadow-2xl ring-2 ring-blue-400' : ''}`}
+      className={`rounded-xl group cursor-pointer border border-white/30 hover:shadow-2xl hover:-translate-y-0.5 backdrop-blur-sm ${isDragging ? 'shadow-2xl ring-2 ring-blue-400' : ''}`}
       style={style}
       onClick={onClick}
       {...attributes}
@@ -391,8 +384,11 @@ export default function DraggableCalendarGrid({
     const minutesFromViewStart = Math.max(0, startTimeMinutes - VIEW_START_MINUTES);
     const topPosition = minutesFromViewStart * PIXELS_PER_MINUTE;
     // Correct
-    const calculatedHeight = (item.duration * PIXELS_PER_MINUTE);
-    const finalHeight = Math.max(MIN_TILE_HEIGHT, calculatedHeight);
+    // Ensure we have a valid number using 'item.duration'
+    const safeCalculatedHeight = (item.duration * PIXELS_PER_MINUTE) || 0;
+
+    // Use the calculated height, but ensure it's at least 1px
+    const finalHeight = Math.max(1, safeCalculatedHeight);
 
     return { topPosition, height: finalHeight, startTimeMinutes };
   }, []);

@@ -1973,7 +1973,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     
                     // Special handling for 15-minute sessions - enforce minimum height for visibility
                     const is15MinSession = session.duration === 15;
-                    const finalHeight = Math.max(50, calculatedHeight);
+                    // Ensure we have a valid number, default to 0 if math fails
+                    const safeCalculatedHeight = (session.duration * pixelsPerMinute) || 0;
+
+                    // Use the calculated height, but ensure it's at least 1px so it doesn't vanish
+                    const finalHeight = Math.max(1, safeCalculatedHeight);
                     
                     // Calculate horizontal positioning with CSS calc for precision
                     const tileWidthPercent = maxConcurrent > 1 ? `calc(100% / ${maxConcurrent} - 2px)` : 'calc(100% - 4px)';
@@ -1992,32 +1996,28 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       });
                     }
                     
-                    // Get accent color for left border
-                    const sessionGradients = getItemGradients(session.color || 'blue');
-                    const accentColor = sessionGradients.from;
-                    
                     return (
                       <div
                         key={`tile-${session.id}`}
-                        className={`absolute group cursor-pointer transition-all duration-200 ease-out border-t border-r border-white/20 hover:shadow-xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-400 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
                           width: tileWidthPercent,
                           height: `${finalHeight}px`,
-                          minHeight: '50px',
+                          minHeight: '1px',
                           boxSizing: 'border-box',
                           zIndex: isInEditMode ? 9999 : 10,
                           transform: isTransitioning 
                             ? `translateY(0px) scale(0.97)` 
                             : `translateY(0px) scale(1)`,
                           willChange: 'transform', 
-                          transition: 'transform 250ms ease-out, box-shadow 150ms ease-out',
-                          background: `linear-gradient(135deg, ${sessionGradients.from} 0%, ${sessionGradients.to} 100%)`,
-                          borderLeft: `4px solid ${accentColor}`,
-                          borderBottom: '2px solid rgba(255, 255, 255, 0.3)',
-                          borderRadius: '6px',
-                          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08)'
+                          transition: 'transform 250ms ease-out',
+                          background: (() => {
+                            const gradients = getItemGradients(session.color || 'blue');
+                            const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
+                            return gradient;
+                          })()
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
