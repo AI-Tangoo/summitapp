@@ -30,13 +30,15 @@ import {
   insertNotificationSchema,
   insertSessionColorSchema,
   insertSuggestionSchema,
-  insertSummitButtonSchema
+  insertSummitButtonSchema,
+  insertSessionRatingSchema,
+  sessionRatings
 } from "@shared/schema";
 import { getCostReport } from "./middleware/cost-monitoring";
 import { nanoid } from "nanoid";
 import { db } from "./db";
 import { agendaVersions } from "@shared/schema";
-import { eq, asc } from "drizzle-orm";
+import { eq, asc, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -1468,6 +1470,69 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     } catch (error) {
       console.error("Error creating comment:", error);
       res.status(400).json({ error: "Failed to create comment" });
+    }
+  });
+
+  // Session Rating API routes (All authenticated users)
+  app.get('/api/sessions/:sessionId/ratings', isAuthenticated, async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const ratings = await db.select().from(sessionRatings).where(eq(sessionRatings.sessionId, parseInt(sessionId)));
+      res.json(ratings);
+    } catch (error) {
+      console.error("Error fetching session ratings:", error);
+      res.status(500).json({ error: "Failed to fetch ratings" });
+    }
+  });
+
+  app.get('/api/sessions/:sessionId/ratings/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const { sessionId } = req.params;
+      const userId = req.user.claims.sub;
+      const userRating = await db.select().from(sessionRatings)
+        .where(and(eq(sessionRatings.sessionId, parseInt(sessionId)), eq(sessionRatings.userId, userId)))
+        .limit(1);
+      res.json(userRating[0] || null);
+    } catch (error) {
+      console.error("Error fetching user rating:", error);
+      res.status(500).json({ error: "Failed to fetch user rating" });
+    }
+  });
+
+  app.post('/api/sessions/:sessionId/ratings', isAuthenticated, async (req: any, res) => {
+    try {
+      const { sessionId } = req.params;
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      const validatedData = insertSessionRatingSchema.parse({
+        sessionId: parseInt(sessionId),
+        userId,
+        userEmail: user?.email || '',
+        score: req.body.score,
+        comment: req.body.comment || null
+      });
+
+      // Check if user already rated this session
+      const existingRating = await db.select().from(sessionRatings)
+        .where(and(eq(sessionRatings.sessionId, parseInt(sessionId)), eq(sessionRatings.userId, userId)))
+        .limit(1);
+
+      if (existingRating.length > 0) {
+        // Update existing rating
+        const updated = await db.update(sessionRatings)
+          .set({ score: validatedData.score, comment: validatedData.comment, updatedAt: new Date() })
+          .where(eq(sessionRatings.id, existingRating[0].id))
+          .returning();
+        res.json(updated[0]);
+      } else {
+        // Create new rating
+        const newRating = await db.insert(sessionRatings).values(validatedData).returning();
+        res.status(201).json(newRating[0]);
+      }
+    } catch (error) {
+      console.error("Error submitting session rating:", error);
+      res.status(400).json({ error: "Failed to submit rating" });
     }
   });
 
