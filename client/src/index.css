@@ -36,6 +36,13 @@ html, body {
   --tangoo-light-grey: #F4F4F4;
   --tangoo-black: #000000;
   
+  /* Liquid Glass Theme Colors */
+  --liquid-cyan: #00f2ff;
+  --liquid-purple: #a855f7;
+  --liquid-orange: #ff6b00;
+  --glass-bg-dark: #121826;
+  --glass-bg-light: rgba(255, 255, 255, 0.03);
+  
   --background: hsl(0, 0%, 100%);
   --foreground: hsl(0, 0%, 0%);
   --muted: hsl(0, 0%, 95.7%);
@@ -92,17 +99,18 @@ html, body {
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
-    font-family: 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-weight: 300;
-    background-color: var(--tangoo-light-grey);
-    color: var(--tangoo-black);
+    @apply font-sans antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 400;
+    background: linear-gradient(to bottom right, #0a0e17, #141b2d);
+    color: #e2e8f0;
     overscroll-behavior: none;
     overscroll-behavior-y: none;
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-weight: 700;
   }
 
@@ -163,10 +171,9 @@ html, body {
   }
   
   .hero-bg {
-    background-image: url('https://images.unsplash.com/photo-1587579698239-a9471191506a?q=80&w=2574&auto=format&fit=crop');
-    background-size: cover;
-    background-position: center;
+    background: linear-gradient(to bottom right, #0a0e17, #141b2d);
     position: relative;
+    overflow: hidden;
   }
   
   .hero-bg::before {
@@ -176,13 +183,91 @@ html, body {
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0, 51, 102, 0.7);
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%234facfe' stroke-opacity='0.05' stroke-width='0.5'%3E%3Cpath d='M0 30h60M30 0v60M15 0v60M45 0v60M0 15h60M0 45h60'/%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='45' cy='15' r='2'/%3E%3Ccircle cx='15' cy='45' r='2'/%3E%3Ccircle cx='45' cy='45' r='2'/%3E%3Ccircle cx='30' cy='30' r='3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    background-size: 60px 60px;
+    opacity: 0.5;
     z-index: 1;
   }
   
   .hero-content {
     position: relative;
     z-index: 2;
+  }
+  
+  /* Gradient Text for Title */
+  .gradient-title {
+    background: linear-gradient(to right, #4facfe, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  /* Liquid Glass Button */
+  .liquid-glass-btn {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-image: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05)) 1;
+    box-shadow: 
+      inset 0 1px 2px rgba(255, 255, 255, 0.2),
+      inset 0 0 15px rgba(255, 255, 255, 0.05),
+      0 4px 20px rgba(0, 0, 0, 0.4);
+    transition: all 0.3s ease;
+  }
+  
+  .liquid-glass-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 
+      inset 0 1px 3px rgba(255, 255, 255, 0.25),
+      inset 0 0 20px rgba(255, 255, 255, 0.08),
+      0 6px 30px rgba(0, 0, 0, 0.5);
+    transform: translateY(-2px);
+  }
+  
+  /* Liquid Glass Card - Cyan */
+  .liquid-glass-card-cyan {
+    background-image: linear-gradient(#121826, #121826), linear-gradient(135deg, rgba(0, 242, 255, 0.8), rgba(0, 242, 255, 0.1));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 20px rgba(0, 242, 255, 0.1), 0 8px 32px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  /* Liquid Glass Card - Purple */
+  .liquid-glass-card-purple {
+    background-image: linear-gradient(#121826, #121826), linear-gradient(135deg, rgba(168, 85, 247, 0.8), rgba(168, 85, 247, 0.1));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 20px rgba(168, 85, 247, 0.1), 0 8px 32px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  /* Liquid Glass Card - Orange/Red */
+  .liquid-glass-card-orange {
+    background-image: linear-gradient(#121826, #121826), linear-gradient(135deg, rgba(255, 107, 0, 0.8), rgba(255, 107, 0, 0.1));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 20px rgba(255, 107, 0, 0.1), 0 8px 32px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  /* Liquid Glass Container */
+  .liquid-glass-container {
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.5rem;
+    box-shadow: 
+      inset 0 1px 1px rgba(255, 255, 255, 0.1),
+      0 20px 60px rgba(0, 0, 0, 0.4);
   }
   
   .drag-handle {

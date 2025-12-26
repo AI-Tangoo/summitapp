@@ -1,0 +1,60 @@
+Task: Complete UI Overhaul - "Professional Liquid Glass" Theme (Reference Image Attached)
+
+Objective: Rewrite the application's CSS to match the exact visual style of the attached reference image. The goal is a premium, serious, dark mode look featuring "liquid glass" elements, toned-down glows, and professional typography.
+
+Specific Implementation Details:
+
+1. Global Background & Texture:
+
+Background Color: Replace the current background with a deep, dark gradient: linear-gradient(to bottom right, #0a0e17, #141b2d).
+
+Texture: Add a subtle circuit board pattern overlay. It must be very low opacity (e.g., 5%) so it is barely perceptible and does not glow. It should feel like texture, not light.
+
+2. Typography:
+
+Font Family: Change the app-wide font to a clean, modern sans-serif like Inter or Space Grotesk.
+
+Main Title ("LevelUp Summit 2026"):
+
+Remove any previous neon glow effects.
+
+Apply a clean, flat linear gradient text fill: linear-gradient(to right, #4facfe, #a855f7).
+
+Use -webkit-background-clip: text and -webkit-text-fill-color: transparent.
+
+3. "Liquid Glass" Buttons:
+
+Reference: See the "Glowing Buttons" in the attached image. They should look like polished glass, not glowing neon.
+
+CSS Styling:
+
+Background: Transparent with heavy blur: background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px);.
+
+Border: A subtle, refractive border using a white-to-transparent gradient.
+
+"Liquid" Effect: Use inset box-shadows to create depth and a polished edge: box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), inset 0 0 15px rgba(255, 255, 255, 0.05), 0 4px 20px rgba(0, 0, 0, 0.4);.
+
+4. "Liquid Glass" Agenda Cards:
+
+Reference: See the grid on the right of the attached image.
+
+Concept: The cards should look like thick glass with colored liquid trapped in the edges, refracting light. They should not have an outer fuzzy glow.
+
+Color Coding: Define CSS variables: Cyan (#00f2ff), Purple (#a855f7), Red/Orange (#ff6b00).
+
+CSS Implementation Strategy:
+
+Use background-image with two gradients to create the border effect. The first gradient is the card body (dark), the second is the "liquid border."
+
+Example for Cyan Card:
+
+CSS
+
+background-image: linear-gradient(#121826, #121826), linear-gradient(135deg, rgba(0,242,255,0.8), rgba(0,242,255,0.1));
+background-origin: border-box;
+background-clip: padding-box, border-box;
+border: 2px solid transparent;
+/* Add the polished glass shadow */
+box-shadow: inset 0 0 20px rgba(0,242,255,0.1), 0 8px 32px rgba(0,0,0,0.3);
+backdrop-filter: blur(10px);
+Apply this pattern to Purple and Red cards using their respective colors.

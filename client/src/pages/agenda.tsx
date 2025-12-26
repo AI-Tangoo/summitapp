@@ -261,12 +261,12 @@ export default function Agenda() {
   };
 
   return (
-    <main className="container mx-auto p-4 sm:p-6 lg:p-8">
+    <main className="container mx-auto p-4 sm:p-6 lg:p-8 min-h-screen">
       {/* Introduction Section */}
-      <section className="bg-white p-6 rounded-lg shadow mb-8 text-center">
-        <h2 className="text-3xl font-bold text-tangoo-primary">Summit Topics Overview</h2>
-        <p className="mt-4 max-w-4xl mx-auto text-slate-600">
-          The 2026 Summit brings together the entire Tangoo team for a program of strategic sessions, leadership conversations, practical AI learning, and team-building   experiences. Everything contributes to one shared goal: strengthening clarity, connection, and capability as we enter 2026.
+      <section className="liquid-glass-container p-6 mb-8 text-center">
+        <h2 className="text-3xl font-bold gradient-title">Summit Topics Overview</h2>
+        <p className="mt-4 max-w-4xl mx-auto text-slate-400">
+          The 2026 Summit brings together the entire Tangoo team for a program of strategic sessions, leadership conversations, practical AI learning, and team-building experiences. Everything contributes to one shared goal: strengthening clarity, connection, and capability as we enter 2026.
         </p>
       </section>
 

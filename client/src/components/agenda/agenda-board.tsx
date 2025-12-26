@@ -2053,7 +2053,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     return (
                       <div
                         key={`tile-${session.id}`}
-                        className={`absolute rounded-xl group cursor-pointer transition-all duration-400 ease-out border border-white/30 hover:shadow-2xl hover:z-[9999] hover:-translate-y-0.5 backdrop-blur-sm ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
+                        className={`absolute rounded-xl group cursor-pointer transition-all duration-400 ease-out hover:z-[9999] hover:-translate-y-0.5 ${isInEditMode ? 'ring-2 ring-blue-500 z-[9999]' : 'z-10'}`}
                         style={{
                           top: `${topPosition + 4}px`,
                           left: leftPositionPercent,
@@ -2069,9 +2069,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
                           transition: 'transform 250ms ease-out',
                           background: (() => {
                             const gradients = getItemGradients(session.color || 'blue');
-                            const gradient = `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`;
-                            return gradient;
-                          })()
+                            return `linear-gradient(135deg, ${gradients.from}, ${gradients.to})`;
+                          })(),
+                          border: '1px solid rgba(255, 255, 255, 0.15)',
+                          boxShadow: 'inset 0 1px 2px rgba(255, 255, 255, 0.1), 0 8px 32px rgba(0, 0, 0, 0.3)',
+                          backdropFilter: 'blur(10px)',
+                          WebkitBackdropFilter: 'blur(10px)'
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
