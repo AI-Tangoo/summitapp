@@ -46,6 +46,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import DraggableCalendarGrid from './DraggableCalendarGrid';
+import SessionRatingForm from './SessionRatingForm';
 
 interface AgendaBoardProps {
   agendaItems?: AgendaItem[];
@@ -2963,6 +2964,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 </div>
               </div>
             )
+          )}
+
+          {/* Session Rating Form - Available to all authenticated users in view mode */}
+          {!isInEditMode && (
+            <SessionRatingForm sessionId={item.id} sessionTitle={item.title} />
           )}
 
           {/* Edit Mode Indicator */}
