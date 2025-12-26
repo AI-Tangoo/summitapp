@@ -1,5 +1,6 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { useEffect } from "react";
 
 const SUMMIT_CONFIG = {
   eventName: "LevelUp Summit 2026",
@@ -19,6 +20,18 @@ const SUMMIT_CONFIG = {
 
 export default function Home() {
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
+
+  // Auto-redirect to Agenda if sessionId is in URL (for QR code deep links)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('sessionId');
+    
+    if (sessionId) {
+      // Redirect to agenda with sessionId preserved
+      setLocation(`/agenda?sessionId=${sessionId}`);
+    }
+  }, [setLocation]);
 
   return (
     <div>
