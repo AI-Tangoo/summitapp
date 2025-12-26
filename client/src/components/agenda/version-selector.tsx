@@ -727,7 +727,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   if (isMobile) {
     return (
       <div className="mb-6 mx-4">
-        <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-4 border border-white/10 shadow-xl">
+        <div className="liquid-glass-container rounded-2xl p-4">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-sky-500/20 rounded-lg border border-sky-500/30">
               <Calendar className="h-4 w-4 text-sky-400" />
@@ -785,7 +785,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   return (
     <div className="mb-8" style={{ scrollBehavior: 'auto' }}>
       {/* Elegant Version Management Header - Dark Glass Theme */}
-      <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-xl">
+      <div className="liquid-glass-container rounded-2xl p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-sky-500/20 rounded-lg border border-sky-500/30">
