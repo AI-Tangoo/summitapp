@@ -102,6 +102,9 @@ function DraggableSessionTile({
     disabled: isDragDisabled
   });
 
+  const sessionTitle = (item.title || '').toLowerCase();
+  const isBreakSession = sessionTitle.includes('break') || sessionTitle.includes('coffee') || sessionTitle.includes('lunch') || sessionTitle.includes('dinner') || sessionTitle.includes('networking') || sessionTitle.includes('refreshment');
+
   const style: React.CSSProperties = {
     position: 'absolute',
     top: `${topPosition}px`,
@@ -114,7 +117,6 @@ function DraggableSessionTile({
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0) scale(0.98)` : undefined,
     cursor: isDragDisabled ? 'pointer' : 'grab',
     transition: isDragging ? 'none' : 'transform 150ms ease-out',
-    background: `linear-gradient(135deg, ${gradients.from} 0%, ${gradients.to} 100%)`,
     willChange: isDragging ? 'transform' : 'auto'
   };
 
@@ -124,7 +126,7 @@ function DraggableSessionTile({
   return (
     <div
       ref={setNodeRef}
-      className={`rounded-xl group cursor-pointer border border-white/30 hover:shadow-2xl hover:-translate-y-0.5 backdrop-blur-sm ${isDragging ? 'shadow-2xl ring-2 ring-blue-400' : ''}`}
+      className={`rounded-xl group cursor-pointer hover:shadow-2xl hover:-translate-y-0.5 session-card ${isBreakSession ? 'session-card--break' : ''} ${isDragging ? 'shadow-2xl ring-2 ring-blue-400' : ''}`}
       style={style}
       onClick={onClick}
       {...attributes}
@@ -221,7 +223,7 @@ function DroppableTimeSlot({ dayId, hour, isOver, previewTime }: DroppableTimeSl
   return (
     <div
       ref={setNodeRef}
-      className={`h-40 border-b border-slate-100/40 transition-colors duration-150 ${
+      className={`h-40 border-b border-white/5 transition-colors duration-150 ${
         isOverThisSlot ? 'bg-blue-100/50' : ''
       }`}
       data-testid={`time-slot-${dayId}-${hour}`}
@@ -501,29 +503,29 @@ export default function DraggableCalendarGrid({
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
+      <div className="flex-1 overflow-auto bg-transparent">
         <div 
-          className="grid shadow-inner relative" 
+          className="grid relative" 
           style={{ 
             minHeight: `${TOTAL_HOURS * PIXELS_PER_HOUR + 64}px`,
             gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
           }}
         >
-          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+          <div className="border-r border-white/5 bg-transparent">
             {Array.from({ length: TOTAL_HOURS }, (_, i) => {
               const hour = 6 + i;
               const showTimeLabel = hour !== 6;
               
               return (
-                <div key={hour} className="h-40 border-b border-slate-100/60 px-2 relative">
+                <div key={hour} className="h-40 border-b border-white/5 px-2 relative">
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                      <div className="text-lg font-semibold text-slate-700 leading-none">
+                      <div className="text-lg font-semibold text-slate-400 leading-none">
                         {hour}
                       </div>
                     </div>
                   )}
-                  <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
+                  <div className="absolute top-0 right-0 w-2 h-px bg-white/10"></div>
                 </div>
               );
             })}
@@ -532,7 +534,7 @@ export default function DraggableCalendarGrid({
           {filteredDays.map((dayInfo) => (
             <div 
               key={dayInfo.dayId} 
-              className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible p-0"
+              className="border-r border-white/5 relative bg-transparent overflow-visible p-0"
               style={{ padding: 0 }}
               data-day-column={dayInfo.dayId}
               data-testid={`day-column-${dayInfo.dayId}`}

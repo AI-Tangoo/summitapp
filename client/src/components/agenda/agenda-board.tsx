@@ -1728,23 +1728,23 @@ const AgendaBoard = React.memo(function AgendaBoard({
         
         {/* Day Headers Row - Desktop only */}
         {!isMobile && (
-          <div className="bg-white border-b border-slate-200/60 shadow-sm">
+          <div className="bg-transparent border-b border-white/5">
             <div className="grid" style={{ 
               gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
             }}>
               {/* Time Column Header */}
-              <div className="h-16 border-r border-slate-200/60 bg-white/80 flex items-center justify-center">
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</div>
+              <div className="h-16 border-r border-white/5 bg-transparent flex items-center justify-center">
+                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Time</div>
               </div>
               
               {/* Day Headers */}
               {filteredDays.map((dayInfo) => (
-                <div key={dayInfo.dayId} className="h-16 border-r border-slate-200/60 bg-white/90 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                <div key={dayInfo.dayId} className="h-16 border-r border-white/5 bg-white/5 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-tangoo-primary to-tangoo-secondary rounded-full shadow-sm"></div>
+                    <div className="w-3 h-3 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full shadow-sm"></div>
                     <div>
-                      <div className="font-bold text-slate-900 text-sm">{dayInfo.title}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">
+                      <div className="font-bold text-white text-sm">{dayInfo.title}</div>
+                      <div className="text-xs text-slate-400 mt-0.5">
                         {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
                       </div>
                     </div>
@@ -1864,14 +1864,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
         />
       ) : (
         /* Static Desktop Calendar Grid */
-        <div className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm">
-        <div className="grid shadow-inner relative" style={{ 
+        <div className="flex-1 overflow-auto bg-transparent">
+        <div className="grid relative" style={{ 
           // Change 80 to 160
           minHeight: `${18 * 160 + 64}px`,
           gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
           {/* Compact Time Column */}
-          <div className="border-r border-slate-200/60 bg-gradient-to-b from-slate-50 to-slate-100/50">
+          <div className="border-r border-white/5 bg-transparent">
             {Array.from({ length: 18 }, (_, i) => {
               const hour = 6 + i;
               const hourNumber = hour.toString();
@@ -1881,17 +1881,17 @@ const AgendaBoard = React.memo(function AgendaBoard({
               
               return (
                 // Change h-20 to h-40
-                <div key={hour} className="h-40 border-b border-slate-100/60 px-2 relative"> {/* Changed h-20 to h-40 */}
+                <div key={hour} className="h-40 border-b border-white/5 px-2 relative"> {/* Changed h-20 to h-40 */}
                   {/* Hour number only - centered on the hour line (skip 6) */}
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                      <div className="text-lg font-semibold text-slate-700 leading-none">
+                      <div className="text-lg font-semibold text-slate-400 leading-none">
                         {hourNumber}
                       </div>
                     </div>
                   )}
                   {/* Horizontal line at the hour boundary */}
-                  <div className="absolute top-0 right-0 w-2 h-px bg-slate-200"></div>
+                  <div className="absolute top-0 right-0 w-2 h-px bg-white/10"></div>
                 </div>
               );
             })}
@@ -1899,11 +1899,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
           
           {/* Premium Day Columns */}
           {filteredDays.map((dayInfo) => (
-            <div key={dayInfo.dayId} className="border-r border-slate-200/60 relative bg-gradient-to-b from-white to-slate-50/30 overflow-visible">
+            <div key={dayInfo.dayId} className="border-r border-white/5 relative bg-transparent overflow-visible">
               
               {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
               {Array.from({ length: 18 }, (_, i) => (
-                <div key={i} className="h-40 border-b border-slate-100/40"></div>
+                <div key={i} className="h-40 border-b border-white/5"></div>
               ))}
               
               {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
