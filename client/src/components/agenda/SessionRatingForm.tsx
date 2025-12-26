@@ -39,12 +39,15 @@ export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRa
       });
       return response;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sessions', sessionId, 'ratings'] });
+    onSuccess: (newRating) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sessions', sessionId, 'ratings', 'user'] });
+      queryClient.setQueryData(['/api/sessions', sessionId, 'ratings', 'user'], newRating);
       toast({
         title: "Rating Submitted",
         description: "Thank you for your feedback!"
       });
+      setScore(0);
+      setComment("");
       setIsExpanded(false);
     },
     onError: () => {
