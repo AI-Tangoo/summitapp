@@ -1,0 +1,69 @@
+Instructions for Replit Agent:
+Task: CRITICAL UI REPAIR - Apply "Liquid Glass" Theme Globally & Fix Styling Bugs
+
+Context: The current UI is broken. The application root has a white background, while the session cards are too dark and opaque, making the app look muddy and unpolished. We need to force a global dark theme and switch the cards to a high-quality "Frosted Ice" aesthetic.
+
+Action Plan & Technical Requirements:
+
+1. GLOBAL BACKGROUND FIX (The Foundation)
+Requirement: You must eliminate ALL white backgrounds. The dark theme must cover 100% of the viewport, even if the content is short. CSS Implementation: Target html, body, and the main App root container (e.g., #root or .App). Apply this exact CSS:
+
+CSS
+
+html, body, #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh; /* Forces gradient to fill the screen */
+    /* The Deep "Midnight" Gradient */
+    background: linear-gradient(to bottom right, #0f172a, #1e1b4b) !important;
+    background-attachment: fixed; /* Prevents scroll breaks */
+    color: #ffffff; /* Default text white */
+    font-family: 'Inter', sans-serif; /* Clean font */
+}
+2. SESSION CARD OVERHAUL (The "Frosted Ice" Look)
+Requirement: Change the session cards from "solid dark blocks" to "translucent glass." They must be lighter than the background to stand out. Design Logic: High transparency + Blur + Subtle Colored Borders.
+
+A. Standard Sessions (Blue/Cyan Theme) Target the default session card class (e.g., .session-card):
+
+CSS
+
+.session-card {
+    /* Translucent "Ice" Background (Low Opacity) */
+    background: rgba(56, 189, 248, 0.12) !important; 
+    /* Glass Blur Effect */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    /* Subtle Cyan Border */
+    border: 1px solid rgba(56, 189, 248, 0.3) !important;
+    border-radius: 12px;
+    /* Clean Shadow (No Neon Glow) */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    /* Typography */
+    color: #ffffff;
+}
+B. Breaks/Networking (Deep Violet Theme) Target the break session modifier (e.g., .session-card--break):
+
+CSS
+
+.session-card--break {
+    /* Translucent Violet Background */
+    background: rgba(139, 92, 246, 0.12) !important;
+    /* Glass Blur Effect */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    /* Subtle Violet Border */
+    border: 1px solid rgba(139, 92, 246, 0.3) !important;
+    /* Typography */
+    color: #ffffff;
+}
+3. TEXT VISIBILITY CHECK
+Inside the cards, ensure all text elements (Titles, Time, Speakers) are forced to White or Light Grey (#e2e8f0). Do not allow any dark text to remain, as it will be invisible against the dark glass.
+
+Summary of Desired Outcome:
+
+No white background anywhere.
+
+Cards look like pieces of tinted glass floating on a deep blue background.
+
+Standard sessions are clear/blue tint; Breaks are clear/violet tint.
