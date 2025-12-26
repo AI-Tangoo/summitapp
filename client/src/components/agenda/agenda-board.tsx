@@ -9,7 +9,7 @@ import { renderRichText } from "@/lib/rich-text-renderer";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MessageSquare, Edit3, Save, X, ExternalLink, Send, FileText, Plus, ChevronLeft, ChevronRight, Link2, Copy } from 'lucide-react';
 import { 
   Dialog, 
   DialogContent, 
@@ -545,6 +545,59 @@ const AgendaBoard = React.memo(function AgendaBoard({
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  // Deep linking: Auto-open session from URL query parameter (for QR code support)
+  useEffect(() => {
+    if (!agendaItems || agendaItems.length === 0) return;
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionIdParam = urlParams.get('sessionId');
+    
+    if (sessionIdParam) {
+      const sessionId = parseInt(sessionIdParam, 10);
+      if (!isNaN(sessionId)) {
+        const targetSession = agendaItems.find(item => item.id === sessionId);
+        
+        if (targetSession) {
+          // Create a mock DOMRect for popover positioning (center of screen)
+          const mockRect = new DOMRect(
+            window.innerWidth / 2 - 100,
+            window.innerHeight / 3,
+            200,
+            100
+          );
+          
+          // Open the session popover
+          setFixedPopover({
+            itemId: targetSession.id,
+            dayId: targetSession.dayId,
+            rect: mockRect
+          });
+          
+          // Clean up URL without page refresh
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+      }
+    }
+  }, [agendaItems]);
+
+  // Copy direct link to clipboard (for QR code generation)
+  const copySessionLink = async (sessionId: number) => {
+    const url = `${window.location.origin}/?sessionId=${sessionId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({
+        title: "Link Copied",
+        description: "Direct link copied to clipboard!"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to copy link",
+        variant: "destructive"
+      });
+    }
+  };
 
   // Utility functions for time calculations
   const calculateEndTime = (startTime: string, duration: number): string => {
@@ -2502,6 +2555,20 @@ const AgendaBoard = React.memo(function AgendaBoard({
                       <span>Delete</span>
                     </button>
                   </div>
+                )}
+                {/* Copy Direct Link Button - Admin/Super Admin/Approver only */}
+                {!isInEditMode && canEditContent && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      copySessionLink(item.id);
+                    }}
+                    className="group p-2 text-slate-400 hover:text-white hover:bg-gradient-to-r hover:from-emerald-500 hover:to-teal-600 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                    title="Copy Direct Link (for QR codes)"
+                    data-testid="button-copy-session-link"
+                  >
+                    <Link2 className="w-5 h-5" />
+                  </button>
                 )}
                 <button
                   onClick={(e) => {
