@@ -113,10 +113,10 @@ function SortableVersionCard({
       ref={setNodeRef}
       style={style}
       className={`
-        group relative bg-white rounded-xl border p-5 cursor-pointer transition-all duration-300 hover:shadow-lg
+        group relative rounded-xl p-5 cursor-pointer transition-all duration-300 backdrop-blur-xl
         ${isSelected
-          ? 'border-blue-300 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-lg ring-2 ring-blue-200/50'
-          : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md'
+          ? 'bg-white/10 border border-sky-400/50 shadow-lg shadow-sky-500/20'
+          : 'bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20'
         }
         ${isHidden ? 'opacity-60' : ''}
         ${isDragging ? 'z-50 rotate-3 scale-105' : ''}
@@ -131,7 +131,7 @@ function SortableVersionCard({
       {/* Drag Handle */}
       {canManageVersions && (
         <div
-          className="drag-handle absolute left-3 top-1/2 transform -translate-y-1/2 cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-colors duration-200 z-10"
+          className="drag-handle absolute left-3 top-1/2 transform -translate-y-1/2 cursor-grab active:cursor-grabbing text-white/30 hover:text-white/60 transition-colors duration-200 z-10"
           {...attributes}
           {...listeners}
         >
@@ -143,14 +143,14 @@ function SortableVersionCard({
       <div className="flex items-start justify-between mb-4 ml-6">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <div className={`p-2 rounded-lg transition-colors duration-200 ${isSelected ? 'bg-blue-100' : 'bg-slate-100 group-hover:bg-slate-200'}`}>
-              <Calendar className={`h-4 w-4 ${isSelected ? 'text-blue-600' : 'text-slate-600'}`} />
+            <div className={`p-2 rounded-lg transition-colors duration-200 ${isSelected ? 'bg-sky-500/20' : 'bg-white/10 group-hover:bg-white/15'}`}>
+              <Calendar className={`h-4 w-4 ${isSelected ? 'text-sky-400' : 'text-white/70'}`} />
             </div>
             <div>
-              <h3 className={`font-semibold transition-colors duration-200 ${isSelected ? 'text-blue-900' : 'text-slate-800'}`}>
+              <h3 className={`font-semibold transition-colors duration-200 ${isSelected ? 'text-white' : 'text-white/90'}`}>
                 {version.name}
               </h3>
-              <p className={`text-xs mt-0.5 ${isSelected ? 'text-blue-600' : 'text-slate-500'}`}>
+              <p className={`text-xs mt-0.5 ${isSelected ? 'text-sky-300' : 'text-white/50'}`}>
                 Summit planning version
               </p>
             </div>
@@ -163,7 +163,7 @@ function SortableVersionCard({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 w-8 p-0 hover:bg-slate-100 hover:text-slate-700 rounded-lg transition-all duration-200"
+              className="h-8 w-8 p-0 hover:bg-white/10 text-white/60 hover:text-white rounded-lg transition-all duration-200"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -178,7 +178,7 @@ function SortableVersionCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0 hover:bg-blue-100 hover:text-blue-700 rounded-lg transition-all duration-200"
+                className="h-8 w-8 p-0 hover:bg-sky-500/20 text-white/60 hover:text-sky-400 rounded-lg transition-all duration-200"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -194,7 +194,7 @@ function SortableVersionCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0 hover:bg-green-100 hover:text-green-700 rounded-lg transition-all duration-200"
+                className="h-8 w-8 p-0 hover:bg-emerald-500/20 text-white/60 hover:text-emerald-400 rounded-lg transition-all duration-200"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -210,7 +210,7 @@ function SortableVersionCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0 hover:bg-emerald-100 hover:text-emerald-700 rounded-lg transition-all duration-200"
+                className="h-8 w-8 p-0 hover:bg-emerald-500/20 text-white/60 hover:text-emerald-400 rounded-lg transition-all duration-200"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -226,7 +226,7 @@ function SortableVersionCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0 hover:bg-amber-100 hover:text-amber-700 rounded-lg transition-all duration-200"
+                className="h-8 w-8 p-0 hover:bg-amber-500/20 text-white/60 hover:text-amber-400 rounded-lg transition-all duration-200"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -242,7 +242,7 @@ function SortableVersionCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0 hover:bg-red-100 hover:text-red-700 rounded-lg transition-all duration-200"
+                className="h-8 w-8 p-0 hover:bg-red-500/20 text-white/60 hover:text-red-400 rounded-lg transition-all duration-200"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -252,7 +252,7 @@ function SortableVersionCard({
                 }}
                 title="Delete version"
               >
-                <Trash2 className="h-4 w-4 text-red-600" />
+                <Trash2 className="h-4 w-4" />
               </Button>
             )}
           </div>
@@ -263,19 +263,19 @@ function SortableVersionCard({
       <div className="flex items-center justify-between ml-6">
         <div className="flex items-center gap-2">
           {version.status === 'active' && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-800 border border-emerald-200">
-              <div className="w-2 h-2 bg-emerald-500 rounded-full mr-2 animate-pulse" />
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2 animate-pulse" />
               Active
             </div>
           )}
           {version.status === 'finalized' && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-800 border border-blue-200">
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30">
               <CheckCircle className="h-3 w-3 mr-2" />
               Finalized
             </div>
           )}
           {version.status === 'hidden' && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gradient-to-r from-slate-100 to-gray-100 text-slate-600 border border-slate-200">
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-white/50 border border-white/20">
               <EyeOff className="h-3 w-3 mr-2" />
               Hidden
             </div>
@@ -284,8 +284,8 @@ function SortableVersionCard({
 
         {/* Selection Indicator */}
         {isSelected && (
-          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 border border-blue-200">
-            <Check className="h-3 w-3 text-blue-600" />
+          <div className="inline-flex items-center px-2 py-1 rounded-full bg-sky-500/20 border border-sky-500/30">
+            <Check className="h-3 w-3 text-sky-400" />
           </div>
         )}
       </div>
@@ -727,12 +727,12 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   if (isMobile) {
     return (
       <div className="mb-6 mx-4">
-        <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl p-4 border border-slate-200/40 shadow-sm">
+        <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-4 border border-white/10 shadow-xl">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-sm">
-              <Calendar className="h-4 w-4 text-white" />
+            <div className="p-2 bg-sky-500/20 rounded-lg border border-sky-500/30">
+              <Calendar className="h-4 w-4 text-sky-400" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-800">Agenda Version</h3>
+            <h3 className="text-lg font-semibold text-white">Agenda Version</h3>
           </div>
           
           {/* Simple Version Dropdown for Mobile */}
@@ -740,17 +740,17 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
             value={selectedVersionId?.toString() || ""} 
             onValueChange={(value) => onVersionChange(parseInt(value))}
           >
-            <SelectTrigger className="w-full bg-white border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <SelectTrigger className="w-full bg-white/10 border-white/20 text-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
               <SelectValue placeholder="Select agenda version">
                 {selectedVersion ? (
                   <div className="flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${
-                      selectedVersion.status === 'active' ? 'bg-emerald-500' : 
-                      selectedVersion.status === 'finalized' ? 'bg-blue-500' : 
-                      'bg-slate-400'
+                      selectedVersion.status === 'active' ? 'bg-emerald-400' : 
+                      selectedVersion.status === 'finalized' ? 'bg-sky-400' : 
+                      'bg-white/40'
                     }`} />
-                    <span className="font-medium">{selectedVersion.name}</span>
-                    <span className="text-xs text-slate-500 ml-1">
+                    <span className="font-medium text-white">{selectedVersion.name}</span>
+                    <span className="text-xs text-white/60 ml-1">
                       ({selectedVersion.status})
                     </span>
                   </div>
@@ -759,17 +759,17 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 )}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-slate-900 border-white/20">
               {versions.map((version) => (
-                <SelectItem key={version.id} value={version.id.toString()}>
+                <SelectItem key={version.id} value={version.id.toString()} className="text-white hover:bg-white/10">
                   <div className="flex items-center gap-2 w-full">
                     <div className={`w-2 h-2 rounded-full ${
-                      version.status === 'active' ? 'bg-emerald-500' : 
-                      version.status === 'finalized' ? 'bg-blue-500' : 
-                      'bg-slate-400'
+                      version.status === 'active' ? 'bg-emerald-400' : 
+                      version.status === 'finalized' ? 'bg-sky-400' : 
+                      'bg-white/40'
                     }`} />
                     <span className="font-medium">{version.name}</span>
-                    <span className="text-xs text-slate-500 ml-auto">
+                    <span className="text-xs text-white/60 ml-auto">
                       ({version.status})
                     </span>
                   </div>
@@ -784,16 +784,16 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   return (
     <div className="mb-8" style={{ scrollBehavior: 'auto' }}>
-      {/* Elegant Version Management Header */}
-      <div className="bg-gradient-to-br from-white via-slate-50 to-blue-50 rounded-2xl p-6 border border-slate-200/40 shadow-sm">
+      {/* Elegant Version Management Header - Dark Glass Theme */}
+      <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-xl">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-sm">
-              <Calendar className="h-5 w-5 text-white" />
+            <div className="p-2 bg-sky-500/20 rounded-lg border border-sky-500/30">
+              <Calendar className="h-5 w-5 text-sky-400" />
             </div>
             <div>
-              <h3 className="text-xl font-semibold text-slate-800">Agenda Versions</h3>
-              <p className="text-sm text-slate-500 mt-0.5">Manage your summit planning versions</p>
+              <h3 className="text-xl font-semibold text-white">Agenda Versions</h3>
+              <p className="text-sm text-white/60 mt-0.5">Manage your summit planning versions</p>
             </div>
           </div>
           {canManageVersions && (
@@ -802,7 +802,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 <DialogTrigger asChild>
                   <Button 
                     size="sm" 
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium px-4 py-2 rounded-xl border-0 shadow-md hover:shadow-lg transition-all duration-200"
+                    className="bg-white/10 hover:bg-white/15 text-white font-medium px-4 py-2 rounded-xl border border-sky-400/30 hover:border-sky-400/50 shadow-lg shadow-sky-500/10 transition-all duration-200 backdrop-blur-sm"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     New Version
@@ -842,7 +842,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                   <Button 
                     size="sm" 
                     variant="outline"
-                    className="border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-400 font-medium px-4 py-2 rounded-xl transition-all duration-200"
+                    className="bg-white/5 hover:bg-white/10 border-white/20 hover:border-white/30 text-white/80 hover:text-white font-medium px-4 py-2 rounded-xl transition-all duration-200 backdrop-blur-sm"
                   >
                     <Copy className="h-4 w-4 mr-2" />
                     Duplicate

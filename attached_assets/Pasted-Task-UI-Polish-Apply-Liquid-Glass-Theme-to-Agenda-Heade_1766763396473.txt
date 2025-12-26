@@ -1,0 +1,53 @@
+Task: UI Polish - Apply "Liquid Glass" Theme to Agenda Header & Version Controls
+
+Context: We have successfully styled the main Agenda Grid below, but the top section ("Summit Topics Overview" and "Agenda Versions") is still stuck in "Light Mode" with white backgrounds. We need to update these containers to match the dark, translucent "Liquid Glass" theme of the rest of the app.
+
+Target Elements:
+
+Summit Topics Overview (The large top banner).
+
+Agenda Versions (The control panel containing the version cards).
+
+Version Cards (The individual boxes inside the control panel).
+
+CSS Implementation Requirements:
+
+1. The Main Containers (Overview & Version Panel):
+
+Remove white backgrounds (#ffffff) and shadows.
+
+Apply Dark Glass Base:
+
+CSS
+
+.overview-container, .versions-panel { /* Use actual class names */
+    background: rgba(15, 23, 42, 0.6) !important; /* Semi-transparent dark blue */
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1); /* Subtle white border */
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    color: white; /* Ensure text is white */
+}
+2. The Text:
+
+"Summit Topics Overview" Title: Make this text glowing or a gradient to stand out.
+
+CSS: background: linear-gradient(to right, #4facfe, #00f2ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+
+Description Text: Change from dark gray to Light Silver (rgba(255, 255, 255, 0.7)).
+
+3. Agenda Version Cards (The small boxes inside):
+
+Style: These should look like clickable glass tiles.
+
+Background: rgba(255, 255, 255, 0.05) (Very subtle light fill).
+
+Border: 1px solid rgba(255, 255, 255, 0.1).
+
+Active State: If a version is active, give it a subtle blue glow border (border-color: rgba(56, 189, 248, 0.5)).
+
+4. Buttons (New Version / Duplicate):
+
+Update these to match the "Liquid Glass" button style used elsewhere (transparent background, gradient border/glow), removing any solid flat colors.
+
+Goal: The top of the page must blend seamlessly into the dark background, looking like a high-tech dashboard. No solid white blocks should remain.
