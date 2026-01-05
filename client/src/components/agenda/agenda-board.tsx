@@ -296,7 +296,7 @@ function SortableItem({
     <div
       ref={setNodeRef}
       style={style}
-      className={`agenda-item-tile group relative bg-white rounded-lg p-3 border border-slate-200 transition-shadow duration-200 hover:shadow-lg cursor-pointer`}
+      className={`agenda-item-tile group relative rounded-lg p-3 transition-shadow duration-200 hover:shadow-lg cursor-pointer session-card`}
       onClick={() => onToggleExpanded(item.id.toString())}
     >
       {!isReadOnly && (
@@ -1650,9 +1650,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
       {/* Unified Sticky Header Container - Desktop only */}
       {!isMobile && (
-        <div className="sticky z-40 bg-white" style={{ top: 'var(--header-height, 0px)' }}>
+        <div className="sticky z-40" style={{ top: 'var(--header-height, 0px)', background: 'linear-gradient(to bottom, #090515, #1a0b2e)' }}>
         {/* Premium Executive Header */}
-        <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex-shrink-0">
+        <div className="backdrop-blur-sm px-8 py-6 flex-shrink-0" style={{ background: 'linear-gradient(145deg, rgba(40, 10, 80, 0.6), rgba(20, 5, 40, 0.8))' }}>
           <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-3">
@@ -1669,7 +1669,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
             
             {/* Premium View Selector */}
             <div className="flex items-center space-x-3">
-              <div className="bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+              <div className="rounded-xl p-1 shadow-sm" style={{ background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(255, 255, 255, 0.2)' }}>
                 <button
                   onClick={() => setSummitView('full')}
                   className={`px-4 py-2 rounded-lg text-sm transition-all ${
@@ -1760,8 +1760,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {/* Mobile Session List - Clean List View */}
       {isMobile ? (
         <div 
-          className="flex-1 overflow-auto bg-white/60 backdrop-blur-sm px-4 py-6" 
+          className="flex-1 overflow-auto backdrop-blur-sm px-4 py-6"
           style={{ 
+            background: 'transparent',
             WebkitOverflowScrolling: 'touch', 
             overscrollBehavior: 'none',
             overscrollBehaviorY: 'none',
@@ -1800,7 +1801,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 <div
                   key={session.id}
                   onClick={() => setMobileFullScreen(session.id.toString())}
-                  className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/60 p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl"
+                  className="backdrop-blur-sm rounded-2xl shadow-lg p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl session-card"
                   style={{
                     borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' : 
                                    session.color === 'Sunset Orange' ? '#ea580c' : 
@@ -2262,7 +2263,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     return (
       <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" style={{ WebkitOverflowScrolling: 'touch' }}>
-        <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-auto shadow-2xl border border-slate-200/50" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
+        <div className="rounded-3xl max-w-lg w-full max-h-[90vh] overflow-auto shadow-2xl" style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth', background: 'linear-gradient(145deg, rgba(40, 10, 80, 0.95), rgba(20, 5, 40, 0.98))', border: '1px solid rgba(190, 150, 255, 0.3)', boxShadow: '0 8px 40px rgba(110, 0, 255, 0.25)' }}>
           <div className="p-8">
             {/* Clean White Header with Professional Styling */}
             <div className="border-b border-slate-100 pb-4 mb-6">
@@ -2426,7 +2427,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
     
     return (
       <div 
-        className={`fixed bg-white/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-slate-200/50 transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
+        className={`fixed backdrop-blur-xl rounded-3xl shadow-2xl transition-all duration-300 z-[99999] transform opacity-100 scale-100 pointer-events-auto tile-popover ${
           isInEditMode ? 'w-[520px]' : 'w-[450px]'
         }`}
         data-popover="fixed"
@@ -2435,8 +2436,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
           top: `${topPosition}px`,
           height: `${estimatedContentHeight}px`,
           maxHeight: `${estimatedContentHeight}px`,
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%)'
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 8px 40px rgba(110, 0, 255, 0.25)',
+          background: 'linear-gradient(145deg, rgba(40, 10, 80, 0.95), rgba(20, 5, 40, 0.98))',
+          border: '1px solid rgba(190, 150, 255, 0.3)'
         }}
       >
         <div 
@@ -2449,8 +2451,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
           }}
         >
           <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
-          {/* Clean White Header with Professional Styling */}
-          <div className="border-b border-slate-100 pb-4">
+          {/* Dark Glass Header */}
+          <div className="border-b border-white/10 pb-4">
             <div className="flex items-start justify-between mb-3">
               {isInEditMode ? (
                 <div className="flex-1 mr-4">
