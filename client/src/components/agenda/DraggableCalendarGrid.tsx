@@ -195,7 +195,7 @@ function DraggableSessionTile({
               {item.title}
             </div>
             {item.startTime && (
-              <div className="text-white/90 text-[10px] font-medium">
+              <div className="text-[10px] font-medium" style={{ color: '#E0D0FF' }}>
                 {item.startTime} - {calculateEndTime(item.startTime, duration)}
               </div>
             )}
@@ -224,12 +224,12 @@ function DroppableTimeSlot({ dayId, hour, isOver, previewTime }: DroppableTimeSl
     <div
       ref={setNodeRef}
       className={`h-40 border-b border-white/5 transition-colors duration-150 ${
-        isOverThisSlot ? 'bg-blue-100/50' : ''
+        isOverThisSlot ? 'bg-purple-500/20' : ''
       }`}
       data-testid={`time-slot-${dayId}-${hour}`}
     >
       {isOverThisSlot && previewTime && (
-        <div className="absolute top-0 left-2 text-xs text-blue-600 font-medium bg-blue-50 px-1 rounded">
+        <div className="absolute top-0 left-2 text-xs font-medium px-1 rounded" style={{ color: '#E0D0FF', backgroundColor: 'rgba(110, 0, 255, 0.3)' }}>
           {previewTime}
         </div>
       )}
@@ -520,7 +520,7 @@ export default function DraggableCalendarGrid({
                 <div key={hour} className="h-40 border-b border-white/5 px-2 relative">
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                      <div className="text-lg font-semibold text-slate-400 leading-none">
+                      <div className="text-lg font-semibold leading-none" style={{ color: '#E0D0FF' }}>
                         {hour}
                       </div>
                     </div>

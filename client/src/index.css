@@ -2,14 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* GLOBAL DARK THEME - Eliminates all white backgrounds */
+/* GLOBAL DARK THEME - The Void */
 html, body, #root {
   margin: 0;
   padding: 0;
   width: 100%;
   min-height: 100vh;
-  /* Deep "Midnight" Gradient */
-  background: linear-gradient(to bottom right, #0f172a, #1e1b4b) !important;
+  /* Deep Black to Midnight Purple - The Void */
+  background: linear-gradient(to bottom, #090515, #1a0b2e) !important;
   background-attachment: fixed;
   color: #ffffff;
   font-family: 'Inter', sans-serif;
@@ -234,33 +234,46 @@ html, body, #root {
     transform: translateY(-2px);
   }
   
-  /* Session Card - Base (Standard Sessions - Frosted Ice Blue/Cyan) */
+  /* Session Card - Base (Dark Liquid Glass) */
   .session-card {
-    /* Translucent "Ice" Background (Low Opacity) */
-    background: rgba(56, 189, 248, 0.12) !important;
-    /* Glass Blur Effect */
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    /* Subtle Cyan Border */
-    border: 1px solid rgba(56, 189, 248, 0.3) !important;
+    /* Dark translucent purple gradient */
+    background: linear-gradient(145deg, rgba(40, 10, 80, 0.6), rgba(20, 5, 40, 0.8)) !important;
+    /* Thick Glass Blur Effect */
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    /* Frost border for edge definition */
+    border: 1px solid rgba(190, 150, 255, 0.3) !important;
     border-radius: 12px;
-    /* Clean Shadow (No Neon Glow) */
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
-    /* Typography */
-    color: #ffffff;
+    /* Soft purple glow */
+    box-shadow: 0 4px 30px rgba(110, 0, 255, 0.15);
+    /* Typography - White for maximum contrast */
+    color: #FFFFFF;
   }
   
-  /* Session Card - Break Override (Frosted Ice Violet) */
+  .session-card:hover {
+    background: linear-gradient(145deg, rgba(50, 15, 100, 0.7), rgba(30, 10, 60, 0.85)) !important;
+    border-color: rgba(190, 150, 255, 0.5) !important;
+    box-shadow: 0 6px 40px rgba(110, 0, 255, 0.25);
+  }
+  
+  /* Session Card - Break Override (Ghostly Transparent) */
   .session-card--break {
-    /* Translucent Violet Background */
-    background: rgba(139, 92, 246, 0.12) !important;
+    /* More transparent/ghostly */
+    background: rgba(255, 255, 255, 0.05) !important;
     /* Glass Blur Effect */
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    /* Subtle Violet Border */
-    border: 1px solid rgba(139, 92, 246, 0.3) !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    /* Dashed border for visual distinction */
+    border: 1px dashed rgba(255, 255, 255, 0.2) !important;
+    /* No glow for breaks */
+    box-shadow: none;
     /* Typography */
-    color: #ffffff;
+    color: #FFFFFF;
+  }
+  
+  .session-card--break:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
   }
   
   /* Liquid Glass Card - Cyan */
@@ -298,13 +311,13 @@ html, body, #root {
   
   /* Liquid Glass Container - Dark Glass Theme */
   .liquid-glass-container {
-    background: linear-gradient(135deg, rgba(20, 20, 40, 0.6), rgba(60, 20, 80, 0.4));
+    background: linear-gradient(145deg, rgba(40, 10, 80, 0.5), rgba(20, 5, 40, 0.7));
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid rgba(190, 150, 255, 0.3);
     border-radius: 1rem;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-    color: white;
+    box-shadow: 0 4px 30px rgba(110, 0, 255, 0.1);
+    color: #FFFFFF;
   }
   
   .drag-handle {
