@@ -1,0 +1,30 @@
+1. The "White" Break Sessions (Depth & Definition)
+The Problem: In your screenshot, the light-colored "Break" cards (like Lunch/Coffee) look "flat." They blend into the background too much, making them look like empty holes rather than distinct cards.
+
+The Solution in the Prompt:
+
+border: 1px solid rgba(...): Previously, we used dashed. Changing this to solid creates a firm boundary that separates the card from the background.
+
+box-shadow: 0 4px 12px ...: This is the most important part. By adding a shadow, we simulate "elevation." It makes the white card look like it is floating slightly above the background. This is a key principle of "Material Design" and modern UI—using shadows to create hierarchy.
+
+background-color: rgba(..., 0.12): The opacity (alpha channel) is set to 0.12. 0.05 was too invisible (ghostly), and 0.2 would be too dark. 0.12 is the specific "tint" that looks like colored glass.
+
+2. The Contrast Bug (The Black Text Nightmare)
+The Problem: In your screenshot, when you opened the "Principles Reset" modal, the title text turned Black. This happens because browsers usually default to black text. If the AI didn't explicitly say "Make text white inside the modal," the browser defaults to black, which is invisible on a dark purple background.
+
+The Solution in the Prompt:
+
+!important: You will see this tag in the prompt (color: #FFFFFF !important). In CSS coding, this is a "Nuclear Option." It tells the browser: "I don't care what any other rule says, you MUST make this text white." This guarantees the text won't revert to black when you click it.
+
+Targeting Modal Title: We specifically name the component. If we just said "make text white," the AI might make everything white, including the background, which would be worse.
+
+3. The Invisible Buttons (The Header)
+The Problem: In the screenshot of the "Agenda Versions", the buttons are white text on a white/light cloud background. This creates zero contrast.
+
+The Solution in the Prompt:
+
+Solid vs. Transparent:
+
+Primary Button (New Version): We force a Solid Background (#6D28D9). You cannot have white text on a light background; you need a dark box to hold the white text.
+
+Secondary Button (Duplicate): We use a Transparent Background but add a Border. This is a standard UI pattern called a "Ghost Button." It looks clickable but less important than the main button, and the purple text/border ensures it is visible against the light background.

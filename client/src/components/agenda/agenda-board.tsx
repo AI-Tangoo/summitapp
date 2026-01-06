@@ -2477,7 +2477,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   </div>
                 </div>
               ) : (
-                <h3 className="font-bold text-slate-900 text-xl leading-tight break-words pr-2 flex-1">
+                <h3 className="font-bold text-xl leading-tight break-words pr-2 flex-1" style={{ color: '#FFFFFF', fontWeight: 700 }}>
                   {item.title}
                 </h3>
               )}

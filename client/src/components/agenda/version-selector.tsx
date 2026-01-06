@@ -805,7 +805,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                 <DialogTrigger asChild>
                   <Button 
                     size="sm" 
-                    className="bg-white/10 hover:bg-white/15 text-white font-medium px-4 py-2 rounded-xl border border-sky-400/30 hover:border-sky-400/50 shadow-lg shadow-sky-500/10 transition-all duration-200 backdrop-blur-sm"
+                    className="bg-violet-700 hover:bg-violet-800 text-white font-medium px-4 py-2 rounded-xl border border-violet-600 shadow-lg shadow-violet-500/20 transition-all duration-200"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     New Version
@@ -845,7 +845,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
                   <Button 
                     size="sm" 
                     variant="outline"
-                    className="bg-white/5 hover:bg-white/10 border-white/20 hover:border-white/30 text-white/80 hover:text-white font-medium px-4 py-2 rounded-xl transition-all duration-200 backdrop-blur-sm"
+                    className="bg-transparent hover:bg-violet-50 border-2 border-violet-600 text-violet-700 hover:text-violet-800 font-medium px-4 py-2 rounded-xl transition-all duration-200"
                   >
                     <Copy className="h-4 w-4 mr-2" />
                     Duplicate

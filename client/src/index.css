@@ -257,24 +257,25 @@ html, body, #root {
     box-shadow: 0 12px 24px rgba(88, 28, 135, 0.25);
   }
   
-  /* Session Card - Break Override (Ghost Glass - Light) */
+  /* Session Card - Break Override (Ghost Glass - Light with Depth) */
   .session-card--break {
-    /* Very faint purple tint - Ghost Glass */
-    background: rgba(139, 92, 246, 0.08) !important;
+    /* Colored glass with proper visibility - opacity 0.12 for best tint */
+    background: rgba(139, 92, 246, 0.12) !important;
     /* Glass Blur Effect */
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    /* Dashed border for visual distinction */
-    border: 1px dashed rgba(139, 92, 246, 0.3) !important;
-    /* No heavy shadow for breaks */
-    box-shadow: none;
+    /* Solid border for firm separation from background */
+    border: 1px solid rgba(139, 92, 246, 0.35) !important;
+    /* Elevation shadow for floating effect - Material Design principle */
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.15) !important;
     /* Typography - Dark Indigo for readability on light background */
     color: #4C1D95 !important;
   }
   
   .session-card--break:hover {
-    background: rgba(139, 92, 246, 0.15) !important;
-    border-color: rgba(139, 92, 246, 0.45) !important;
+    background: rgba(139, 92, 246, 0.18) !important;
+    border-color: rgba(139, 92, 246, 0.5) !important;
+    box-shadow: 0 6px 16px rgba(139, 92, 246, 0.2) !important;
   }
   
   /* Ensure all text in break cards is dark */
