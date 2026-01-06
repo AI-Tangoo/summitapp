@@ -18,13 +18,16 @@ Preferred communication style: Simple, everyday language.
 
 ### UI/UX Decisions
 - **Design System**: Shadcn/ui components built on Radix UI primitives.
-- **Styling**: Tailwind CSS with Tangoo brand colors:
-  - Primary Brand Color: #FF5321 (True Orange) - used for primary buttons, active states, and key highlights
-  - Neutral/Backgrounds: #FFFFFF (White) and #F4F4F4 (Light Grey)
-  - Text: #000000 (Black) for high contrast
-- **Typography**: Helvetica Neue font family (Regular/Bold for headlines, Light for body copy)
+- **Styling**: "Milky Glass & Deep Purple" Theme with Tailwind CSS:
+  - **Global Background**: Milky lavender base (#F8F7FC) with gradient from #EBE5FF to #F8F7FC
+  - **Hero Sections (Summit Topics Overview)**: Deep purple glass with gradient from rgba(46, 16, 101, 0.95) to rgba(88, 28, 135, 0.9), white headlines, lavender body text
+  - **Control Panels (Agenda Versions)**: Light glass with rgba(255, 255, 255, 0.6) background, purple border accents
+  - **Version Cards Active**: Dark purple (#6D28D9) with white text and neon purple glow
+  - **Session Cards (Deep Glass)**: Dark purple gradient with pure white (#FFFFFF) text for maximum contrast
+  - **Break Cards (Ghost Glass)**: Very faint purple tint (rgba(139, 92, 246, 0.08)) with dark indigo text (#4C1D95) and dashed borders
+- **Typography**: Inter font family with explicit font weights for headlines and body copy
 - **Button Styling**: Pill-shaped buttons (fully rounded corners) on the Home Landing Page
-- **Visual Design**: Clean, professional interface with the Tangoo orange brand identity
+- **Visual Design**: Premium "Milky Glass" aesthetic with deep purple accent elements
 - **Mobile Optimization**: Comprehensive mobile optimization for speaker management, including vertical button layouts, compact text sizing, and touch-friendly controls.
 
 ### Technical Implementations
