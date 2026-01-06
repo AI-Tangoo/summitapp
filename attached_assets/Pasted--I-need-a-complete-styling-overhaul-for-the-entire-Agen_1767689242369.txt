@@ -1,0 +1,69 @@
+**I need a complete styling overhaul for the entire Agenda page. The current design is disjointed and has major text readability issues. I want a 'Milky Glass & Deep Purple' aesthetic.
+
+Please apply the following strict CSS rules to these three specific sections. Do not deviate from these color codes.**
+
+1. Global Page Background (The "Milk" Base)
+Background: Change the main app container background to a very soft, off-white lavender: background-color: #F8F7FC.
+
+Texture: Add a subtle top gradient to make it feel premium: background-image: linear-gradient(to bottom, #EBE5FF 0%, #F8F7FC 40%).
+
+Result: The page should look like clean, white milk glass, not flat white paper.
+
+2. Section A: "Summit Topics Overview" (The Hero Banner)
+Container Style: This needs to anchor the page. Make it a Dark Glass element.
+
+Background: Deep vertical gradient: linear-gradient(180deg, rgba(46, 16, 101, 0.95), rgba(88, 28, 135, 0.9)).
+
+Glass Effect: backdrop-filter: blur(20px).
+
+Border: 1px solid rgba(255, 255, 255, 0.15).
+
+Shadow: Deep drop shadow: box-shadow: 0 10px 30px -10px rgba(46, 16, 101, 0.5).
+
+Typography:
+
+Headline ("Summit Topics..."): Pure White rgba(255, 255, 255, 1). Font-weight: 700.
+
+Body Text: Light Lavender rgba(233, 213, 255, 0.9). Do not use grey.
+
+3. Section B: "Agenda Versions" (The Control Panel)
+Main Container: Make this Light Glass to sit quietly on the milky background.
+
+Background: rgba(255, 255, 255, 0.6).
+
+Border: 1px solid rgba(139, 92, 246, 0.2).
+
+The Version Cards (V1, V2, Finalized):
+
+If Active/Selected: Dark Purple Background (#6D28D9) + White Text + Neon Purple Glow (box-shadow: 0 0 15px rgba(109, 40, 217, 0.4)).
+
+If Inactive: Transparent Background + Dark Purple Border (1px solid #ddd) + Dark Grey Text.
+
+4. Section C: The Agenda Grid (The Sessions)
+Crucial Logic: You must distinguish between Sessions (Talks) and Breaks (Lunch/Coffee).
+
+Type 1: The "Session" Cards (Deep Glass)
+
+Concept: These are the focal points. They must be dark and rich.
+
+Background: linear-gradient(145deg, rgba(59, 7, 100, 0.9), rgba(88, 28, 135, 0.85)).
+
+Text Color: #FFFFFF (Pure White) for both Title and Time. If the text is dark, it will be invisible.
+
+Border: 1px solid rgba(255, 255, 255, 0.2) (A frost edge).
+
+Shadow: box-shadow: 0 8px 16px rgba(88, 28, 135, 0.15).
+
+Type 2: The "Break" Cards (Ghost Glass)
+
+Concept: These should visually recede. They are just pauses in the day.
+
+Background: rgba(139, 92, 246, 0.08) (Very faint purple tint).
+
+Text Color: #4C1D95 (Dark Indigo). Do NOT use white text here, or it will disappear against the light background.
+
+Border: 1px dashed rgba(139, 92, 246, 0.3).
+
+Hover Effect: Slightly darken on hover (rgba(139, 92, 246, 0.15)).
+
+Implementation Check: Before finishing, verify that Sessions have White Text and Breaks have Dark Text. This contrast is the most important requirement.

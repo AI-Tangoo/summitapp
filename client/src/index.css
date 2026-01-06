@@ -2,16 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
-/* GLOBAL DARK THEME - The Void */
+/* GLOBAL MILKY GLASS THEME - Soft Lavender Base */
 html, body, #root {
   margin: 0;
   padding: 0;
   width: 100%;
   min-height: 100vh;
-  /* Deep Black to Midnight Purple - The Void */
-  background: linear-gradient(to bottom, #090515, #1a0b2e) !important;
+  /* Milky Glass - Soft off-white lavender with premium gradient */
+  background-color: #F8F7FC !important;
+  background-image: linear-gradient(to bottom, #EBE5FF 0%, #F8F7FC 40%) !important;
   background-attachment: fixed;
-  color: #ffffff;
+  color: #1a1a2e;
   font-family: 'Inter', sans-serif;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -113,7 +114,7 @@ html, body, #root {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-weight: 400;
     /* Background inherited from global html, body, #root rule */
-    color: #ffffff;
+    color: #1a1a2e;
     overscroll-behavior: none;
     overscroll-behavior-y: none;
     min-height: 100vh;
@@ -234,46 +235,51 @@ html, body, #root {
     transform: translateY(-2px);
   }
   
-  /* Session Card - Base (Dark Liquid Glass) */
+  /* Session Card - Base (Deep Glass - Dark Purple) */
   .session-card {
-    /* Dark translucent purple gradient */
-    background: linear-gradient(145deg, rgba(40, 10, 80, 0.6), rgba(20, 5, 40, 0.8)) !important;
-    /* Thick Glass Blur Effect */
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    /* Deep purple gradient - dark and rich */
+    background: linear-gradient(145deg, rgba(59, 7, 100, 0.9), rgba(88, 28, 135, 0.85)) !important;
+    /* Glass Blur Effect */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     /* Frost border for edge definition */
-    border: 1px solid rgba(190, 150, 255, 0.3) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
     border-radius: 12px;
-    /* Soft purple glow */
-    box-shadow: 0 4px 30px rgba(110, 0, 255, 0.15);
-    /* Typography - White for maximum contrast */
-    color: #FFFFFF;
+    /* Deep shadow */
+    box-shadow: 0 8px 16px rgba(88, 28, 135, 0.15);
+    /* Typography - Pure White for maximum contrast */
+    color: #FFFFFF !important;
   }
   
   .session-card:hover {
-    background: linear-gradient(145deg, rgba(50, 15, 100, 0.7), rgba(30, 10, 60, 0.85)) !important;
-    border-color: rgba(190, 150, 255, 0.5) !important;
-    box-shadow: 0 6px 40px rgba(110, 0, 255, 0.25);
+    background: linear-gradient(145deg, rgba(76, 29, 149, 0.95), rgba(109, 40, 217, 0.9)) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 12px 24px rgba(88, 28, 135, 0.25);
   }
   
-  /* Session Card - Break Override (Ghostly Transparent) */
+  /* Session Card - Break Override (Ghost Glass - Light) */
   .session-card--break {
-    /* More transparent/ghostly */
-    background: rgba(255, 255, 255, 0.05) !important;
+    /* Very faint purple tint - Ghost Glass */
+    background: rgba(139, 92, 246, 0.08) !important;
     /* Glass Blur Effect */
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     /* Dashed border for visual distinction */
-    border: 1px dashed rgba(255, 255, 255, 0.2) !important;
-    /* No glow for breaks */
+    border: 1px dashed rgba(139, 92, 246, 0.3) !important;
+    /* No heavy shadow for breaks */
     box-shadow: none;
-    /* Typography */
-    color: #FFFFFF;
+    /* Typography - Dark Indigo for readability on light background */
+    color: #4C1D95 !important;
   }
   
   .session-card--break:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-color: rgba(255, 255, 255, 0.3) !important;
+    background: rgba(139, 92, 246, 0.15) !important;
+    border-color: rgba(139, 92, 246, 0.45) !important;
+  }
+  
+  /* Ensure all text in break cards is dark */
+  .session-card--break * {
+    color: #4C1D95 !important;
   }
   
   /* Liquid Glass Card - Cyan */
@@ -309,15 +315,26 @@ html, body, #root {
     -webkit-backdrop-filter: blur(10px);
   }
   
-  /* Liquid Glass Container - Dark Glass Theme */
+  /* Liquid Glass Container - Hero Dark Glass Theme */
   .liquid-glass-container {
-    background: linear-gradient(145deg, rgba(40, 10, 80, 0.5), rgba(20, 5, 40, 0.7));
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(190, 150, 255, 0.3);
+    /* Deep vertical gradient for hero sections */
+    background: linear-gradient(180deg, rgba(46, 16, 101, 0.95), rgba(88, 28, 135, 0.9));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 1rem;
-    box-shadow: 0 4px 30px rgba(110, 0, 255, 0.1);
+    box-shadow: 0 10px 30px -10px rgba(46, 16, 101, 0.5);
     color: #FFFFFF;
+  }
+  
+  /* Light Glass Container - for control panels like Version Selector */
+  .light-glass-container {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    border-radius: 1rem;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.08);
   }
   
   .drag-handle {
