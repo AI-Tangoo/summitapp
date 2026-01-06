@@ -1286,20 +1286,21 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
     return (
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-        <div className="rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl" style={{ background: 'linear-gradient(145deg, rgba(40, 10, 80, 0.95), rgba(20, 5, 40, 0.98))', border: '1px solid rgba(190, 150, 255, 0.3)', boxShadow: '0 8px 40px rgba(110, 0, 255, 0.25)' }}>
-          {/* Dark Glass Header */}
-          <div className="p-6 border-b border-white/10">
+        <div className="rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl" style={{ background: 'linear-gradient(180deg, rgba(46, 16, 101, 0.95), rgba(88, 28, 135, 0.9))', border: '1px solid rgba(255, 255, 255, 0.15)', boxShadow: '0 10px 30px -10px rgba(46, 16, 101, 0.5)' }}>
+          {/* Deep Purple Glass Header */}
+          <div className="p-6 border-b border-white/15">
             <div className="flex justify-between items-start">
               <div className="flex-1 pr-4">
                 <h2 className="text-xl font-bold leading-tight text-white" style={{
-                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif'
+                  fontFamily: 'Inter, -apple-system, system-ui, sans-serif',
+                  fontWeight: 700
                 }}>
                   {session.title}
                 </h2>
               </div>
               <button
                 onClick={() => setMobileFullScreen(null)}
-                className="group p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-xl transition-all duration-200 hover:scale-105"
+                className="group p-2 text-white/70 hover:text-white hover:bg-white/15 rounded-xl transition-all duration-200 hover:scale-105"
                 title="Close"
               >
                 <X className="w-6 h-6 transition-transform group-hover:rotate-90" />
@@ -1650,9 +1651,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
       {/* Unified Sticky Header Container - Desktop only */}
       {!isMobile && (
-        <div className="sticky z-40" style={{ top: 'var(--header-height, 0px)', background: 'linear-gradient(to bottom, #090515, #1a0b2e)' }}>
-        {/* Premium Executive Header */}
-        <div className="backdrop-blur-sm px-8 py-6 flex-shrink-0" style={{ background: 'linear-gradient(145deg, rgba(40, 10, 80, 0.6), rgba(20, 5, 40, 0.8))' }}>
+        <div className="sticky z-40" style={{ top: 'var(--header-height, 0px)', background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(12px)' }}>
+        {/* Premium Executive Header - Light Glass Theme */}
+        <div className="px-8 py-6 flex-shrink-0" style={{ background: 'rgba(255, 255, 255, 0.6)', borderBottom: '1px solid rgba(139, 92, 246, 0.2)' }}>
           <div className="flex items-center justify-between">
           <div className="flex items-center space-x-6">
             <div className="flex items-center space-x-3">
@@ -1669,7 +1670,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
             
             {/* Premium View Selector */}
             <div className="flex items-center space-x-3">
-              <div className="rounded-xl p-1 shadow-sm" style={{ background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(255, 255, 255, 0.2)' }}>
+              <div className="rounded-xl p-1 shadow-sm" style={{ background: 'rgba(255, 255, 255, 0.8)', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
                 <button
                   onClick={() => setSummitView('full')}
                   className={`px-4 py-2 rounded-lg text-sm transition-all ${
@@ -1728,23 +1729,23 @@ const AgendaBoard = React.memo(function AgendaBoard({
         
         {/* Day Headers Row - Desktop only */}
         {!isMobile && (
-          <div className="bg-transparent border-b border-white/5">
+          <div className="bg-transparent border-b border-violet-200/50">
             <div className="grid" style={{ 
               gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
             }}>
               {/* Time Column Header */}
-              <div className="h-16 border-r border-white/5 bg-transparent flex items-center justify-center">
-                <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Time</div>
+              <div className="h-16 border-r border-violet-200/50 bg-transparent flex items-center justify-center">
+                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Time</div>
               </div>
               
               {/* Day Headers */}
               {filteredDays.map((dayInfo) => (
-                <div key={dayInfo.dayId} className="h-16 border-r border-white/5 bg-white/5 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                <div key={dayInfo.dayId} className="h-16 border-r border-violet-200/50 bg-violet-50/50 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full shadow-sm"></div>
+                    <div className="w-3 h-3 bg-gradient-to-br from-violet-500 to-purple-600 rounded-full shadow-sm"></div>
                     <div>
-                      <div className="font-bold text-white text-sm">{dayInfo.title}</div>
-                      <div className="text-xs text-slate-400 mt-0.5">
+                      <div className="font-bold text-gray-800 text-sm">{dayInfo.title}</div>
+                      <div className="text-xs text-gray-500 mt-0.5">
                         {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
                       </div>
                     </div>
@@ -2436,9 +2437,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
           top: `${topPosition}px`,
           height: `${estimatedContentHeight}px`,
           maxHeight: `${estimatedContentHeight}px`,
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 8px 40px rgba(110, 0, 255, 0.25)',
-          background: 'linear-gradient(145deg, rgba(40, 10, 80, 0.95), rgba(20, 5, 40, 0.98))',
-          border: '1px solid rgba(190, 150, 255, 0.3)'
+          boxShadow: '0 10px 30px -10px rgba(46, 16, 101, 0.5), 0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          background: 'linear-gradient(180deg, rgba(46, 16, 101, 0.95), rgba(88, 28, 135, 0.9))',
+          border: '1px solid rgba(255, 255, 255, 0.15)'
         }}
       >
         <div 
@@ -2451,8 +2452,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
           }}
         >
           <div className={`${isInEditMode ? 'space-y-3' : 'space-y-5'}`}>
-          {/* Dark Glass Header */}
-          <div className="border-b border-white/10 pb-4">
+          {/* Deep Purple Glass Header */}
+          <div className="border-b border-white/15 pb-4">
             <div className="flex items-start justify-between mb-3">
               {isInEditMode ? (
                 <div className="flex-1 mr-4">

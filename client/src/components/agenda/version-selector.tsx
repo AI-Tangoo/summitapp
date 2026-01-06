@@ -111,12 +111,15 @@ function SortableVersionCard({
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      style={{
+        ...style,
+        ...(isSelected ? { boxShadow: '0 0 15px rgba(109, 40, 217, 0.4)' } : {})
+      }}
       className={`
         group relative rounded-xl p-5 cursor-pointer transition-all duration-300 backdrop-blur-xl
         ${isSelected
-          ? 'bg-white/10 border border-sky-400/50 shadow-lg shadow-sky-500/20'
-          : 'bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20'
+          ? 'bg-violet-700 border border-violet-500/50 shadow-lg text-white'
+          : 'bg-transparent border border-gray-300 hover:bg-violet-50 hover:border-violet-300 text-gray-700'
         }
         ${isHidden ? 'opacity-60' : ''}
         ${isDragging ? 'z-50 rotate-3 scale-105' : ''}
@@ -143,14 +146,14 @@ function SortableVersionCard({
       <div className="flex items-start justify-between mb-4 ml-6">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <div className={`p-2 rounded-lg transition-colors duration-200 ${isSelected ? 'bg-sky-500/20' : 'bg-white/10 group-hover:bg-white/15'}`}>
-              <Calendar className={`h-4 w-4 ${isSelected ? 'text-sky-400' : 'text-white/70'}`} />
+            <div className={`p-2 rounded-lg transition-colors duration-200 ${isSelected ? 'bg-white/20' : 'bg-violet-100 group-hover:bg-violet-200'}`}>
+              <Calendar className={`h-4 w-4 ${isSelected ? 'text-white' : 'text-violet-600'}`} />
             </div>
             <div>
-              <h3 className={`font-semibold transition-colors duration-200 ${isSelected ? 'text-white' : 'text-white/90'}`}>
+              <h3 className={`font-semibold transition-colors duration-200 ${isSelected ? 'text-white' : 'text-gray-800'}`}>
                 {version.name}
               </h3>
-              <p className={`text-xs mt-0.5 ${isSelected ? 'text-sky-300' : 'text-white/50'}`}>
+              <p className={`text-xs mt-0.5 ${isSelected ? 'text-white/80' : 'text-gray-500'}`}>
                 Summit planning version
               </p>
             </div>
@@ -163,7 +166,7 @@ function SortableVersionCard({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 w-8 p-0 hover:bg-white/10 text-white/60 hover:text-white rounded-lg transition-all duration-200"
+              className={`h-8 w-8 p-0 rounded-lg transition-all duration-200 ${isSelected ? 'hover:bg-white/20 text-white/80 hover:text-white' : 'hover:bg-violet-100 text-gray-500 hover:text-violet-700'}`}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -727,12 +730,12 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
   if (isMobile) {
     return (
       <div className="mb-6 mx-4">
-        <div className="liquid-glass-container rounded-2xl p-4">
+        <div className="light-glass-container rounded-2xl p-4">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-sky-500/20 rounded-lg border border-sky-500/30">
-              <Calendar className="h-4 w-4 text-sky-400" />
+            <div className="p-2 bg-violet-100 rounded-lg border border-violet-200">
+              <Calendar className="h-4 w-4 text-violet-600" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Agenda Version</h3>
+            <h3 className="text-lg font-semibold text-gray-800">Agenda Version</h3>
           </div>
           
           {/* Simple Version Dropdown for Mobile */}
@@ -784,16 +787,16 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
 
   return (
     <div className="mb-8" style={{ scrollBehavior: 'auto' }}>
-      {/* Elegant Version Management Header - Dark Glass Theme */}
-      <div className="liquid-glass-container rounded-2xl p-6">
+      {/* Elegant Version Management Header - Light Glass Theme */}
+      <div className="light-glass-container rounded-2xl p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-sky-500/20 rounded-lg border border-sky-500/30">
-              <Calendar className="h-5 w-5 text-sky-400" />
+            <div className="p-2 bg-violet-100 rounded-lg border border-violet-200">
+              <Calendar className="h-5 w-5 text-violet-600" />
             </div>
             <div>
-              <h3 className="text-xl font-semibold text-white">Agenda Versions</h3>
-              <p className="text-sm text-white/60 mt-0.5">Manage your summit planning versions</p>
+              <h3 className="text-xl font-semibold text-gray-800">Agenda Versions</h3>
+              <p className="text-sm text-gray-500 mt-0.5">Manage your summit planning versions</p>
             </div>
           </div>
           {canManageVersions && (

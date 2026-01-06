@@ -262,10 +262,10 @@ export default function Agenda() {
 
   return (
     <main className="container mx-auto p-4 sm:p-6 lg:p-8 min-h-screen">
-      {/* Introduction Section - Dark Glass Theme */}
-      <section className="liquid-glass-container p-6 mb-8 text-center">
-        <h2 className="text-3xl font-bold bg-gradient-to-r from-sky-400 to-cyan-300 bg-clip-text text-transparent">Summit Topics Overview</h2>
-        <p className="mt-4 max-w-4xl mx-auto text-white/70">
+      {/* Introduction Section - Hero Dark Glass Theme */}
+      <section className="liquid-glass-container p-8 mb-8 text-center">
+        <h2 className="text-3xl font-bold text-white" style={{ fontWeight: 700 }}>Summit Topics Overview</h2>
+        <p className="mt-4 max-w-4xl mx-auto" style={{ color: 'rgba(233, 213, 255, 0.9)' }}>
           The 2026 Summit brings together the entire Tangoo team for a program of strategic sessions, leadership conversations, practical AI learning, and team-building experiences. Everything contributes to one shared goal: strengthening clarity, connection, and capability as we enter 2026.
         </p>
       </section>
