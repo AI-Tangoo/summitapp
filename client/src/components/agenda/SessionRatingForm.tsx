@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Star } from "lucide-react";
-import type { SessionRating } from "@shared/schema";
 
 interface SessionRatingFormProps {
   sessionId: number;
@@ -13,42 +11,25 @@ interface SessionRatingFormProps {
 }
 
 export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRatingFormProps) {
-  const [score, setScore] = useState<number>(0);
-  const [hoveredScore, setHoveredScore] = useState<number>(0);
-  const [comment, setComment] = useState("");
-  const [isExpanded, setIsExpanded] = useState(false);
-  const queryClient = useQueryClient();
+  const [rating, setRating] = useState<number>(0);
+  const [hoveredRating, setHoveredRating] = useState<number>(0);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
   const { toast } = useToast();
 
-  const { data: userRating, isLoading } = useQuery<SessionRating | null>({
-    queryKey: ['/api/sessions', sessionId, 'ratings', 'user'],
-    queryFn: async () => {
-      const response = await fetch(`/api/sessions/${sessionId}/ratings/user`, {
-        credentials: 'include'
-      });
-      if (!response.ok) return null;
-      return response.json();
-    }
-  });
-
   const submitRatingMutation = useMutation({
-    mutationFn: async (data: { score: number; comment: string }) => {
-      const response = await apiRequest(`/api/sessions/${sessionId}/ratings`, {
+    mutationFn: async (ratingValue: number) => {
+      const response = await apiRequest('/api/ratings', {
         method: 'POST',
-        body: JSON.stringify(data)
+        body: JSON.stringify({ sessionId, rating: ratingValue })
       });
       return response;
     },
-    onSuccess: (newRating) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sessions', sessionId, 'ratings', 'user'] });
-      queryClient.setQueryData(['/api/sessions', sessionId, 'ratings', 'user'], newRating);
+    onSuccess: () => {
+      setHasSubmitted(true);
       toast({
-        title: "Rating Submitted",
-        description: "Thank you for your feedback!"
+        title: "Thank You!",
+        description: "Your rating has been submitted successfully."
       });
-      setScore(0);
-      setComment("");
-      setIsExpanded(false);
     },
     onError: () => {
       toast({
@@ -60,166 +41,100 @@ export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRa
   });
 
   const handleSubmit = () => {
-    if (score === 0) {
+    if (rating === 0) {
       toast({
         title: "Rating Required",
-        description: "Please select a score between 1 and 10.",
+        description: "Please select a star rating (1-5).",
         variant: "destructive"
       });
       return;
     }
-    submitRatingMutation.mutate({ score, comment });
+    submitRatingMutation.mutate(rating);
   };
 
-  if (isLoading) {
+  if (hasSubmitted) {
     return (
       <div className="border-t border-slate-100 pt-4 mt-4">
-        <div className="animate-pulse h-8 bg-slate-100 rounded"></div>
-      </div>
-    );
-  }
-
-  if (userRating && !isExpanded) {
-    return (
-      <div className="border-t border-slate-100 pt-4 mt-4">
-        <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center space-x-2">
-              <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
-                <Star className="w-3 h-3 text-amber-600 fill-amber-600" />
-              </div>
-              <span className="font-medium text-xs text-slate-500 uppercase">Your Rating</span>
+        <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
+          <div className="flex items-center justify-center space-x-2">
+            <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
+              <svg className="w-4 h-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setScore(userRating.score);
-                setComment(userRating.comment || "");
-                setIsExpanded(true);
-              }}
-              className="text-xs text-amber-600 hover:text-amber-700"
-              data-testid="button-edit-rating"
-            >
-              Edit
-            </Button>
+            <span className="font-medium text-green-700">Thank you for your feedback!</span>
           </div>
-          <div className="flex items-center space-x-3">
-            <div className="flex items-center">
-              {[...Array(10)].map((_, i) => (
-                <Star
-                  key={i}
-                  className={`w-4 h-4 ${i < userRating.score ? 'text-amber-500 fill-amber-500' : 'text-slate-200'}`}
-                />
-              ))}
-            </div>
-            <span className="font-bold text-amber-700">{userRating.score}/10</span>
+          <div className="flex justify-center mt-2">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                className="w-6 h-6"
+                style={{
+                  color: star <= rating ? '#F59E0B' : '#D1D5DB',
+                  fill: star <= rating ? '#F59E0B' : 'none'
+                }}
+              />
+            ))}
           </div>
-          {userRating.comment && (
-            <p className="text-sm text-slate-600 mt-2 italic">"{userRating.comment}"</p>
-          )}
         </div>
-      </div>
-    );
-  }
-
-  if (!isExpanded) {
-    return (
-      <div className="border-t border-slate-100 pt-4 mt-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setIsExpanded(true)}
-          className="w-full bg-amber-50 border-amber-200 hover:bg-amber-100 text-amber-700"
-          data-testid="button-rate-session"
-        >
-          <Star className="w-3 h-3 mr-1" />
-          Rate This Session
-        </Button>
       </div>
     );
   }
 
   return (
     <div className="border-t border-slate-100 pt-4 mt-4">
-      <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
         <div className="flex items-center space-x-2 mb-4">
-          <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
-            <Star className="w-3 h-3 text-amber-600" />
-          </div>
-          <span className="font-medium text-xs text-slate-500 uppercase">Rate Session</span>
+          <Star className="w-5 h-5 text-amber-500" style={{ fill: '#F59E0B' }} />
+          <span className="font-medium text-sm text-gray-700">Rate This Session</span>
         </div>
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Score (1-10) <span className="text-red-500">*</span>
-            </label>
-            <div className="flex items-center space-x-1">
-              {[...Array(10)].map((_, i) => {
-                const starValue = i + 1;
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setScore(starValue)}
-                    onMouseEnter={() => setHoveredScore(starValue)}
-                    onMouseLeave={() => setHoveredScore(0)}
-                    className="p-1 transition-transform hover:scale-110 focus:outline-none"
-                    data-testid={`star-rating-${starValue}`}
-                  >
-                    <Star
-                      className={`w-6 h-6 transition-colors ${
-                        starValue <= (hoveredScore || score)
-                          ? 'text-amber-500 fill-amber-500'
-                          : 'text-slate-200 hover:text-amber-200'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-              {(score > 0 || hoveredScore > 0) && (
-                <span className="ml-2 font-bold text-amber-700">
-                  {hoveredScore || score}/10
-                </span>
-              )}
+          <div className="flex justify-center">
+            {[1, 2, 3, 4, 5].map((starValue) => (
+              <button
+                key={starValue}
+                type="button"
+                onClick={() => setRating(starValue)}
+                onMouseEnter={() => setHoveredRating(starValue)}
+                onMouseLeave={() => setHoveredRating(0)}
+                className="p-1 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-amber-300 rounded"
+                style={{ 
+                  width: '44px', 
+                  height: '44px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+                aria-label={`Rate ${starValue} stars`}
+              >
+                <Star
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    color: starValue <= (hoveredRating || rating) ? '#F59E0B' : '#D1D5DB',
+                    fill: starValue <= (hoveredRating || rating) ? '#F59E0B' : 'none',
+                    transition: 'all 0.15s ease'
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+
+          {(rating > 0 || hoveredRating > 0) && (
+            <div className="text-center">
+              <span className="font-bold text-amber-600 text-lg">
+                {hoveredRating || rating} / 5
+              </span>
             </div>
-          </div>
+          )}
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Comment (optional)
-            </label>
-            <Textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Share your thoughts about this session..."
-              className="resize-none"
-              rows={3}
-              data-testid="input-rating-comment"
-            />
-          </div>
-
-          <div className="flex justify-end space-x-2">
+          <div className="flex justify-center">
             <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setIsExpanded(false);
-                setScore(0);
-                setComment("");
-              }}
-              disabled={submitRatingMutation.isPending}
-              data-testid="button-cancel-rating"
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
               onClick={handleSubmit}
-              disabled={score === 0 || submitRatingMutation.isPending}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
-              data-testid="button-submit-rating"
+              disabled={rating === 0 || submitRatingMutation.isPending}
+              className="bg-amber-500 hover:bg-amber-600 text-white font-medium px-6 py-2 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ backgroundColor: '#F59E0B' }}
             >
               {submitRatingMutation.isPending ? 'Submitting...' : 'Submit Rating'}
             </Button>
