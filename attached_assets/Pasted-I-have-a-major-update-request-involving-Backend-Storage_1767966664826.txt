@@ -1,0 +1,104 @@
+I have a major update request involving Backend Storage, Admin Permissions, Deep Linking, and Mobile UI repairs. Please execute these steps in the exact order below to ensure nothing breaks.
+
+Phase 1: Backend & Database (The Ratings System)
+Context: We need to store anonymous ratings for sessions.
+
+Action: Create/Update the database schema.
+
+New Table: Create a table named session_ratings.
+
+id: Primary Key (UUID or Auto-inc).
+
+session_id: String/Int (Foreign Key linking to your Session ID).
+
+rating: Integer (Strictly 1 to 5).
+
+created_at: Timestamp.
+
+API Endpoint: Create a POST endpoint (e.g., /api/ratings) that accepts { sessionId, rating }.
+
+Security: Allow anonymous access (no login required for posting).
+
+Validation: Ensure rating is between 1 and 5.
+
+Phase 2: The Admin Dashboard (Restricted Access)
+Context: Only Admins and Super Admins should see the results.
+
+Action: Create a new page route /admin/ratings.
+
+Access Control: Wrap this page in your existing Admin Guard/Authentication check. If user.role !== 'admin', redirect to Home.
+
+Data Fetching: Create a GET endpoint that aggregates the data using SQL/Backend logic (do not calculate on client).
+
+Query: Group by session_id.
+
+Select: session_name, COUNT(id) as total_votes, AVG(rating) as average_score.
+
+UI Layout: Create a clean, light-themed table displaying:
+
+Session Name
+
+Average Score: Display as a number (e.g., "4.5") AND visually as Star Icons.
+
+Vote Count: (e.g., "(120 votes)").
+
+Sort: Default sort by Highest Average Rating.
+
+Phase 3: Frontend Integration (The 5-Star System)
+Context: The current rating UI is broken on mobile (10 stars, invisible).
+
+Action: Update the SessionModal component.
+
+Star Logic: Enforce a strict 5-Star limit. Remove any 10-star logic.
+
+Visuals:
+
+Color: Use Gold/Amber (#F59E0B) for filled stars. Grey (#D1D5DB) for empty stars.
+
+Size: Set star size to 32px with a hit-area of 44px (for easy mobile tapping).
+
+Interaction: When the user taps a star and clicks "Submit":
+
+Send data to the new API.
+
+Show a "Thank You" toast message.
+
+Disable the button to prevent spamming.
+
+Phase 4: Deep Linking (QR Code Logic)
+Context: Users will scan a QR code to rate a specific session.
+
+Action: Add URL Parameter handling to the main Agenda Page.
+
+Logic: On page load, check for ?sessionId=XYZ in the URL.
+
+Trigger: If found, automatically open the Modal for that session ID.
+
+Scroll: Smoothly scroll the view to that session's time slot so the user is oriented.
+
+Phase 5: Critical UI Repairs (Mobile & Modal)
+Context: The Mobile view looks flat, and the Desktop Modal has contrast bugs.
+
+Action: Apply these strict CSS overrides:
+
+The Popup Modal (White Design):
+
+The Modal Container must be Pure White (#FFFFFF).
+
+Typography: Title and Body text must be Dark Grey/Black (to be readable on white).
+
+Close Button: Change the "X" icon to Dark Grey (currently invisible white-on-white).
+
+The Agenda Cards (Purple Design):
+
+Ensure the cards behind the modal (in the grid) remain Deep Purple. Do not make the grid cards white.
+
+Mobile Parity (@media max-width: 768px):
+
+Force Sessions to use the Deep Purple Gradient (linear-gradient(135deg, #4C1D95, #6D28D9)).
+
+Force Breaks (Lunch/Coffee) to use Light Lavender (rgba(139, 92, 246, 0.18)) with a Solid Purple Border.
+
+Ensure Stars in the mobile modal are clearly visible (Gold on White).
+
+Execute these changes now. Start with the Database schema.

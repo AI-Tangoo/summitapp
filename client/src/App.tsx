@@ -16,6 +16,7 @@ import SpeakerDetail from "@/pages/speaker-detail";
 import Notifications from "@/pages/notifications";
 import Admin from "@/pages/admin";
 import ColorManagement from "@/pages/color-management";
+import AdminRatings from "@/pages/admin-ratings";
 import NotFound from "@/pages/not-found";
 import Join from "@/pages/join";
 import Landing from "@/pages/landing";
@@ -74,6 +75,12 @@ function Router() {
       <Route path="/admin/colors">
         <ProtectedRoute requiredRole="admin">
           <ColorManagement />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/admin/ratings">
+        <ProtectedRoute requiredRole="admin">
+          <AdminRatings />
         </ProtectedRoute>
       </Route>
       

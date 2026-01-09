@@ -38,7 +38,7 @@ import { getCostReport } from "./middleware/cost-monitoring";
 import { nanoid } from "nanoid";
 import { db } from "./db";
 import { agendaVersions } from "@shared/schema";
-import { eq, asc, and } from "drizzle-orm";
+import { eq, asc, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -1473,66 +1473,70 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     }
   });
 
-  // Session Rating API routes (All authenticated users)
-  app.get('/api/sessions/:sessionId/ratings', isAuthenticated, async (req, res) => {
+  // ============ ANONYMOUS SESSION RATINGS API ============
+  // POST /api/ratings - Anonymous rating submission (no auth required)
+  app.post('/api/ratings', async (req, res) => {
+    try {
+      const { sessionId, rating } = req.body;
+      
+      // Validate rating is between 1-5
+      const validatedData = insertSessionRatingSchema.parse({
+        sessionId: parseInt(sessionId),
+        rating: rating
+      });
+
+      // Insert new anonymous rating
+      const newRating = await db.insert(sessionRatings).values(validatedData).returning();
+      res.status(201).json({ success: true, rating: newRating[0] });
+    } catch (error) {
+      console.error("Error submitting anonymous rating:", error);
+      res.status(400).json({ error: "Failed to submit rating. Rating must be between 1 and 5." });
+    }
+  });
+
+  // GET /api/admin/ratings - Admin-only aggregated ratings dashboard
+  app.get('/api/admin/ratings', isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      // Aggregate ratings by session with SQL for performance
+      const aggregatedRatings = await db.execute(sql`
+        SELECT 
+          ai.id as session_id,
+          ai.title as session_name,
+          ai.day_id,
+          av.name as version_name,
+          COUNT(sr.id) as total_votes,
+          COALESCE(ROUND(AVG(sr.rating)::numeric, 2), 0) as average_score
+        FROM agenda_items ai
+        LEFT JOIN session_ratings sr ON ai.id = sr.session_id
+        LEFT JOIN agenda_versions av ON ai.version_id = av.id
+        GROUP BY ai.id, ai.title, ai.day_id, av.name
+        HAVING COUNT(sr.id) > 0
+        ORDER BY average_score DESC, total_votes DESC
+      `);
+      
+      res.json(aggregatedRatings.rows);
+    } catch (error) {
+      console.error("Error fetching aggregated ratings:", error);
+      res.status(500).json({ error: "Failed to fetch ratings data" });
+    }
+  });
+
+  // Legacy endpoints for backward compatibility
+  app.get('/api/sessions/:sessionId/ratings', async (req, res) => {
     try {
       const { sessionId } = req.params;
       const ratings = await db.select().from(sessionRatings).where(eq(sessionRatings.sessionId, parseInt(sessionId)));
-      res.json(ratings);
+      
+      // Calculate aggregate for this session
+      const totalVotes = ratings.length;
+      const averageScore = totalVotes > 0 
+        ? Math.round((ratings.reduce((sum, r) => sum + r.rating, 0) / totalVotes) * 100) / 100
+        : 0;
+      
+      res.json({ ratings, totalVotes, averageScore });
     } catch (error) {
       console.error("Error fetching session ratings:", error);
       res.status(500).json({ error: "Failed to fetch ratings" });
-    }
-  });
-
-  app.get('/api/sessions/:sessionId/ratings/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const { sessionId } = req.params;
-      const userId = req.user.claims.sub;
-      const userRating = await db.select().from(sessionRatings)
-        .where(and(eq(sessionRatings.sessionId, parseInt(sessionId)), eq(sessionRatings.userId, userId)))
-        .limit(1);
-      res.json(userRating[0] || null);
-    } catch (error) {
-      console.error("Error fetching user rating:", error);
-      res.status(500).json({ error: "Failed to fetch user rating" });
-    }
-  });
-
-  app.post('/api/sessions/:sessionId/ratings', isAuthenticated, async (req: any, res) => {
-    try {
-      const { sessionId } = req.params;
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      const validatedData = insertSessionRatingSchema.parse({
-        sessionId: parseInt(sessionId),
-        userId,
-        userEmail: user?.email || '',
-        score: req.body.score,
-        comment: req.body.comment || null
-      });
-
-      // Check if user already rated this session
-      const existingRating = await db.select().from(sessionRatings)
-        .where(and(eq(sessionRatings.sessionId, parseInt(sessionId)), eq(sessionRatings.userId, userId)))
-        .limit(1);
-
-      if (existingRating.length > 0) {
-        // Update existing rating
-        const updated = await db.update(sessionRatings)
-          .set({ score: validatedData.score, comment: validatedData.comment, updatedAt: new Date() })
-          .where(eq(sessionRatings.id, existingRating[0].id))
-          .returning();
-        res.json(updated[0]);
-      } else {
-        // Create new rating
-        const newRating = await db.insert(sessionRatings).values(validatedData).returning();
-        res.status(201).json(newRating[0]);
-      }
-    } catch (error) {
-      console.error("Error submitting session rating:", error);
-      res.status(400).json({ error: "Failed to submit rating" });
     }
   });
 
