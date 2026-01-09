@@ -1495,6 +1495,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 <MobileSessionSuggestionDialog session={session} />
               </div>
             )}
+
+            {/* Session Rating Form - Mobile */}
+            <SessionRatingForm sessionId={session.id} sessionTitle={session.title} />
           </div>
         </div>
       </div>
