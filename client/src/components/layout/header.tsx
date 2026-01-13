@@ -20,7 +20,7 @@ export default function Header() {
     { path: "/speakers", label: "Speakers", icon: Users, requireAuth: true, requireRole: 'contributor' },
     { path: "/notifications", label: "Notifications", icon: Bell, requireAuth: true, requireRole: 'approver' },
     { path: "/admin", label: "Admin", icon: Shield, requireAuth: true, requireRole: 'admin' },
-    { path: "/admin-ratings", label: "Session Feedback", icon: Star, requireAuth: true, requireRole: 'admin' },
+    { path: "/admin/ratings", label: "Session Feedback", icon: Star, requireAuth: true, requireRole: 'admin' },
   ];
 
   const visibleNavItems = navItems.filter(item => {
