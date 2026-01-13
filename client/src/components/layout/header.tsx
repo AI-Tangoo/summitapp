@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Shield, LogOut, Home, Calendar, Users, Bell, Settings } from "lucide-react";
+import { Shield, LogOut, Home, Calendar, Users, Bell, Settings, Star } from "lucide-react";
 
 export default function Header() {
   const [location] = useLocation();
@@ -20,6 +20,7 @@ export default function Header() {
     { path: "/speakers", label: "Speakers", icon: Users, requireAuth: true, requireRole: 'contributor' },
     { path: "/notifications", label: "Notifications", icon: Bell, requireAuth: true, requireRole: 'approver' },
     { path: "/admin", label: "Admin", icon: Shield, requireAuth: true, requireRole: 'admin' },
+    { path: "/admin-ratings", label: "Session Feedback", icon: Star, requireAuth: true, requireRole: 'admin' },
   ];
 
   const visibleNavItems = navItems.filter(item => {

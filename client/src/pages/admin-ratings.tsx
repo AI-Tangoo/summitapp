@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { Star, BarChart3, ArrowLeft, TrendingUp, MessageSquare, User, Clock } from "lucide-react";
+import { Star, BarChart3, ArrowLeft, TrendingUp, MessageSquare, User, Clock, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useState } from "react";
 
 interface AggregatedRating {
   session_id: number;
@@ -24,20 +26,21 @@ interface DetailedRating {
   version_name: string;
 }
 
-function StarRating({ rating }: { rating: number }) {
-  const fullStars = Math.floor(rating);
-  const hasHalfStar = rating % 1 >= 0.5;
+interface GroupedRatings {
+  [sessionName: string]: DetailedRating[];
+}
+
+function StarRating({ rating, size = "md" }: { rating: number; size?: "sm" | "md" }) {
+  const starSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
   
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((star) => (
         <Star
           key={star}
-          className={`w-5 h-5 ${
-            star <= fullStars
+          className={`${starSize} ${
+            star <= rating
               ? 'fill-amber-400 text-amber-400'
-              : star === fullStars + 1 && hasHalfStar
-              ? 'fill-amber-400/50 text-amber-400'
               : 'fill-gray-200 text-gray-300'
           }`}
         />
@@ -54,6 +57,86 @@ function formatDate(dateString: string) {
     hour: '2-digit',
     minute: '2-digit'
   });
+}
+
+function SessionGroup({ sessionName, ratings }: { sessionName: string; ratings: DetailedRating[] }) {
+  const [isOpen, setIsOpen] = useState(true);
+  const avgScore = ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length;
+  
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-4">
+      <CollapsibleTrigger asChild>
+        <div 
+          className="w-full flex items-center justify-between p-4 bg-gradient-to-r from-violet-100 to-purple-50 rounded-t-xl cursor-pointer hover:from-violet-200 hover:to-purple-100 transition-colors border border-violet-200"
+        >
+          <div className="flex items-center gap-3">
+            {isOpen ? <ChevronDown className="w-5 h-5 text-violet-600" /> : <ChevronRight className="w-5 h-5 text-violet-600" />}
+            <div>
+              <h3 className="font-semibold text-gray-800 text-left">{sessionName}</h3>
+              <p className="text-xs text-gray-500">{ratings[0]?.version_name} • {ratings[0]?.day_id}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <StarRating rating={Math.round(avgScore)} size="sm" />
+              <span className="font-bold text-violet-700">{avgScore.toFixed(1)}</span>
+            </div>
+            <span className="px-3 py-1 bg-violet-200 text-violet-700 rounded-full text-sm font-medium">
+              {ratings.length} {ratings.length === 1 ? 'rating' : 'ratings'}
+            </span>
+          </div>
+        </div>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="border border-t-0 border-violet-200 rounded-b-xl overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="text-left py-3 px-4 font-semibold text-gray-600 text-sm">Score</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-600 text-sm">Feedback</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-600 text-sm">User</th>
+                <th className="text-left py-3 px-4 font-semibold text-gray-600 text-sm">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ratings.map((rating, idx) => (
+                <tr 
+                  key={rating.id} 
+                  className={`border-t border-gray-100 hover:bg-violet-50/30 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}
+                >
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <StarRating rating={rating.rating} size="sm" />
+                      <span className="font-bold text-violet-700">{rating.rating}/5</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    {rating.feedback ? (
+                      <p className="text-sm text-gray-700 italic max-w-md">"{rating.feedback}"</p>
+                    ) : (
+                      <span className="text-gray-400 text-sm">No feedback provided</span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">{rating.user_email || 'Anonymous'}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-500">{formatDate(rating.created_at)}</span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
 }
 
 export default function AdminRatingsPage() {
@@ -74,6 +157,15 @@ export default function AdminRatingsPage() {
     queryKey: ['/api/admin/ratings/details'],
     enabled: isAdmin,
   });
+
+  const groupedRatings: GroupedRatings = detailedRatings?.reduce((acc, rating) => {
+    const key = rating.session_name || 'Unknown Session';
+    if (!acc[key]) {
+      acc[key] = [];
+    }
+    acc[key].push(rating);
+    return acc;
+  }, {} as GroupedRatings) || {};
 
   if (userLoading) {
     return (
@@ -105,7 +197,7 @@ export default function AdminRatingsPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom, #EBE5FF, #F8F7FC)' }}>
+    <div className="min-h-screen pt-20" style={{ background: 'linear-gradient(to bottom, #EBE5FF, #F8F7FC)' }}>
       <div className="max-w-6xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
@@ -120,24 +212,52 @@ export default function AdminRatingsPage() {
             <div>
               <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
                 <BarChart3 className="w-8 h-8 text-violet-600" />
-                Session Ratings Dashboard
+                Session Feedback Dashboard
               </h1>
-              <p className="text-gray-500 mt-1">View aggregated and individual feedback from attendees</p>
+              <p className="text-gray-500 mt-1">View and analyze attendee feedback grouped by session</p>
             </div>
           </div>
         </div>
 
-        <Tabs defaultValue="summary" className="space-y-6">
+        <Tabs defaultValue="grouped" className="space-y-6">
           <TabsList className="bg-white/60 border border-violet-200">
+            <TabsTrigger value="grouped" className="data-[state=active]:bg-violet-100">
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Grouped by Session
+            </TabsTrigger>
             <TabsTrigger value="summary" className="data-[state=active]:bg-violet-100">
               <TrendingUp className="w-4 h-4 mr-2" />
-              Summary
-            </TabsTrigger>
-            <TabsTrigger value="details" className="data-[state=active]:bg-violet-100">
-              <MessageSquare className="w-4 h-4 mr-2" />
-              Individual Ratings
+              Summary Table
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="grouped">
+            <div 
+              className="rounded-2xl p-6 shadow-lg"
+              style={{ 
+                background: 'rgba(255, 255, 255, 0.8)',
+                backdropFilter: 'blur(12px)',
+                border: '1px solid rgba(139, 92, 246, 0.2)'
+              }}
+            >
+              <h2 className="text-xl font-bold text-gray-800 mb-6">Individual Ratings Grouped by Session</h2>
+              {detailedLoading ? (
+                <div className="text-center py-12 text-gray-500">Loading ratings data...</div>
+              ) : Object.keys(groupedRatings).length === 0 ? (
+                <div className="text-center py-12">
+                  <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-500 text-lg">No ratings submitted yet</p>
+                  <p className="text-gray-400 text-sm mt-2">Ratings will appear here once attendees start providing feedback</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {Object.entries(groupedRatings).map(([sessionName, ratings]) => (
+                    <SessionGroup key={sessionName} sessionName={sessionName} ratings={ratings} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
 
           <TabsContent value="summary">
             <div 
@@ -192,7 +312,7 @@ export default function AdminRatingsPage() {
                           </td>
                           <td className="py-4 px-4">
                             <div className="flex justify-center">
-                              <StarRating rating={parseFloat(rating.average_score)} />
+                              <StarRating rating={Math.round(parseFloat(rating.average_score))} />
                             </div>
                           </td>
                           <td className="py-4 px-4 text-center">
@@ -204,78 +324,6 @@ export default function AdminRatingsPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="details">
-            <div 
-              className="rounded-2xl p-6 shadow-lg"
-              style={{ 
-                background: 'rgba(255, 255, 255, 0.8)',
-                backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(139, 92, 246, 0.2)'
-              }}
-            >
-              <h2 className="text-xl font-bold text-gray-800 mb-4">Individual Ratings</h2>
-              {detailedLoading ? (
-                <div className="text-center py-12 text-gray-500">Loading individual ratings...</div>
-              ) : !detailedRatings || detailedRatings.length === 0 ? (
-                <div className="text-center py-12">
-                  <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500 text-lg">No individual ratings yet</p>
-                  <p className="text-gray-400 text-sm mt-2">Individual ratings will appear here as they are submitted</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {detailedRatings.map((rating) => (
-                    <div 
-                      key={rating.id}
-                      className="bg-white/60 border border-violet-100 rounded-xl p-4 hover:shadow-md transition-shadow"
-                    >
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
-                          <div className="font-medium text-gray-800">{rating.session_name}</div>
-                          <div className="text-xs text-gray-400 mt-0.5">
-                            {rating.version_name} • {dayLabels[rating.day_id] || rating.day_id}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center gap-1">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <Star
-                                key={star}
-                                className={`w-4 h-4 ${
-                                  star <= rating.rating
-                                    ? 'fill-amber-400 text-amber-400'
-                                    : 'fill-gray-200 text-gray-300'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          <span className="font-bold text-violet-700">{rating.rating}/5</span>
-                        </div>
-                      </div>
-                      
-                      {rating.feedback && (
-                        <div className="bg-violet-50/50 rounded-lg p-3 mb-3">
-                          <p className="text-sm text-gray-700 italic">"{rating.feedback}"</p>
-                        </div>
-                      )}
-                      
-                      <div className="flex items-center gap-4 text-xs text-gray-500">
-                        <div className="flex items-center gap-1">
-                          <User className="w-3 h-3" />
-                          {rating.user_email || 'Anonymous'}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {formatDate(rating.created_at)}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
                 </div>
               )}
             </div>
