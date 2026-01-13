@@ -1801,56 +1801,42 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 return parseTime(a.startTime) - parseTime(b.startTime);
               });
 
-              return sortedItems.map((session: AgendaItem) => (
-                <div
-                  key={session.id}
-                  onClick={() => setMobileFullScreen(session.id.toString())}
-                  className="backdrop-blur-sm rounded-2xl shadow-lg p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl session-card"
-                  style={{
-                    borderLeftColor: session.color === 'Cherry Red' ? '#dc2626' : 
-                                   session.color === 'Sunset Orange' ? '#ea580c' : 
-                                   session.color === 'Golden Yellow' ? '#d97706' : 
-                                   session.color === 'Fresh Green' ? '#16a34a' : 
-                                   session.color === 'Ocean Blue' ? '#2563eb' : 
-                                   session.color === 'Royal Purple' ? '#9333ea' : 
-                                   session.color === 'Dusty Rose' ? '#e11d48' : 
-                                   session.color === 'Teal Blue' ? '#0891b2' : 
-                                   session.color === 'Lime Green' ? '#84cc16' : 
-                                   session.color === 'Coral Pink' ? '#f97316' : 
-                                   session.color === 'Lavender' ? '#8b5cf6' : 
-                                   session.color === 'Sky Blue' ? '#0ea5e9' : 
-                                   session.color === 'Mint Green' ? '#10b981' : 
-                                   session.color === 'Peach' ? '#fb7185' : 
-                                   session.color === 'Olive Green' ? '#65a30d' : 
-                                   session.color === 'Deep Charcoal' ? '#374151' : '#3b82f6',
-                    borderLeftWidth: '5px'
-                  }}
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <h3 className="font-bold text-slate-800 text-lg flex-1 pr-3 leading-tight">
-                      {session.title}
-                    </h3>
-                    <div className="text-right text-sm text-slate-500 flex-shrink-0 bg-slate-50 rounded-lg px-3 py-2">
-                      <div className="font-semibold text-slate-700">{session.startTime}</div>
-                      {session.endTime && (
-                        <div className="text-xs">to {session.endTime}</div>
-                      )}
+              return sortedItems.map((session: AgendaItem) => {
+                const sessionTitle = (session.title || '').toLowerCase();
+                const isBreakSession = sessionTitle.includes('break') || sessionTitle.includes('coffee') || sessionTitle.includes('lunch') || sessionTitle.includes('dinner') || sessionTitle.includes('networking') || sessionTitle.includes('refreshment');
+                
+                return (
+                  <div
+                    key={session.id}
+                    onClick={() => setMobileFullScreen(session.id.toString())}
+                    className={`rounded-2xl shadow-lg p-5 active:scale-95 transition-all duration-200 cursor-pointer hover:shadow-xl session-card ${isBreakSession ? 'session-card--break' : ''}`}
+                  >
+                    <div className="flex justify-between items-start mb-3">
+                      <h3 className="font-bold text-lg flex-1 pr-3 leading-tight">
+                        {session.title}
+                      </h3>
+                      <div className={`text-right text-sm flex-shrink-0 rounded-lg px-3 py-2 ${isBreakSession ? 'bg-violet-100/50' : 'bg-white/20'}`}>
+                        <div className="font-semibold">{session.startTime}</div>
+                        {session.endTime && (
+                          <div className="text-xs opacity-80">to {session.endTime}</div>
+                        )}
+                      </div>
                     </div>
+                    
+                    {session.facilitator && (
+                      <div className={`text-sm mb-3 rounded-lg p-3 ${isBreakSession ? 'bg-violet-100/30' : 'bg-white/10'}`}>
+                        <span className="font-semibold">Facilitator:</span> {session.facilitator}
+                      </div>
+                    )}
+                    
+                    {session.objective && (
+                      <div className="text-sm leading-relaxed line-clamp-3 opacity-90">
+                        {session.objective}
+                      </div>
+                    )}
                   </div>
-                  
-                  {session.facilitator && (
-                    <div className="text-sm text-slate-600 mb-3 bg-slate-50/60 rounded-lg p-3">
-                      <span className="font-semibold text-slate-700">Facilitator:</span> {session.facilitator}
-                    </div>
-                  )}
-                  
-                  {session.objective && (
-                    <div className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                      {session.objective}
-                    </div>
-                  )}
-                </div>
-              ));
+                );
+              });
             })()}
           </div>
         </div>
