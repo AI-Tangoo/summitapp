@@ -3,7 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Star } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Star, ChevronDown, ChevronUp } from "lucide-react";
 
 interface SessionRatingFormProps {
   sessionId: number;
@@ -13,14 +14,16 @@ interface SessionRatingFormProps {
 export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRatingFormProps) {
   const [rating, setRating] = useState<number>(0);
   const [hoveredRating, setHoveredRating] = useState<number>(0);
+  const [feedback, setFeedback] = useState<string>("");
+  const [showFeedback, setShowFeedback] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const { toast } = useToast();
 
   const submitRatingMutation = useMutation({
-    mutationFn: async (ratingValue: number) => {
+    mutationFn: async (data: { rating: number; feedback: string }) => {
       const response = await apiRequest('/api/ratings', {
         method: 'POST',
-        body: JSON.stringify({ sessionId, rating: ratingValue })
+        body: JSON.stringify({ sessionId, rating: data.rating, feedback: data.feedback || null })
       });
       return response;
     },
@@ -49,7 +52,7 @@ export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRa
       });
       return;
     }
-    submitRatingMutation.mutate(rating);
+    submitRatingMutation.mutate({ rating, feedback });
   };
 
   if (hasSubmitted) {
@@ -127,6 +130,34 @@ export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRa
                 {hoveredRating || rating} / 5
               </span>
             </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowFeedback(!showFeedback)}
+            className="flex items-center justify-center w-full text-sm text-gray-500 hover:text-gray-700 py-2"
+          >
+            {showFeedback ? (
+              <>
+                <ChevronUp className="w-4 h-4 mr-1" />
+                Hide feedback
+              </>
+            ) : (
+              <>
+                <ChevronDown className="w-4 h-4 mr-1" />
+                Add feedback (optional)
+              </>
+            )}
+          </button>
+
+          {showFeedback && (
+            <Textarea
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Share your thoughts about this session..."
+              className="resize-none min-h-[80px] text-sm"
+              maxLength={500}
+            />
           )}
 
           <div className="flex justify-center">

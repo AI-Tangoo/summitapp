@@ -98,11 +98,14 @@ export const summitButtons = pgTable("summit_buttons", {
   index("idx_summit_buttons_position").on(table.position),
 ]);
 
-// Session ratings table for anonymous user feedback on agenda items
+// Session ratings table for user feedback on agenda items (supports anonymous and authenticated)
 export const sessionRatings = pgTable("session_ratings", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").references(() => agendaItems.id, { onDelete: "cascade" }).notNull(),
   rating: integer("rating").notNull(), // 1-5 star rating (strictly enforced)
+  feedback: text("feedback"), // Optional feedback comment
+  userId: varchar("user_id"), // Optional - null for anonymous ratings
+  userEmail: varchar("user_email"), // Optional - null for anonymous ratings
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => [
   index("idx_session_ratings_session").on(table.sessionId),
@@ -113,6 +116,9 @@ export const insertSessionRatingSchema = createInsertSchema(sessionRatings).omit
   createdAt: true,
 }).extend({
   rating: z.number().int().min(1).max(5, "Rating must be between 1 and 5"),
+  feedback: z.string().optional(),
+  userId: z.string().optional(),
+  userEmail: z.string().optional(),
 });
 
 export type InsertSessionRating = z.infer<typeof insertSessionRatingSchema>;

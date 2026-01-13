@@ -1473,23 +1473,35 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     }
   });
 
-  // ============ ANONYMOUS SESSION RATINGS API ============
-  // POST /api/ratings - Anonymous rating submission (no auth required)
-  app.post('/api/ratings', async (req, res) => {
+  // ============ SESSION RATINGS API ============
+  // POST /api/ratings - Rating submission (supports both anonymous and authenticated)
+  app.post('/api/ratings', async (req: any, res) => {
     try {
-      const { sessionId, rating } = req.body;
+      const { sessionId, rating, feedback } = req.body;
+      
+      // Get user info if authenticated
+      let userId = null;
+      let userEmail = null;
+      if (req.isAuthenticated && req.isAuthenticated() && req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+        const user = await storage.getUser(userId);
+        userEmail = user?.email || null;
+      }
       
       // Validate rating is between 1-5
       const validatedData = insertSessionRatingSchema.parse({
         sessionId: parseInt(sessionId),
-        rating: rating
+        rating: rating,
+        feedback: feedback || null,
+        userId: userId,
+        userEmail: userEmail
       });
 
-      // Insert new anonymous rating
+      // Insert new rating
       const newRating = await db.insert(sessionRatings).values(validatedData).returning();
       res.status(201).json({ success: true, rating: newRating[0] });
     } catch (error) {
-      console.error("Error submitting anonymous rating:", error);
+      console.error("Error submitting rating:", error);
       res.status(400).json({ error: "Failed to submit rating. Rating must be between 1 and 5." });
     }
   });
@@ -1518,6 +1530,33 @@ ${Object.entries(notes.sessions).map(([sessionId, note]: [string, any]) => `- Se
     } catch (error) {
       console.error("Error fetching aggregated ratings:", error);
       res.status(500).json({ error: "Failed to fetch ratings data" });
+    }
+  });
+
+  // GET /api/admin/ratings/details - Admin-only individual ratings list
+  app.get('/api/admin/ratings/details', isAuthenticated, requireRole(['admin', 'super_admin']), async (req, res) => {
+    try {
+      const detailedRatings = await db.execute(sql`
+        SELECT 
+          sr.id,
+          sr.rating,
+          sr.feedback,
+          sr.user_email,
+          sr.created_at,
+          ai.title as session_name,
+          ai.day_id,
+          av.name as version_name
+        FROM session_ratings sr
+        LEFT JOIN agenda_items ai ON sr.session_id = ai.id
+        LEFT JOIN agenda_versions av ON ai.version_id = av.id
+        ORDER BY sr.created_at DESC
+        LIMIT 100
+      `);
+      
+      res.json(detailedRatings.rows);
+    } catch (error) {
+      console.error("Error fetching detailed ratings:", error);
+      res.status(500).json({ error: "Failed to fetch ratings details" });
     }
   });
 
