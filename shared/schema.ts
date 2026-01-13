@@ -116,9 +116,9 @@ export const insertSessionRatingSchema = createInsertSchema(sessionRatings).omit
   createdAt: true,
 }).extend({
   rating: z.number().int().min(1).max(5, "Rating must be between 1 and 5"),
-  feedback: z.string().optional(),
-  userId: z.string().optional(),
-  userEmail: z.string().optional(),
+  feedback: z.string().nullable().optional(),
+  userId: z.string().nullable().optional(),
+  userEmail: z.string().nullable().optional(),
 });
 
 export type InsertSessionRating = z.infer<typeof insertSessionRatingSchema>;
