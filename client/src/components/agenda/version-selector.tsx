@@ -431,20 +431,27 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
   });
   
   // Use external versions for public viewers, fetched versions for authenticated users
-  const versions = isPublicViewer ? (externalVersions || []) : fetchedVersions;
+  // CRITICAL: Always ensure versions is an array to prevent .map errors
+  const rawVersions = isPublicViewer ? externalVersions : fetchedVersions;
+  const versions = Array.isArray(rawVersions) ? rawVersions : [];
 
   // Update local versions when backend versions change
   React.useEffect(() => {
-    if (versions.length > 0) {
+    if (Array.isArray(versions) && versions.length > 0) {
       setLocalVersions(versions);
     }
   }, [versions]);
 
   // Use local versions if available, fallback to versions from backend
-  const displayVersions = localVersions.length > 0 ? localVersions : versions;
+  // CRITICAL: Always ensure displayVersions is an array
+  const displayVersions = Array.isArray(localVersions) && localVersions.length > 0 
+    ? localVersions 
+    : (Array.isArray(versions) ? versions : []);
 
-  // Log versions when they change
-  console.log(`📋 Frontend: Currently showing ${displayVersions.length} versions:`, displayVersions.map((v: AgendaVersion) => `${v.id}:${v.name}(${v.status})`));
+  // Log versions when they change (with safety check)
+  if (Array.isArray(displayVersions)) {
+    console.log(`📋 Frontend: Currently showing ${displayVersions.length} versions:`, displayVersions.map((v: AgendaVersion) => `${v.id}:${v.name}(${v.status})`));
+  }
 
   const createVersionMutation = useMutation({
     mutationFn: async (name: string) => {
