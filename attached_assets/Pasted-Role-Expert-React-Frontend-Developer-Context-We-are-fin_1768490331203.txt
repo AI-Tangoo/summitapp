@@ -1,0 +1,123 @@
+Role: Expert React/Frontend Developer Context: We are finalizing the "LevelUp Summit 2026" application. We need to implement a strict role-based entry system (Admin vs. Guest), fix scrolling issues on mobile, refine the desktop layout, and update specific UI terminology.
+
+Please execute the following 6 Tasks sequentially.
+
+Task 1: Landing Page Restructuring & Entry Logic
+Target Platform: All Devices (Global) Reference: Screenshot 2026-01-15 at 15.23.12.jpg (Landing Page)
+
+Remove Subtitle Text:
+
+Locate the landing page component.
+
+Delete the following paragraph text entirely: "For the Executive Leadership and Project Teams of Tangoo. Streamlining decision-making for a faster, more effective planning process."
+
+Ensure the title "LevelUp Summit 2026" remains centered and prominent.
+
+Button Visibility Logic (Guest View):
+
+By default (when a user visits the site and is not logged in), Hide the following buttons: "View Keynote Speakers", "Launch Miro Canvas", "Open ClickUp", "Summit - Budget".
+
+The ONLY visible button for a standard user should be "Launch Agenda Planner".
+
+Implement "Admin Login" Button:
+
+Add a new secondary button labeled "Admin Login" below the "Launch Agenda Planner" button.
+
+Behavior: Clicking this button routes the user to the Login screen.
+
+Routing Logic:
+
+Guest Action: If "Launch Agenda Planner" is clicked, route directly to /agenda. Do not trigger authentication. Set app state to role: 'guest'.
+
+Admin Action: If "Admin Login" is clicked -> Login Success -> Route to /agenda. Set app state to role: 'admin'.
+
+Task 2: Agenda View - Permission Handling
+Target Platform: All Devices Reference: Screenshot 2026-01-15 at 15.31.18.jpg
+
+Conditional Rendering:
+
+Wrap administrative UI elements in a permission check (e.g., if (user.role === 'admin')).
+
+Elements to Hide for Guests:
+
+The "+ Add Session" button in the top header.
+
+Any "Edit" (pencil) or "Delete" icons on individual event cards.
+
+The "Admin" settings or dashboard links in the navigation bar.
+
+Ensure Guests have a strictly Read-Only view of the calendar.
+
+Task 3: Mobile Scrolling & Layout Fixes
+Target Platform: Mobile Only Reference: Screenshot 2026-01-15 at 15.33.53.jpg (Mobile Drawer/Agenda)
+
+Fix Vertical Overflow:
+
+Currently, the agenda list cuts off at the bottom of the screen, making the last events inaccessible.
+
+Inspect the container wrapping the list of events for the day.
+
+Remove any fixed height: 100vh or max-height constraints that do not account for the bottom navigation bar or browser chrome.
+
+Apply padding-bottom: 80px (or sufficient space) to the scrollable container to ensure the final event card clears the bottom edge of the screen.
+
+Ensure overflow-y: scroll is applied to the event list container, not the entire page body, to support proper momentum scrolling.
+
+Task 4: Desktop Calendar Refinements
+Target Platform: PC / Desktop Only Reference: Screenshot 2026-01-15 at 15.31.18.jpg & Screenshot 2026-01-15 at 15.28.37.jpg
+
+Sticky Date Headers:
+
+Locate the column headers (e.g., the purple banner saying "Day 2: Jan 20").
+
+Apply CSS position: sticky.
+
+Set top: [height_of_navbar]px (calculate the exact pixel height of the white top navigation bar).
+
+Set z-index: 10 to ensure the header slides over the event cards as the user scrolls down the page.
+
+Result: The user must always see which Day column they are looking at, even at the bottom of the page.
+
+Remove Empty Morning Space:
+
+Analyze the grid rendering logic. Currently, it renders empty rows for 7:00 AM and 8:00 AM.
+
+Change the start time logic: Instead of hardcoding start = 07:00, dynamically calculate the start time based on the earliest event in the visible days (e.g., if the first event is 09:15, start the grid at 09:00).
+
+Remove the visual gap at the top of the calendar.
+
+Fix "Core Summit (3 Days)" Filter:
+
+Functionality: Connect the "Core Summit (3 Days)" toggle button to the state. When active, filter the visible days array to exclude non-core days (e.g., Day 1 and Day 5).
+
+Layout Response: When the filter is active and fewer columns are shown, modify the CSS Grid/Flex columns to expand.
+
+Result: The 3 remaining days must stretch to fill 100% of the screen width, eliminating the empty white space on the right side shown in Screenshot 2026-01-15 at 15.28.37.jpg.
+
+Task 5: Event Modal Visibility Fix
+Target Platform: PC & Mobile Reference: Screenshot 2026-01-15 at 15.33.53.jpg (Purple Modal)
+
+Text Contrast Update:
+
+Locate the Event Details Modal component.
+
+Target the paragraph text inside the "DESCRIPTION" section.
+
+The current text color is too dark against the purple background.
+
+Force the CSS color to White (#FFFFFF) or a very light gray (#F0F0F0) to ensure readability.
+
+Task 6: Terminology Update ("Feedforward")
+Target Platform: All Devices Reference: Screenshot 2026-01-15 at 15.28.37.jpg (Top Right Header)
+
+Global Text Replacement:
+
+Search the codebase for the string "Feedback".
+
+Replace all user-facing instances with "Feedforward".
+
+specifically targeting:
+
+The "Session Feedback" button in the top navigation bar (change to "Session Feedforward").
+
+Any labels inside the Event Modal that allow users to rate or comment on sessions.
