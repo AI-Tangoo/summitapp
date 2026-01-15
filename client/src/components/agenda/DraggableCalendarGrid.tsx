@@ -37,9 +37,9 @@ interface DayInfo {
 
 const PIXELS_PER_HOUR = 160;
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
-const VIEW_START_MINUTES = 6 * 60;
+const VIEW_START_MINUTES = 8 * 60;
 const MIN_TILE_HEIGHT = 50;
-const TOTAL_HOURS = 18;
+const TOTAL_HOURS = 16;
 
 const DAY_TITLES: Record<string, string> = {
   'day-1': 'Day 1: Jan 19',
@@ -423,7 +423,7 @@ export default function DraggableCalendarGrid({
         const newMinutes = originalStartMinutes + minutesDelta;
 
         const snappedMinutes = snapToIncrement(newMinutes, snapIncrement);
-        const clampedMinutes = Math.max(6 * 60, Math.min(23 * 60, snappedMinutes));
+        const clampedMinutes = Math.max(8 * 60, Math.min(23 * 60, snappedMinutes));
 
         setDragPreviewTime(minutesToTime(clampedMinutes));
         setDragPreviewDay(overData.dayId);
@@ -513,8 +513,8 @@ export default function DraggableCalendarGrid({
         >
           <div className="border-r border-white/5 bg-transparent">
             {Array.from({ length: TOTAL_HOURS }, (_, i) => {
-              const hour = 6 + i;
-              const showTimeLabel = hour !== 6;
+              const hour = 8 + i;
+              const showTimeLabel = hour !== 8;
               
               return (
                 <div key={hour} className="h-40 border-b border-white/5 px-2 relative">

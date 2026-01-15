@@ -65,7 +65,7 @@ export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRa
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span className="font-medium text-green-700">Thank you for your feedback!</span>
+            <span className="font-medium text-green-700">Thank you for your feedforward!</span>
           </div>
           <div className="flex justify-center mt-2">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -140,12 +140,12 @@ export default function SessionRatingForm({ sessionId, sessionTitle }: SessionRa
             {showFeedback ? (
               <>
                 <ChevronUp className="w-4 h-4 mr-1" />
-                Hide feedback
+                Hide feedforward
               </>
             ) : (
               <>
                 <ChevronDown className="w-4 h-4 mr-1" />
-                Add feedback (optional)
+                Add feedforward (optional)
               </>
             )}
           </button>

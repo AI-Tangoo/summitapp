@@ -1858,23 +1858,21 @@ const AgendaBoard = React.memo(function AgendaBoard({
         /* Static Desktop Calendar Grid */
         <div className="flex-1 overflow-auto bg-transparent">
         <div className="grid relative" style={{ 
-          // Change 80 to 160
-          minHeight: `${18 * 160 + 64}px`,
+          minHeight: `${16 * 160 + 64}px`,
           gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
         }}>
-          {/* Compact Time Column */}
+          {/* Compact Time Column - starts from 8AM */}
           <div className="border-r border-white/5 bg-transparent">
-            {Array.from({ length: 18 }, (_, i) => {
-              const hour = 6 + i;
+            {Array.from({ length: 16 }, (_, i) => {
+              const hour = 8 + i;
               const hourNumber = hour.toString();
               
-              // Don't show the 6 AM label (first hour)
-              const showTimeLabel = hour !== 6;
+              // Don't show the 8 AM label (first hour)
+              const showTimeLabel = hour !== 8;
               
               return (
-                // Change h-20 to h-40
-                <div key={hour} className="h-40 border-b border-white/5 px-2 relative"> {/* Changed h-20 to h-40 */}
-                  {/* Hour number only - centered on the hour line (skip 6) */}
+                <div key={hour} className="h-40 border-b border-white/5 px-2 relative">
+                  {/* Hour number only - centered on the hour line (skip 8) */}
                   {showTimeLabel && (
                     <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                       <div className="text-lg font-semibold text-slate-400 leading-none">
@@ -1893,16 +1891,16 @@ const AgendaBoard = React.memo(function AgendaBoard({
           {filteredDays.map((dayInfo) => (
             <div key={dayInfo.dayId} className="border-r border-white/5 relative bg-transparent overflow-visible">
               
-              {/* Refined Time Grid - Extended to 18 hours (6 AM to 11 PM) */}
-              {Array.from({ length: 18 }, (_, i) => (
+              {/* Refined Time Grid - 16 hours (8 AM to 11 PM) */}
+              {Array.from({ length: 16 }, (_, i) => (
                 <div key={i} className="h-40 border-b border-white/5"></div>
               ))}
               
               {/* Premium Session Blocks - Precise Time-Based Positioning with Collision Detection */}
               {(() => {
-                const pixelsPerHour = 160; // 80px per hour
-                const pixelsPerMinute = pixelsPerHour / 60; // ~1.33px per minute
-                const viewStartMinutes = 6 * 60; // 6:00 AM in minutes
+                const pixelsPerHour = 160;
+                const pixelsPerMinute = pixelsPerHour / 60;
+                const viewStartMinutes = 8 * 60; // 8:00 AM in minutes
                 const minTileHeight = 40; // Minimum height for readability
 
                 // Step 1: Calculate precise timing for each session - FORCE FRESH CONVERSION
@@ -2621,36 +2619,36 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
               </div>
             ) : (
-              // Display Mode - Comprehensive Information Display
-              <div className="space-y-4 text-sm">
+              // Display Mode - Comprehensive Information Display (White text on dark purple)
+              <div className="space-y-4 text-sm text-white">
                 {/* Timing Information */}
                 <div className="grid grid-cols-2 gap-4">
                   {/* Start Time - Always show */}
                   {item.startTime && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-5 h-5 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </div>
                       <div>
-                        <div className="font-medium text-xs text-slate-500 uppercase">Start Time</div>
-                        <div className="font-semibold">{item.startTime}</div>
+                        <div className="font-medium text-xs uppercase" style={{ color: '#E0D0FF' }}>Start Time</div>
+                        <div className="font-semibold text-white">{item.startTime}</div>
                       </div>
                     </div>
                   )}
                   
                   {/* End Time - Only show if exists */}
                   {item.endTime && (
-                    <div className="flex items-center space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-red-100 to-red-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-5 h-5 bg-red-500/20 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </div>
                       <div>
-                        <div className="font-medium text-xs text-slate-500 uppercase">End Time</div>
-                        <div className="font-semibold">{item.endTime}</div>
+                        <div className="font-medium text-xs uppercase" style={{ color: '#E0D0FF' }}>End Time</div>
+                        <div className="font-semibold text-white">{item.endTime}</div>
                       </div>
                     </div>
                   )}
@@ -2658,29 +2656,29 @@ const AgendaBoard = React.memo(function AgendaBoard({
 
                 {/* Duration and Facilitator */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center space-x-2 text-slate-600">
-                    <div className="w-5 h-5 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center">
-                      <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-5 h-5 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
                     <div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Duration</div>
-                      <div className="font-semibold">{item.duration} minutes</div>
+                      <div className="font-medium text-xs uppercase" style={{ color: '#E0D0FF' }}>Duration</div>
+                      <div className="font-semibold text-white">{item.duration} minutes</div>
                     </div>
                   </div>
                   
                   {/* Facilitator - Only show if exists */}
                   {item.facilitator && item.facilitator.trim() && (
-                    <div className="flex items-start space-x-2 text-slate-600">
-                      <div className="w-5 h-5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <svg className="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex items-start space-x-2">
+                      <div className="w-5 h-5 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <svg className="w-3 h-3 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-xs text-slate-500 uppercase">Facilitator</div>
-                        <div className="font-semibold break-words leading-tight">{item.facilitator}</div>
+                        <div className="font-medium text-xs uppercase" style={{ color: '#E0D0FF' }}>Facilitator</div>
+                        <div className="font-semibold text-white break-words leading-tight">{item.facilitator}</div>
                       </div>
                     </div>
                   )}
@@ -2690,14 +2688,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 {item.objective && (
                   <div className="space-y-2">
                     <div className="flex items-center space-x-2">
-                      <div className="w-5 h-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="w-5 h-5 bg-amber-500/20 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Learning Objectives</div>
+                      <div className="font-medium text-xs uppercase" style={{ color: '#E0D0FF' }}>Learning Objectives</div>
                     </div>
-                    <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
+                    <div className="pl-7 text-white/90 text-sm leading-relaxed break-words">
                       {renderRichText(item.objective)}
                     </div>
                   </div>
@@ -2707,14 +2705,14 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 {item.description && (
                   <div className="space-y-2">
                     <div className="flex items-center space-x-2">
-                      <div className="w-5 h-5 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-lg flex items-center justify-center">
-                        <svg className="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="w-5 h-5 bg-indigo-500/20 rounded-lg flex items-center justify-center">
+                        <svg className="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                       </div>
-                      <div className="font-medium text-xs text-slate-500 uppercase">Description</div>
+                      <div className="font-medium text-xs uppercase" style={{ color: '#E0D0FF' }}>Description</div>
                     </div>
-                    <div className="pl-7 text-slate-700 text-sm leading-relaxed break-words">
+                    <div className="pl-7 text-white/90 text-sm leading-relaxed break-words">
                       {renderRichText(item.description)}
                     </div>
                   </div>
