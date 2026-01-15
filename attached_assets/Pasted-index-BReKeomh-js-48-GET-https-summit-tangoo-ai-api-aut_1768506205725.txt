@@ -1,0 +1,111 @@
+index-BReKeomh.js:48  GET https://summit.tangoo.ai/api/auth/user 401 (Unauthorized)
+(anonymous) @ index-BReKeomh.js:48
+i @ index-BReKeomh.js:48
+g @ index-BReKeomh.js:48
+start @ index-BReKeomh.js:48
+fetch @ index-BReKeomh.js:48
+Bu @ index-BReKeomh.js:48
+onSubscribe @ index-BReKeomh.js:48
+subscribe @ index-BReKeomh.js:48
+(anonymous) @ index-BReKeomh.js:48
+yD @ index-BReKeomh.js:38
+jg @ index-BReKeomh.js:40
+ec @ index-BReKeomh.js:40
+DN @ index-BReKeomh.js:40
+da @ index-BReKeomh.js:38
+EB @ index-BReKeomh.js:40
+xa @ index-BReKeomh.js:40
+GD @ index-BReKeomh.js:40
+k @ index-BReKeomh.js:25
+_ @ index-BReKeomh.js:25
+index-BReKeomh.js:830 Agenda query state: {isLoading: false, itemsCount: 'NOT_ARRAY', hasData: false, dataType: 'undefined', error: undefined, …}
+index-BReKeomh.js:418 🔧 Version selector sensors initialized: 2
+index-BReKeomh.js:418 📋 Frontend: Currently showing 0 versions: []
+index-BReKeomh.js:830 Agenda query state: {isLoading: false, itemsCount: 'NOT_ARRAY', hasData: false, dataType: 'undefined', error: undefined, …}
+index-BReKeomh.js:418 🔧 Version selector sensors initialized: 2
+index-BReKeomh.js:418 📋 Frontend: Currently showing 0 versions: []
+index-BReKeomh.js:830 Agenda query state: {isLoading: true, itemsCount: 'NOT_ARRAY', hasData: false, dataType: 'undefined', error: undefined, …}
+index-BReKeomh.js:418 🔧 Version selector sensors initialized: 2
+index-BReKeomh.js:418 📋 Frontend: Currently showing 0 versions: []
+index-BReKeomh.js:830 🔄 Fetching agenda data - endpoint: /api/agenda/public version: 38 isPublicViewer: true
+index-BReKeomh.js:40 TypeError: d.map is not a function
+    at SG (index-BReKeomh.js:413:36152)
+    at uw (index-BReKeomh.js:38:17018)
+    at Hv (index-BReKeomh.js:40:3139)
+    at tP (index-BReKeomh.js:40:44833)
+    at ZD (index-BReKeomh.js:40:39790)
+    at CB (index-BReKeomh.js:40:39718)
+    at Qp (index-BReKeomh.js:40:39570)
+    at t0 (index-BReKeomh.js:40:35934)
+    at DN (index-BReKeomh.js:40:36738)
+    at da (index-BReKeomh.js:38:3279)
+Uv @ index-BReKeomh.js:40
+RD.n.callback @ index-BReKeomh.js:40
+fN @ index-BReKeomh.js:38
+TN @ index-BReKeomh.js:40
+QD @ index-BReKeomh.js:40
+SB @ index-BReKeomh.js:40
+EB @ index-BReKeomh.js:40
+xa @ index-BReKeomh.js:40
+DN @ index-BReKeomh.js:40
+da @ index-BReKeomh.js:38
+(anonymous) @ index-BReKeomh.js:40
+setTimeout
+s @ index-BReKeomh.js:48
+o @ index-BReKeomh.js:48
+batch @ index-BReKeomh.js:48
+ki @ index-BReKeomh.js:48
+setData @ index-BReKeomh.js:48
+onSuccess @ index-BReKeomh.js:48
+f @ index-BReKeomh.js:48
+Promise.then
+g @ index-BReKeomh.js:48
+start @ index-BReKeomh.js:48
+fetch @ index-BReKeomh.js:48
+Bu @ index-BReKeomh.js:48
+onSubscribe @ index-BReKeomh.js:48
+subscribe @ index-BReKeomh.js:48
+(anonymous) @ index-BReKeomh.js:48
+yD @ index-BReKeomh.js:38
+jg @ index-BReKeomh.js:40
+ec @ index-BReKeomh.js:40
+DN @ index-BReKeomh.js:40
+da @ index-BReKeomh.js:38
+EB @ index-BReKeomh.js:40
+xa @ index-BReKeomh.js:40
+GD @ index-BReKeomh.js:40
+k @ index-BReKeomh.js:25
+_ @ index-BReKeomh.js:25
+index-BReKeomh.js:413 Uncaught TypeError: d.map is not a function
+    at SG (index-BReKeomh.js:413:36152)
+    at uw (index-BReKeomh.js:38:17018)
+    at Hv (index-BReKeomh.js:40:3139)
+    at tP (index-BReKeomh.js:40:44833)
+    at ZD (index-BReKeomh.js:40:39790)
+    at CB (index-BReKeomh.js:40:39718)
+    at Qp (index-BReKeomh.js:40:39570)
+    at t0 (index-BReKeomh.js:40:35934)
+    at DN (index-BReKeomh.js:40:36738)
+    at da (index-BReKeomh.js:38:3279)
+SG @ index-BReKeomh.js:413
+uw @ index-BReKeomh.js:38
+Hv @ index-BReKeomh.js:40
+tP @ index-BReKeomh.js:40
+ZD @ index-BReKeomh.js:40
+CB @ index-BReKeomh.js:40
+Qp @ index-BReKeomh.js:40
+t0 @ index-BReKeomh.js:40
+DN @ index-BReKeomh.js:40
+da @ index-BReKeomh.js:38
+(anonymous) @ index-BReKeomh.js:40
+setTimeout
+s @ index-BReKeomh.js:48
+o @ index-BReKeomh.js:48
+batch @ index-BReKeomh.js:48
+ki @ index-BReKeomh.js:48
+setData @ index-BReKeomh.js:48
+onSuccess @ index-BReKeomh.js:48
+f @ index-BReKeomh.js:48
+Promise.then
+g @ index-BReKeomh.js:48
+start @

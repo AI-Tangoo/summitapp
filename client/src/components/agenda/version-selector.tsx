@@ -65,6 +65,9 @@ interface AgendaVersion {
 interface VersionSelectorProps {
   selectedVersionId?: number;
   onVersionChange: (versionId: number) => void;
+  // Optional: pass versions from parent to avoid duplicate queries for public viewers
+  externalVersions?: AgendaVersion[];
+  isPublicViewer?: boolean;
 }
 
 // Sortable Version Card Component
@@ -296,7 +299,7 @@ function SortableVersionCard({
   );
 }
 
-export function VersionSelector({ selectedVersionId, onVersionChange }: VersionSelectorProps) {
+export function VersionSelector({ selectedVersionId, onVersionChange, externalVersions, isPublicViewer = false }: VersionSelectorProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -396,7 +399,8 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
     },
   });
 
-  const { data: versions = [] } = useQuery<AgendaVersion[]>({
+  // For public viewers, use external versions from parent - don't make authenticated requests
+  const { data: fetchedVersions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],
     queryFn: async () => {
       // Use cache-busting timestamp to ensure fresh data
@@ -418,12 +422,16 @@ export function VersionSelector({ selectedVersionId, onVersionChange }: VersionS
       
       return await response.json();
     },
-    enabled: canViewVersions,
+    // Disable for public viewers - they use externalVersions from parent
+    enabled: canViewVersions && !isPublicViewer,
     staleTime: 0, // Always treat as stale to force fresh data
     gcTime: 0, // Don't cache data
     refetchOnWindowFocus: true, // Refetch when window regains focus
     refetchOnMount: true, // Always refetch on mount
   });
+  
+  // Use external versions for public viewers, fetched versions for authenticated users
+  const versions = isPublicViewer ? (externalVersions || []) : fetchedVersions;
 
   // Update local versions when backend versions change
   React.useEffect(() => {

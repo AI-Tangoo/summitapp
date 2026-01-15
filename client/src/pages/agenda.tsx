@@ -312,6 +312,8 @@ export default function Agenda() {
           // Change version - React Query will automatically refetch with new key
           setSelectedVersionId(newVersionId);
         }}
+        externalVersions={availableVersions}
+        isPublicViewer={isPublicViewer}
       />
 
       {/* Mobile Overall Suggestion Button for Contributors */}
