@@ -86,6 +86,8 @@ interface DraggableSessionTileProps {
   isTransitioning?: boolean;
   onClick?: (e: React.MouseEvent) => void;
   isDragDisabled?: boolean;
+  columnIndex?: number;
+  columnCount?: number;
 }
 
 function DraggableSessionTile({
@@ -95,7 +97,9 @@ function DraggableSessionTile({
   gradients,
   isTransitioning,
   onClick,
-  isDragDisabled
+  isDragDisabled,
+  columnIndex = 0,
+  columnCount = 1
 }: DraggableSessionTileProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `session-${item.id}`,
@@ -106,11 +110,15 @@ function DraggableSessionTile({
   const sessionTitle = (item.title || '').toLowerCase();
   const isBreakSession = sessionTitle.includes('break') || sessionTitle.includes('coffee') || sessionTitle.includes('lunch') || sessionTitle.includes('dinner') || sessionTitle.includes('networking') || sessionTitle.includes('refreshment');
 
+  // Calculate horizontal positioning for overlapping sessions
+  const tileWidthPercent = columnCount > 1 ? `calc(100% / ${columnCount} - 2px)` : 'calc(100% - 4px)';
+  const leftPositionPercent = columnCount > 1 ? `calc((100% / ${columnCount}) * ${columnIndex} + 2px)` : '2px';
+
   const style: React.CSSProperties = {
     position: 'absolute',
     top: `${topPosition}px`,
-    left: '2px',
-    right: '2px',
+    left: leftPositionPercent,
+    width: tileWidthPercent,
     height: `${height}px`,
     minHeight: '1px',
     boxSizing: 'border-box',
@@ -419,7 +427,7 @@ export default function DraggableCalendarGrid({
         const totalPixelsMoved = delta.y;
 
         // Convert the original start time to minutes
-        const originalStartMinutes = timeToMinutes(activeDragItem.startTime);
+        const originalStartMinutes = timeToMinutes(activeDragItem.startTime || '09:00');
 
         // Calculate how many minutes we've moved based on pixels
         const minutesDelta = Math.round(totalPixelsMoved / PIXELS_PER_MINUTE);
@@ -459,7 +467,7 @@ export default function DraggableCalendarGrid({
     // ---------------------------------------------------------
 
     // 1. Get the item's ORIGINAL starting time in minutes (e.g., 9:00 = 540 mins)
-    const originalStartMinutes = timeToMinutes(item.startTime);
+    const originalStartMinutes = timeToMinutes(item.startTime || '09:00');
 
     // 2. Calculate how many minutes dragging 'delta.y' pixels equals
     // Example: If I moved down 80px, and 80px is 1 hour, I moved +60 minutes.
@@ -554,32 +562,94 @@ export default function DraggableCalendarGrid({
                 />
               ))}
 
-              {dayInfo.items?.map((item, index) => {
-                const { topPosition, height } = calculateSessionPosition(
-                  item, 
-                  dayInfo.startTime, 
-                  index, 
-                  dayInfo.items
-                );
-                
-                return (
-                  <DraggableSessionTile
-                    key={item.id}
-                    item={item}
-                    topPosition={topPosition}
-                    height={height}
-                    gradients={getItemGradients(item.color || 'blue')}
-                    isTransitioning={isTransitioning}
-                    isDragDisabled={isReadOnly || !canEditContent}
-                    onClick={(e) => {
-                      if (onItemClick) {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        onItemClick(item, dayInfo.dayId, rect);
+              {/* Overlap detection and positioning logic */}
+              {(() => {
+                // Step 1: Calculate timing for each session
+                const sessionTimes = dayInfo.items?.map((item, index) => {
+                  const { topPosition, height, startTimeMinutes } = calculateSessionPosition(
+                    item,
+                    dayInfo.startTime,
+                    index,
+                    dayInfo.items
+                  );
+                  return {
+                    ...item,
+                    index,
+                    topPosition,
+                    height,
+                    startTimeMinutes,
+                    endTimeMinutes: startTimeMinutes + item.duration
+                  };
+                }) || [];
+
+                // Step 2: Create overlap groups
+                const overlapGroups: typeof sessionTimes[] = [];
+                sessionTimes.forEach((session) => {
+                  let targetGroup = overlapGroups.find(group =>
+                    group.some((existingSession) =>
+                      !(session.endTimeMinutes <= existingSession.startTimeMinutes || 
+                        session.startTimeMinutes >= existingSession.endTimeMinutes)
+                    )
+                  );
+                  if (targetGroup) {
+                    targetGroup.push(session);
+                  } else {
+                    overlapGroups.push([session]);
+                  }
+                });
+
+                // Step 3: Calculate column assignments and render
+                return overlapGroups.flatMap((group) => {
+                  group.sort((a, b) => a.startTimeMinutes - b.startTimeMinutes);
+                  
+                  // Calculate max concurrent sessions at any point in this group
+                  // This matches the static grid's calculation exactly
+                  const maxConcurrent = group.reduce((max, session) => {
+                    const concurrent = group.filter((other) =>
+                      other.startTimeMinutes < session.endTimeMinutes && 
+                      other.endTimeMinutes > session.startTimeMinutes
+                    ).length;
+                    return Math.max(max, concurrent);
+                  }, 1);
+
+                  const columnAssignments: number[] = [];
+                  group.forEach((session, idx) => {
+                    let column = 0;
+                    for (let col = 0; col < maxConcurrent; col++) {
+                      const conflictExists = group.slice(0, idx).some((prev, prevIdx) => {
+                        return columnAssignments[prevIdx] === col &&
+                          !(session.startTimeMinutes >= prev.endTimeMinutes || 
+                            session.endTimeMinutes <= prev.startTimeMinutes);
+                      });
+                      if (!conflictExists) {
+                        column = col;
+                        break;
                       }
-                    }}
-                  />
-                );
-              })}
+                    }
+                    columnAssignments[idx] = column;
+                  });
+
+                  return group.map((session, groupIdx) => (
+                    <DraggableSessionTile
+                      key={session.id}
+                      item={session}
+                      topPosition={session.topPosition}
+                      height={session.height}
+                      gradients={getItemGradients(session.color || 'blue')}
+                      isTransitioning={isTransitioning}
+                      isDragDisabled={isReadOnly || !canEditContent}
+                      columnIndex={columnAssignments[groupIdx]}
+                      columnCount={maxConcurrent}
+                      onClick={(e) => {
+                        if (onItemClick) {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          onItemClick(session, dayInfo.dayId, rect);
+                        }
+                      }}
+                    />
+                  ));
+                });
+              })()}
             </div>
           ))}
         </div>
