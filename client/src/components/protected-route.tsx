@@ -8,10 +8,15 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, isSummitViewer, canViewContent } = useAuth();
   const [location] = useLocation();
 
   useEffect(() => {
+    // Summit viewers (from summit.tangoo.ai) are allowed without login
+    if (isSummitViewer) {
+      return;
+    }
+    
     if (!isLoading && !isAuthenticated) {
       // Store the current URL for redirect after login
       const currentPath = window.location.pathname + window.location.search;
@@ -28,7 +33,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         window.location.href = "/api/login";
       }
     }
-  }, [isAuthenticated, isLoading, location]);
+  }, [isAuthenticated, isLoading, location, isSummitViewer]);
 
   // Show loading while checking authentication
   if (isLoading) {
@@ -42,7 +47,26 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     );
   }
 
-  // If not authenticated, don't render content (redirect will happen)
+  // Summit viewers get access without login (view-only)
+  if (isSummitViewer && canViewContent) {
+    // If a role is required beyond viewer, summit viewers don't have access
+    if (requiredRole && requiredRole !== 'viewer') {
+      return (
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Login Required</h1>
+            <p className="text-gray-600">Please log in to access this page.</p>
+            <a href="/api/login" className="mt-4 inline-block text-blue-600 hover:underline">
+              Log in
+            </a>
+          </div>
+        </div>
+      );
+    }
+    return <>{children}</>;
+  }
+
+  // If not authenticated and not summit viewer, don't render content (redirect will happen)
   if (!isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen">

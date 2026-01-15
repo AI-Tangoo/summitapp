@@ -18,17 +18,27 @@ const SUMMIT_CONFIG = {
 };
 
 export default function Home() {
-  const { user, isAuthenticated, setGuestMode } = useAuth();
+  const { user, isAuthenticated, setGuestMode, isSummitViewer } = useAuth();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get('sessionId');
     
+    // Auto-redirect summit viewers (from summit.tangoo.ai) directly to agenda
+    if (isSummitViewer) {
+      if (sessionId) {
+        setLocation(`/agenda?sessionId=${sessionId}`);
+      } else {
+        setLocation('/agenda');
+      }
+      return;
+    }
+    
     if (sessionId) {
       setLocation(`/agenda?sessionId=${sessionId}`);
     }
-  }, [setLocation]);
+  }, [setLocation, isSummitViewer]);
 
   const handleGuestAccess = () => {
     setGuestMode(true);
