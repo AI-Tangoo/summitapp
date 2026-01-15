@@ -122,7 +122,7 @@ export default function Agenda() {
   const canFetchData = isAuthenticated || isSummitViewer;
   
   // Determine if this is a public viewer (summit viewer without authentication)
-  const isPublicViewer = isSummitViewer && !isAuthenticated;
+  const isPublicViewer = !isAuthenticated;
   
   // Use public endpoints for summit viewers, authenticated endpoints for logged-in users
   const versionsEndpoint = isPublicViewer 
