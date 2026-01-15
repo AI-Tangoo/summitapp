@@ -420,7 +420,9 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
       
-      return await response.json();
+      // Safe Code
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
     },
     // Disable for public viewers - they use externalVersions from parent
     enabled: canViewVersions && !isPublicViewer,
