@@ -310,6 +310,14 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [localVersions, setLocalVersions] = useState<AgendaVersion[]>([]);
   
+  // CRITICAL: Debug logging for public viewer detection
+  console.log('🎛️ VersionSelector:', { 
+    isPublicViewer, 
+    hasUser: !!user, 
+    externalVersionsCount: Array.isArray(externalVersions) ? externalVersions.length : 'not array',
+    selectedVersionId 
+  });
+  
   // Drag and drop sensors with debugging
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -322,15 +330,14 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
     })
   );
 
-  console.log('🔧 Version selector sensors initialized:', sensors.length);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [renameVersionId, setRenameVersionId] = useState<number | null>(null);
   const [renameVersionName, setRenameVersionName] = useState("");
 
-  // Role-based permissions
-  const canManageVersions = user && (user as any).role && ['super_admin', 'admin'].includes((user as any).role);
-  const canViewVersions = user && (user as any).role && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes((user as any).role);
+  // Role-based permissions - CRITICAL: For public viewers, these are false
+  const canManageVersions = !isPublicViewer && user && (user as any).role && ['super_admin', 'admin'].includes((user as any).role);
+  const canViewVersions = !isPublicViewer && user && (user as any).role && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes((user as any).role);
 
   // Handle drag end
   const handleDragEnd = (event: DragEndEvent) => {
@@ -399,10 +406,19 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
     },
   });
 
-  // For public viewers, use external versions from parent - don't make authenticated requests
+  // CRITICAL: For public viewers, NEVER run this query - they use externalVersions from parent
+  // This prevents 401 errors which crash the app for unauthenticated users
+  const shouldFetchVersions = Boolean(canViewVersions) && !isPublicViewer;
+  
   const { data: fetchedVersions = [] } = useQuery<AgendaVersion[]>({
     queryKey: ['/api/agenda/versions'],
     queryFn: async () => {
+      // Double-check: abort if this shouldn't run (safety net)
+      if (isPublicViewer) {
+        console.log('🛡️ Prevented authenticated versions fetch for public viewer');
+        return [];
+      }
+      
       // Use cache-busting timestamp to ensure fresh data
       const timestamp = Date.now();
       const response = await fetch(`/api/agenda/versions?_t=${timestamp}`, {
@@ -420,16 +436,15 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
       
-      // Safe Code
       const data = await response.json();
       return Array.isArray(data) ? data : [];
     },
-    // Disable for public viewers - they use externalVersions from parent
-    enabled: canViewVersions && !isPublicViewer,
-    staleTime: 0, // Always treat as stale to force fresh data
-    gcTime: 0, // Don't cache data
-    refetchOnWindowFocus: true, // Refetch when window regains focus
-    refetchOnMount: true, // Always refetch on mount
+    // CRITICAL: Disable for public viewers - they use externalVersions from parent
+    enabled: shouldFetchVersions,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: shouldFetchVersions,
+    refetchOnMount: shouldFetchVersions,
   });
   
   // Use external versions for public viewers, fetched versions for authenticated users

@@ -115,16 +115,23 @@ export default function Agenda() {
   const [selectedVersionId, setSelectedVersionId] = useState<number | undefined>(undefined);
   const [preservedScrollY, setPreservedScrollY] = useState<number | undefined>(undefined);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const { canEditContent, user, isSummitViewer, isAuthenticated, canViewContent } = useAuth();
+  const { canEditContent, user, isSummitViewer, isAuthenticated, canViewContent, isLoading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   
-  // Allow data fetching for authenticated users OR summit viewers
-  const canFetchData = true;
-  
-  // Determine if this is a public viewer (summit viewer without authentication)
+  // CRITICAL: Determine public viewer status IMMEDIATELY and consistently
+  // Public viewer = not authenticated (includes loading state for safety)
   const isPublicViewer = !isAuthenticated;
   
-  // Use public endpoints for summit viewers, authenticated endpoints for logged-in users
+  // Debug logging for public viewer detection
+  console.log('🔍 Agenda: Auth state:', { 
+    isAuthenticated, 
+    authLoading, 
+    isPublicViewer, 
+    isSummitViewer,
+    hasUser: !!user 
+  });
+  
+  // Use public endpoints for unauthenticated users, authenticated endpoints for logged-in users
   const versionsEndpoint = isPublicViewer 
     ? '/api/agenda/versions/public' 
     : '/api/agenda/versions';
@@ -134,21 +141,34 @@ export default function Agenda() {
     : '/api/agenda';
 
   // Fetch available versions to set default selection
-  const { data: availableVersions, isLoading: versionsLoading } = useQuery<any[]>({
+  // Uses public endpoint for unauthenticated users, authenticated endpoint for logged-in users
+  const { data: availableVersions, isLoading: versionsLoading, error: versionsError } = useQuery<any[]>({
     queryKey: [versionsEndpoint],
-    enabled: canFetchData,
+    enabled: true, // Always enabled - uses appropriate endpoint based on auth state
     queryFn: async () => {
+      console.log('📥 Fetching versions from:', versionsEndpoint, 'isPublicViewer:', isPublicViewer);
       const response = await fetch(versionsEndpoint, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache',
         },
-        // Only include credentials for authenticated users
+        // CRITICAL: Only include credentials for authenticated users
         ...(isPublicViewer ? {} : { credentials: 'include' as RequestCredentials }),
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
+      
+      if (!response.ok) {
+        console.error('❌ Versions fetch failed:', response.status, versionsEndpoint);
+        // Return empty array instead of throwing for public viewers
+        if (isPublicViewer && response.status === 401) {
+          return [];
+        }
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ Versions fetched:', Array.isArray(data) ? data.length : 'not array');
+      return Array.isArray(data) ? data : [];
     },
   });
 
