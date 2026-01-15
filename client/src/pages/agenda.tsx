@@ -140,8 +140,10 @@ export default function Agenda() {
   }, [availableVersions, selectedVersionId]);
 
   // Live agenda items with version-specific query key to prevent version mismatch
+  // Only fetch when selectedVersionId is defined to prevent duplicate fetches
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
     queryKey: ['/api/agenda', selectedVersionId],
+    enabled: !!selectedVersionId, // Don't fetch until version is selected - prevents duplicate data
     queryFn: async () => {
       console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
       const timestamp = Date.now();

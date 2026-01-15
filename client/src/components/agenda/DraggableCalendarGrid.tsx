@@ -86,8 +86,6 @@ interface DraggableSessionTileProps {
   isTransitioning?: boolean;
   onClick?: (e: React.MouseEvent) => void;
   isDragDisabled?: boolean;
-  columnIndex?: number;
-  columnCount?: number;
 }
 
 function DraggableSessionTile({
@@ -97,9 +95,7 @@ function DraggableSessionTile({
   gradients,
   isTransitioning,
   onClick,
-  isDragDisabled,
-  columnIndex = 0,
-  columnCount = 1
+  isDragDisabled
 }: DraggableSessionTileProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `session-${item.id}`,
@@ -110,15 +106,11 @@ function DraggableSessionTile({
   const sessionTitle = (item.title || '').toLowerCase();
   const isBreakSession = sessionTitle.includes('break') || sessionTitle.includes('coffee') || sessionTitle.includes('lunch') || sessionTitle.includes('dinner') || sessionTitle.includes('networking') || sessionTitle.includes('refreshment');
 
-  // Calculate horizontal positioning for overlapping sessions
-  const tileWidthPercent = columnCount > 1 ? `calc(100% / ${columnCount} - 2px)` : 'calc(100% - 4px)';
-  const leftPositionPercent = columnCount > 1 ? `calc((100% / ${columnCount}) * ${columnIndex} + 2px)` : '2px';
-
   const style: React.CSSProperties = {
     position: 'absolute',
     top: `${topPosition}px`,
-    left: leftPositionPercent,
-    width: tileWidthPercent,
+    left: '2px',
+    width: 'calc(100% - 4px)',
     height: `${height}px`,
     minHeight: '1px',
     boxSizing: 'border-box',
@@ -280,11 +272,11 @@ export default function DraggableCalendarGrid({
       });
     },
     onMutate: async ({ id, startTime, endTime, dayId }) => {
-      await queryClient.cancelQueries({ queryKey: ['/api/agenda'] });
-      const currentAgenda = queryClient.getQueryData<AgendaItem[]>(['/api/agenda']);
+      await queryClient.cancelQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+      const currentAgenda = queryClient.getQueryData<AgendaItem[]>(['/api/agenda', selectedVersionId]);
       const previousAgenda = currentAgenda ? structuredClone(currentAgenda) : undefined;
       
-      queryClient.setQueryData<AgendaItem[]>(['/api/agenda'], (old) => {
+      queryClient.setQueryData<AgendaItem[]>(['/api/agenda', selectedVersionId], (old) => {
         if (!old) return old;
         return old.map(item => {
           if (item.id === id) {
@@ -310,7 +302,7 @@ export default function DraggableCalendarGrid({
     onError: (error, _variables, context) => {
       console.error('Failed to update session time:', error);
       if (context?.previousAgenda) {
-        queryClient.setQueryData(['/api/agenda'], context.previousAgenda);
+        queryClient.setQueryData(['/api/agenda', selectedVersionId], context.previousAgenda);
       }
       toast({
         title: "Failed to move session",
@@ -319,7 +311,7 @@ export default function DraggableCalendarGrid({
       });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/agenda'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
     }
   });
 
@@ -562,94 +554,33 @@ export default function DraggableCalendarGrid({
                 />
               ))}
 
-              {/* Overlap detection and positioning logic */}
-              {(() => {
-                // Step 1: Calculate timing for each session
-                const sessionTimes = dayInfo.items?.map((item, index) => {
-                  const { topPosition, height, startTimeMinutes } = calculateSessionPosition(
-                    item,
-                    dayInfo.startTime,
-                    index,
-                    dayInfo.items
-                  );
-                  return {
-                    ...item,
-                    index,
-                    topPosition,
-                    height,
-                    startTimeMinutes,
-                    endTimeMinutes: startTimeMinutes + item.duration
-                  };
-                }) || [];
-
-                // Step 2: Create overlap groups
-                const overlapGroups: typeof sessionTimes[] = [];
-                sessionTimes.forEach((session) => {
-                  let targetGroup = overlapGroups.find(group =>
-                    group.some((existingSession) =>
-                      !(session.endTimeMinutes <= existingSession.startTimeMinutes || 
-                        session.startTimeMinutes >= existingSession.endTimeMinutes)
-                    )
-                  );
-                  if (targetGroup) {
-                    targetGroup.push(session);
-                  } else {
-                    overlapGroups.push([session]);
-                  }
-                });
-
-                // Step 3: Calculate column assignments and render
-                return overlapGroups.flatMap((group) => {
-                  group.sort((a, b) => a.startTimeMinutes - b.startTimeMinutes);
-                  
-                  // Calculate max concurrent sessions at any point in this group
-                  // This matches the static grid's calculation exactly
-                  const maxConcurrent = group.reduce((max, session) => {
-                    const concurrent = group.filter((other) =>
-                      other.startTimeMinutes < session.endTimeMinutes && 
-                      other.endTimeMinutes > session.startTimeMinutes
-                    ).length;
-                    return Math.max(max, concurrent);
-                  }, 1);
-
-                  const columnAssignments: number[] = [];
-                  group.forEach((session, idx) => {
-                    let column = 0;
-                    for (let col = 0; col < maxConcurrent; col++) {
-                      const conflictExists = group.slice(0, idx).some((prev, prevIdx) => {
-                        return columnAssignments[prevIdx] === col &&
-                          !(session.startTimeMinutes >= prev.endTimeMinutes || 
-                            session.endTimeMinutes <= prev.startTimeMinutes);
-                      });
-                      if (!conflictExists) {
-                        column = col;
-                        break;
+              {/* Render session tiles */}
+              {dayInfo.items?.map((item, index) => {
+                const { topPosition, height } = calculateSessionPosition(
+                  item,
+                  dayInfo.startTime,
+                  index,
+                  dayInfo.items
+                );
+                
+                return (
+                  <DraggableSessionTile
+                    key={item.id}
+                    item={item}
+                    topPosition={topPosition}
+                    height={height}
+                    gradients={getItemGradients(item.color || 'blue')}
+                    isTransitioning={isTransitioning}
+                    isDragDisabled={isReadOnly || !canEditContent}
+                    onClick={(e) => {
+                      if (onItemClick) {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        onItemClick(item, dayInfo.dayId, rect);
                       }
-                    }
-                    columnAssignments[idx] = column;
-                  });
-
-                  return group.map((session, groupIdx) => (
-                    <DraggableSessionTile
-                      key={session.id}
-                      item={session}
-                      topPosition={session.topPosition}
-                      height={session.height}
-                      gradients={getItemGradients(session.color || 'blue')}
-                      isTransitioning={isTransitioning}
-                      isDragDisabled={isReadOnly || !canEditContent}
-                      columnIndex={columnAssignments[groupIdx]}
-                      columnCount={maxConcurrent}
-                      onClick={(e) => {
-                        if (onItemClick) {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          onItemClick(session, dayInfo.dayId, rect);
-                        }
-                      }}
-                    />
-                  ));
-                });
-              })()}
+                    }}
+                  />
+                );
+              })}
             </div>
           ))}
         </div>
