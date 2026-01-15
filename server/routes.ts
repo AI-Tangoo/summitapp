@@ -248,6 +248,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public agenda versions endpoint - returns only finalized versions for unauthenticated users
+  app.get("/api/agenda/versions/public", async (req: any, res) => {
+    try {
+      console.log(`🌐 Public versions request - returning finalized versions only`);
+      
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
+      // Get only finalized versions for public access
+      const versions = await storage.getAgendaVersionsForRole('viewer');
+      const finalizedVersions = versions.filter(v => v.status === 'finalized');
+      console.log(`📋 Public access - returning ${finalizedVersions.length} finalized versions:`, finalizedVersions.map(v => `${v.id}:${v.name}`));
+      res.json(finalizedVersions);
+    } catch (error) {
+      console.error("Error fetching public agenda versions:", error);
+      res.status(500).json({ error: "Failed to get public agenda versions" });
+    }
+  });
+
   // Agenda version management routes
   app.get("/api/agenda/versions", isAuthenticated, requireRole(['super_admin', 'admin', 'approver', 'contributor', 'viewer']), async (req: any, res) => {
     try {

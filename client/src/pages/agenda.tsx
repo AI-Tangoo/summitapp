@@ -120,10 +120,15 @@ export default function Agenda() {
   
   // Allow data fetching for authenticated users OR summit viewers
   const canFetchData = isAuthenticated || isSummitViewer;
+  
+  // Use public endpoint for summit viewers, authenticated endpoint for logged-in users
+  const versionsEndpoint = isSummitViewer && !isAuthenticated 
+    ? '/api/agenda/versions/public' 
+    : '/api/agenda/versions';
 
   // Fetch available versions to set default selection
   const { data: availableVersions, isLoading: versionsLoading } = useQuery<any[]>({
-    queryKey: ['/api/agenda/versions'],
+    queryKey: [versionsEndpoint],
     enabled: canFetchData,
   });
 
