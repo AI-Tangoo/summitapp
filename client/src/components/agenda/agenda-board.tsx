@@ -1850,6 +1850,7 @@ const AgendaBoard = React.memo(function AgendaBoard({
           selectedVersionId={selectedVersionId}
           isTransitioning={isTransitioning}
           snapIncrement={snapIncrement}
+          summitView={summitView}
           onItemClick={(item, dayId, rect) => {
             setFixedPopover({ itemId: item.id, dayId, rect });
           }}

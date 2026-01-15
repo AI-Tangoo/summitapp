@@ -25,6 +25,7 @@ interface DraggableCalendarGridProps {
   onItemClick?: (item: AgendaItem, dayId: string, rect: DOMRect) => void;
   isTransitioning?: boolean;
   snapIncrement?: 15 | 30;
+  summitView?: 'full' | 'core';
 }
 
 interface DayInfo {
@@ -244,7 +245,8 @@ export default function DraggableCalendarGrid({
   selectedVersionId,
   onItemClick,
   isTransitioning = false,
-  snapIncrement = 15
+  snapIncrement = 15,
+  summitView = 'full'
 }: DraggableCalendarGridProps) {
   const { canEditContent } = useAuth();
   const { toast } = useToast();
@@ -344,7 +346,10 @@ export default function DraggableCalendarGrid({
   }, [agendaItems]);
 
   const filteredDays = useMemo(() => {
-    const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+    const allDayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
+    const dayKeys = summitView === 'core' 
+      ? ['day-2', 'day-3', 'day-4'] 
+      : allDayKeys;
     return dayKeys.map(dayId => {
       const dayData = agendaByDay[dayId];
       if (dayData) {
@@ -358,7 +363,7 @@ export default function DraggableCalendarGrid({
         totalMinutes: 0
       };
     });
-  }, [agendaByDay]);
+  }, [agendaByDay, summitView]);
 
   const getItemGradients = useCallback((color: string = 'blue') => {
     const sessionColor = sessionColors.find(c => c.id === color);
