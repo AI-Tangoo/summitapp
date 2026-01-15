@@ -119,7 +119,7 @@ export default function Agenda() {
   const queryClient = useQueryClient();
   
   // Allow data fetching for authenticated users OR summit viewers
-  const canFetchData = isAuthenticated || isSummitViewer;
+  const canFetchData = true;
   
   // Determine if this is a public viewer (summit viewer without authentication)
   const isPublicViewer = !isAuthenticated;
