@@ -121,15 +121,35 @@ export default function Agenda() {
   // Allow data fetching for authenticated users OR summit viewers
   const canFetchData = isAuthenticated || isSummitViewer;
   
-  // Use public endpoint for summit viewers, authenticated endpoint for logged-in users
-  const versionsEndpoint = isSummitViewer && !isAuthenticated 
+  // Determine if this is a public viewer (summit viewer without authentication)
+  const isPublicViewer = isSummitViewer && !isAuthenticated;
+  
+  // Use public endpoints for summit viewers, authenticated endpoints for logged-in users
+  const versionsEndpoint = isPublicViewer 
     ? '/api/agenda/versions/public' 
     : '/api/agenda/versions';
+  
+  const agendaEndpoint = isPublicViewer
+    ? '/api/agenda/public'
+    : '/api/agenda';
 
   // Fetch available versions to set default selection
   const { data: availableVersions, isLoading: versionsLoading } = useQuery<any[]>({
     queryKey: [versionsEndpoint],
     enabled: canFetchData,
+    queryFn: async () => {
+      const response = await fetch(versionsEndpoint, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+        },
+        // Only include credentials for authenticated users
+        ...(isPublicViewer ? {} : { credentials: 'include' as RequestCredentials }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    },
   });
 
   // Set default version to first in sort order when versions are loaded
@@ -147,22 +167,20 @@ export default function Agenda() {
   // Live agenda items with version-specific query key to prevent version mismatch
   // Only fetch when selectedVersionId is defined to prevent duplicate fetches
   const { data: agendaItems, isLoading: agendaLoading, refetch, error } = useQuery({
-    queryKey: ['/api/agenda', selectedVersionId],
+    queryKey: [agendaEndpoint, selectedVersionId],
     enabled: !!selectedVersionId, // Don't fetch until version is selected - prevents duplicate data
     queryFn: async () => {
-      console.log('🔄 Custom fetch for agenda data - timestamp:', Date.now(), 'version:', selectedVersionId);
+      console.log('🔄 Fetching agenda data - endpoint:', agendaEndpoint, 'version:', selectedVersionId, 'isPublicViewer:', isPublicViewer);
       const timestamp = Date.now();
-      const versionParam = selectedVersionId ? `&versionId=${selectedVersionId}` : '';
-      const response = await fetch(`/api/agenda?_t=${timestamp}${versionParam}`, {
+      const versionParam = selectedVersionId ? `?versionId=${selectedVersionId}&_t=${timestamp}` : `?_t=${timestamp}`;
+      const response = await fetch(`${agendaEndpoint}${versionParam}`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
           'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
         },
-        credentials: 'include',
-        cache: 'no-cache'
+        // Only include credentials for authenticated users
+        ...(isPublicViewer ? {} : { credentials: 'include' as RequestCredentials }),
       });
       
       if (!response.ok) {
@@ -233,21 +251,22 @@ export default function Agenda() {
     console.log('🔄 Parent force refresh triggered for session creation');
     
     // Invalidate cache and force fresh fetch without changing component keys
-    await queryClient.invalidateQueries({ queryKey: ['/api/agenda', selectedVersionId] });
+    await queryClient.invalidateQueries({ queryKey: [agendaEndpoint, selectedVersionId] });
     await refetch();
-  }, [queryClient, refetch, selectedVersionId]);
+  }, [queryClient, refetch, selectedVersionId, agendaEndpoint]);
 
   const handleDownloadPDF = async () => {
     try {
       // Fetch fresh data directly from API with cache-busting timestamp and version
       const timestamp = Date.now();
-      const versionParam = selectedVersionId ? `&versionId=${selectedVersionId}` : '';
-      const response = await fetch(`/api/agenda?_t=${timestamp}${versionParam}`, {
+      const versionParam = selectedVersionId ? `?versionId=${selectedVersionId}&_t=${timestamp}` : `?_t=${timestamp}`;
+      const response = await fetch(`${agendaEndpoint}${versionParam}`, {
         cache: 'no-cache',
         headers: {
           'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
+        },
+        // Only include credentials for authenticated users
+        ...(isPublicViewer ? {} : { credentials: 'include' as RequestCredentials }),
       });
       if (!response.ok) {
         throw new Error('Failed to fetch agenda data');

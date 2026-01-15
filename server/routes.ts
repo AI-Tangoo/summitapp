@@ -549,6 +549,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // Public agenda endpoint for summit viewers - no auth required
+  app.get("/api/agenda/public", async (req: any, res) => {
+    try {
+      console.log('🌐 GET /api/agenda/public - public access');
+      
+      const versionId = req.query.versionId ? parseInt(req.query.versionId) : undefined;
+      
+      // Get items directly from storage
+      const items = await storage.getAgendaItems(versionId);
+      
+      console.log(`📋 Public: Fetched ${items.length} agenda items${versionId ? ` for version ${versionId}` : ''}`);
+      
+      res.setHeader('Content-Type', 'application/json');
+      res.json(items);
+    } catch (error) {
+      console.error(`❌ Error fetching public agenda items:`, error);
+      res.status(500).json({ error: "Failed to get agenda items" });
+    }
+  });
+
   // Working agenda endpoint - now version-aware
   app.get("/api/agenda", async (req: any, res) => {
     try {
