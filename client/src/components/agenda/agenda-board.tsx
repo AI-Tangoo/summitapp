@@ -1715,7 +1715,8 @@ const AgendaBoard = React.memo(function AgendaBoard({
                 Add Session
               </Button>
             )}
-            {onDownloadPDF && (
+            {/* PDF download only for admins/editors */}
+            {canEditContent && onDownloadPDF && (
               <Button
                 onClick={onDownloadPDF}
                 variant="outline"
