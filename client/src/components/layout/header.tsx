@@ -10,11 +10,17 @@ import { Shield, LogOut, Home, Calendar, Users, Bell, Settings, Star } from "luc
 
 export default function Header() {
   const [location] = useLocation();
-  const { user, isAuthenticated, canManageUsers, canApproveProposals } = useAuth();
+  const { user, isAuthenticated, canManageUsers, canApproveProposals, isSummitViewer } = useAuth();
   const { isVisible } = useScrollDirection();
   const { isMobile } = useMobile();
 
-  const navItems = [
+  // Summit viewers only see Home and Agenda tabs
+  const summitViewerNavItems = [
+    { path: "/", label: "Home", icon: Home },
+    { path: "/agenda", label: "Agenda", icon: Calendar },
+  ];
+
+  const fullNavItems = [
     { path: "/", label: "Home", icon: Home, requireAuth: true },
     { path: "/agenda", label: "Agenda", icon: Calendar, requireAuth: true },
     { path: "/speakers", label: "Speakers", icon: Users, requireAuth: true, requireRole: 'contributor' },
@@ -23,11 +29,15 @@ export default function Header() {
     { path: "/admin/ratings", label: "Session Feedforward", icon: Star, requireAuth: true, requireRole: 'admin' },
   ];
 
+  // Use simplified nav for summit viewers, full nav for authenticated users
+  const navItems = isSummitViewer && !isAuthenticated ? summitViewerNavItems : fullNavItems;
+
   const visibleNavItems = navItems.filter(item => {
-    if (item.requireAuth && !isAuthenticated) return false;
-    if (item.requireRole === 'admin' && !canManageUsers) return false;
-    if (item.requireRole === 'approver' && !canApproveProposals) return false;
-    if (item.requireRole === 'contributor' && user?.role === 'viewer') return false;
+    // Summit viewer items don't have requireAuth, so they pass through
+    if ('requireAuth' in item && item.requireAuth && !isAuthenticated) return false;
+    if ('requireRole' in item && item.requireRole === 'admin' && !canManageUsers) return false;
+    if ('requireRole' in item && item.requireRole === 'approver' && !canApproveProposals) return false;
+    if ('requireRole' in item && item.requireRole === 'contributor' && user?.role === 'viewer') return false;
     return true;
   });
 
@@ -78,7 +88,7 @@ export default function Header() {
           </Link>
           
           <div className={`flex items-center ${isMobile ? 'space-x-2' : 'space-x-4'}`}>
-            {isAuthenticated ? (
+            {(isAuthenticated || isSummitViewer) ? (
               <>
                 {!isMobile ? (
                   <nav className="flex space-x-1">
@@ -102,106 +112,141 @@ export default function Header() {
                   </nav>
                 ) : null}
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className={`relative ${isMobile ? 'h-10 w-auto px-3' : 'h-10 w-10'} rounded-full ${isMobile ? 'bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200' : ''}`}>
-                      {isMobile ? (
-                        <div className="flex items-center gap-2">
-                          <div className="flex flex-col space-y-0.5">
-                            <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
-                            <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
-                            <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                {/* Only show user menu dropdown for authenticated users, not summit viewers */}
+                {isAuthenticated ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className={`relative ${isMobile ? 'h-10 w-auto px-3' : 'h-10 w-10'} rounded-full ${isMobile ? 'bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200' : ''}`}>
+                        {isMobile ? (
+                          <div className="flex items-center gap-2">
+                            <div className="flex flex-col space-y-0.5">
+                              <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                              <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                              <div className="w-3 h-0.5 bg-blue-600 rounded"></div>
+                            </div>
+                            <Avatar className="h-6 w-6">
+                              <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
+                              <AvatarFallback className="text-xs">
+                                {user?.firstName?.[0]}{user?.lastName?.[0]}
+                              </AvatarFallback>
+                            </Avatar>
                           </div>
-                          <Avatar className="h-6 w-6">
+                        ) : (
+                          <Avatar className="h-10 w-10">
                             <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-                            <AvatarFallback className="text-xs">
+                            <AvatarFallback>
                               {user?.firstName?.[0]}{user?.lastName?.[0]}
                             </AvatarFallback>
                           </Avatar>
-                        </div>
-                      ) : (
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-                          <AvatarFallback>
-                            {user?.firstName?.[0]}{user?.lastName?.[0]}
-                          </AvatarFallback>
-                        </Avatar>
-                      )}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className={`${isMobile ? 'w-64' : 'w-56'}`} align="end">
-                    {/* Mobile navigation menu - Show first */}
-                    {isMobile && (
-                      <>
-                        <div className="px-3 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-lg">
-                          <p className="text-xs font-medium text-blue-700 uppercase tracking-wide">Navigation</p>
-                        </div>
-                        {visibleNavItems.map((item) => {
-                          const IconComponent = item.icon;
-                          return (
-                            <DropdownMenuItem key={item.path} asChild>
-                              <Link href={item.path}>
-                                <div className={`flex items-center gap-3 cursor-pointer w-full py-2 px-2 rounded-lg transition-all duration-200 ${
-                                  location === item.path 
-                                    ? 'bg-gradient-to-r from-blue-100 to-indigo-100 font-semibold text-blue-700 border border-blue-200' 
-                                    : 'hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 text-gray-700'
-                                }`}>
-                                  <div className={`p-1.5 rounded-lg ${
-                                    location === item.path 
-                                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white' 
-                                      : 'bg-gray-100 text-gray-600'
-                                  }`}>
-                                    <IconComponent className="h-4 w-4" />
-                                  </div>
-                                  <span className="flex-1">{item.label}</span>
-                                  {location === item.path && (
-                                    <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
-                                  )}
-                                </div>
-                              </Link>
-                            </DropdownMenuItem>
-                          );
-                        })}
-                        <DropdownMenuSeparator className="my-2" />
-                      </>
-                    )}
-                    
-                    {/* User information section */}
-                    <div className={`px-3 py-3 ${isMobile ? 'bg-gradient-to-r from-slate-50 to-gray-50' : ''} rounded-lg`}>
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className={`${isMobile ? 'w-64' : 'w-56'}`} align="end">
+                      {/* Mobile navigation menu - Show first */}
                       {isMobile && (
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Account</p>
+                        <>
+                          <div className="px-3 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-lg">
+                            <p className="text-xs font-medium text-blue-700 uppercase tracking-wide">Navigation</p>
+                          </div>
+                          {visibleNavItems.map((item) => {
+                            const IconComponent = item.icon;
+                            return (
+                              <DropdownMenuItem key={item.path} asChild>
+                                <Link href={item.path}>
+                                  <div className={`flex items-center gap-3 cursor-pointer w-full py-2 px-2 rounded-lg transition-all duration-200 ${
+                                    location === item.path 
+                                      ? 'bg-gradient-to-r from-blue-100 to-indigo-100 font-semibold text-blue-700 border border-blue-200' 
+                                      : 'hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 text-gray-700'
+                                  }`}>
+                                    <div className={`p-1.5 rounded-lg ${
+                                      location === item.path 
+                                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white' 
+                                        : 'bg-gray-100 text-gray-600'
+                                    }`}>
+                                      <IconComponent className="h-4 w-4" />
+                                    </div>
+                                    <span className="flex-1">{item.label}</span>
+                                    {location === item.path && (
+                                      <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                                    )}
+                                  </div>
+                                </Link>
+                              </DropdownMenuItem>
+                            );
+                          })}
+                          <DropdownMenuSeparator className="my-2" />
+                        </>
                       )}
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-                          <AvatarFallback className="text-xs bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
-                            {user?.firstName?.[0]}{user?.lastName?.[0]}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{user?.firstName} {user?.lastName}</p>
-                          <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                      
+                      {/* User information section */}
+                      <div className={`px-3 py-3 ${isMobile ? 'bg-gradient-to-r from-slate-50 to-gray-50' : ''} rounded-lg`}>
+                        {isMobile && (
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Account</p>
+                        )}
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
+                            <AvatarFallback className="text-xs bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+                              {user?.firstName?.[0]}{user?.lastName?.[0]}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{user?.firstName} {user?.lastName}</p>
+                            <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                          </div>
                         </div>
+                        <Badge className={`mt-2 text-xs ${getRoleColor(user?.role || '')} shadow-sm`}>
+                          {getRoleLabel(user?.role || '')}
+                        </Badge>
                       </div>
-                      <Badge className={`mt-2 text-xs ${getRoleColor(user?.role || '')} shadow-sm`}>
-                        {getRoleLabel(user?.role || '')}
-                      </Badge>
-                    </div>
-                    <DropdownMenuSeparator />
-                    
-                    <DropdownMenuItem asChild>
-                      <a
-                        href="/api/logout"
-                        className="flex items-center gap-3 cursor-pointer py-2 px-2 rounded-lg hover:bg-red-50 hover:text-red-700 transition-all duration-200"
-                      >
-                        <div className="p-1.5 rounded-lg bg-red-100 text-red-600">
-                          <LogOut className="h-4 w-4" />
+                      <DropdownMenuSeparator />
+                      
+                      <DropdownMenuItem asChild>
+                        <a
+                          href="/api/logout"
+                          className="flex items-center gap-3 cursor-pointer py-2 px-2 rounded-lg hover:bg-red-50 hover:text-red-700 transition-all duration-200"
+                        >
+                          <div className="p-1.5 rounded-lg bg-red-100 text-red-600">
+                            <LogOut className="h-4 w-4" />
+                          </div>
+                          <span>Log out</span>
+                        </a>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : isSummitViewer && isMobile ? (
+                  /* Mobile menu for summit viewers - just navigation, no user account */
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="h-10 w-auto px-3 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border border-blue-200">
+                        <div className="flex flex-col space-y-0.5">
+                          <div className="w-4 h-0.5 bg-blue-600 rounded"></div>
+                          <div className="w-4 h-0.5 bg-blue-600 rounded"></div>
+                          <div className="w-4 h-0.5 bg-blue-600 rounded"></div>
                         </div>
-                        <span>Log out</span>
-                      </a>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-48" align="end">
+                      {visibleNavItems.map((item) => {
+                        const IconComponent = item.icon;
+                        return (
+                          <DropdownMenuItem key={item.path} asChild>
+                            <Link href={item.path}>
+                              <div className={`flex items-center gap-3 cursor-pointer w-full py-2 px-2 rounded-lg transition-all duration-200 ${
+                                location === item.path 
+                                  ? 'bg-gradient-to-r from-blue-100 to-indigo-100 font-semibold text-blue-700' 
+                                  : 'hover:bg-blue-50 text-gray-700'
+                              }`}>
+                                <IconComponent className="h-4 w-4" />
+                                <span>{item.label}</span>
+                              </div>
+                            </Link>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
               </>
             ) : (
               <Button 

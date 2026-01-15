@@ -1,33 +1,10 @@
-import { useEffect } from "react";
-import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Users, MessageCircle, Shield, Star, Clock } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
 
 export default function Landing() {
-  const [, setLocation] = useLocation();
-  const { isSummitViewer, isAuthenticated } = useAuth();
-
-  // Auto-redirect summit.tangoo.ai visitors directly to agenda
-  useEffect(() => {
-    if (isSummitViewer) {
-      setLocation('/agenda');
-    }
-  }, [isSummitViewer, setLocation]);
-
-  // Show loading while redirecting summit viewers
-  if (isSummitViewer) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading agenda...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // This is the landing page for non-authenticated, non-summit users
+  // Summit viewers go through the Home page route instead
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
       {/* Hero Section */}

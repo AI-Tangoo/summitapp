@@ -112,23 +112,26 @@ function MobileOverallSuggestionDialog() {
 
 export default function Agenda() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
-  const [preservedScrollY, setPreservedScrollY] = useState<number | null>(null);
+  const [selectedVersionId, setSelectedVersionId] = useState<number | undefined>(undefined);
+  const [preservedScrollY, setPreservedScrollY] = useState<number | undefined>(undefined);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const { canEditContent, user } = useAuth();
+  const { canEditContent, user, isSummitViewer, isAuthenticated, canViewContent } = useAuth();
   const queryClient = useQueryClient();
+  
+  // Allow data fetching for authenticated users OR summit viewers
+  const canFetchData = isAuthenticated || isSummitViewer;
 
   // Fetch available versions to set default selection
-  const { data: availableVersions } = useQuery({
+  const { data: availableVersions, isLoading: versionsLoading } = useQuery<any[]>({
     queryKey: ['/api/agenda/versions'],
-    enabled: !!user,
+    enabled: canFetchData,
   });
 
   // Set default version to first in sort order when versions are loaded
   React.useEffect(() => {
-    if (availableVersions && availableVersions.length > 0 && selectedVersionId === null) {
+    if (Array.isArray(availableVersions) && availableVersions.length > 0 && selectedVersionId === undefined) {
       // Sort by sortOrder, then by id as fallback, and select the first one
-      const sortedVersions = [...availableVersions].sort((a, b) => {
+      const sortedVersions = [...availableVersions].sort((a: any, b: any) => {
         if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
         return a.id - b.id;
       });
@@ -194,14 +197,14 @@ export default function Agenda() {
       setIsTransitioning(false);
       
       // Then restore scroll position if needed
-      if (preservedScrollY !== null) {
+      if (preservedScrollY !== undefined) {
         setTimeout(() => {
           console.log('🎯 Restoring scroll position to:', preservedScrollY);
           window.scrollTo({
             top: preservedScrollY,
             behavior: 'instant'
           });
-          setPreservedScrollY(null);
+          setPreservedScrollY(undefined);
         }, 50);
       }
     }
@@ -209,7 +212,7 @@ export default function Agenda() {
 
   // Prevent scroll jumps during loading by maintaining scroll position
   useEffect(() => {
-    if (agendaLoading && preservedScrollY !== null) {
+    if (agendaLoading && preservedScrollY !== undefined) {
       // Lock scroll position during loading to prevent jumps
       window.scrollTo({
         top: preservedScrollY,

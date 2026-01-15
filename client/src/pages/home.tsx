@@ -21,50 +21,32 @@ export default function Home() {
   const { user, isAuthenticated, isSummitViewer } = useAuth();
   const [, setLocation] = useLocation();
 
+  // Handle deep links with sessionId - redirect only if there's a specific session to show
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get('sessionId');
     
-    // Auto-redirect summit viewers (from summit.tangoo.ai) directly to agenda
-    if (isSummitViewer) {
-      if (sessionId) {
-        setLocation(`/agenda?sessionId=${sessionId}`);
-      } else {
-        setLocation('/agenda');
-      }
-      return;
-    }
-    
+    // Only auto-redirect if there's a specific session to deep link to
     if (sessionId) {
       setLocation(`/agenda?sessionId=${sessionId}`);
     }
-  }, [setLocation, isSummitViewer]);
+    // Otherwise, stay on home page - user clicks to go to agenda
+  }, [setLocation]);
 
-  // Show loading while redirecting summit viewers
-  if (isSummitViewer) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #EBE5FF 0%, #F8F7FC 100%)' }}>
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading agenda...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // For non-summit visitors who aren't logged in, they need to log in to access agenda
+  // Navigate to agenda (summit viewers can access directly, others need to be authenticated)
   const handleAgendaAccess = () => {
-    if (isAuthenticated) {
-      // Authenticated users go directly to agenda
+    if (isAuthenticated || isSummitViewer) {
+      // Authenticated users and summit viewers go directly to agenda
       setLocation('/agenda');
     } else {
       // Non-authenticated, non-summit users must login
-      // Redirect to login with returnTo so they come back to agenda after
       window.location.href = '/api/login?returnTo=/agenda';
     }
   };
 
   const isAdmin = user && ['super_admin', 'admin'].includes(user.role);
+  // Summit viewers see simplified UI - only Launch Agenda button
+  const showFullUI = isAuthenticated && !isSummitViewer;
 
   return (
     <div>
@@ -83,11 +65,11 @@ export default function Home() {
                 <svg className="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                <span className="text-lg tracking-wide">{isAuthenticated ? 'Launch Agenda Planner' : 'Login to View Agenda'}</span>
+                <span className="text-lg tracking-wide">Launch Agenda</span>
               </div>
             </button>
             
-            {isAuthenticated && isAdmin && (
+            {showFullUI && isAdmin && (
               <>
                 <Link href={SUMMIT_CONFIG.internalLinks.speakers}>
                   <div className="group w-full">
