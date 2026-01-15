@@ -30,9 +30,9 @@ function Router() {
       <Route path="/join" component={Join} />
       <Route path="/access-denied" component={AccessDenied} />
       
-      {/* Show landing page for unauthenticated, non-summit users on root path */}
-      {/* Summit viewers are auto-redirected by the Home component */}
-      {(isLoading || (!isAuthenticated && !isSummitViewer)) && (
+      {/* Show landing page ONLY for unauthenticated, non-summit users on root path */}
+      {/* Summit viewers go directly to ProtectedRoute which allows them through */}
+      {!isSummitViewer && (isLoading || !isAuthenticated) && (
         <Route path="/" component={Landing} />
       )}
       

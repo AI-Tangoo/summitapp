@@ -40,6 +40,18 @@ export default function Home() {
     }
   }, [setLocation, isSummitViewer]);
 
+  // Show loading while redirecting summit viewers
+  if (isSummitViewer) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #EBE5FF 0%, #F8F7FC 100%)' }}>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading agenda...</p>
+        </div>
+      </div>
+    );
+  }
+
   // For non-summit visitors who aren't logged in, they need to log in to access agenda
   const handleAgendaAccess = () => {
     if (isAuthenticated) {

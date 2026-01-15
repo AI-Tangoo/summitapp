@@ -32,8 +32,8 @@ function isSummitDomain(): boolean {
 export function useAuth() {
   const { isGuest, setGuestMode } = useGuestStore();
   
-  // Check if accessing from summit.tangoo.ai domain
-  const isSummitViewer = useMemo(() => isSummitDomain(), []);
+  // Check if accessing from summit.tangoo.ai domain - always available regardless of auth state
+  const isSummitDomainAccess = useMemo(() => isSummitDomain(), []);
   
   const { data: user, isLoading } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
@@ -56,12 +56,13 @@ export function useAuth() {
   // NOTE: Guest mode is DISABLED for non-summit visitors - they must login
   const effectiveRole = isAuthenticated 
     ? user?.role 
-    : isSummitViewer 
+    : isSummitDomainAccess 
       ? 'viewer' 
       : null;
 
   // Summit viewers have viewer-level access without authentication
-  const hasSummitViewerAccess = isSummitViewer && !isAuthenticated;
+  // This is true if they're on summit.tangoo.ai AND not authenticated
+  const hasSummitViewerAccess = isSummitDomainAccess && !isAuthenticated;
 
   return {
     user,
@@ -69,7 +70,10 @@ export function useAuth() {
     isAuthenticated,
     // Guest mode is only available for summit viewers (kept for backward compatibility)
     isGuest: false, // Guest mode disabled for all - only summit viewers get auto-access
-    isSummitViewer: hasSummitViewerAccess, // True if accessing from summit.tangoo.ai without login
+    // True if on summit.tangoo.ai domain (always available, even during loading)
+    isSummitViewer: isSummitDomainAccess,
+    // True if summit viewer who hasn't logged in (gets auto viewer access)
+    hasSummitViewerAccess,
     setGuestMode: () => {}, // No-op: guest mode is disabled
     effectiveRole,
     canManageUsers: user && ['super_admin', 'admin'].includes(user.role),
