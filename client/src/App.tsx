@@ -23,15 +23,16 @@ import Landing from "@/pages/landing";
 import AccessDenied from "@/pages/access-denied";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isSummitViewer } = useAuth();
 
   return (
     <Switch>
       <Route path="/join" component={Join} />
       <Route path="/access-denied" component={AccessDenied} />
       
-      {/* Always show landing page for unauthenticated users on root path */}
-      {(isLoading || !isAuthenticated) && (
+      {/* Show landing page for unauthenticated, non-summit users on root path */}
+      {/* Summit viewers are auto-redirected by the Home component */}
+      {(isLoading || (!isAuthenticated && !isSummitViewer)) && (
         <Route path="/" component={Landing} />
       )}
       

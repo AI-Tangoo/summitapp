@@ -18,7 +18,7 @@ const SUMMIT_CONFIG = {
 };
 
 export default function Home() {
-  const { user, isAuthenticated, setGuestMode, isSummitViewer } = useAuth();
+  const { user, isAuthenticated, isSummitViewer } = useAuth();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -40,9 +40,16 @@ export default function Home() {
     }
   }, [setLocation, isSummitViewer]);
 
-  const handleGuestAccess = () => {
-    setGuestMode(true);
-    setLocation('/agenda');
+  // For non-summit visitors who aren't logged in, they need to log in to access agenda
+  const handleAgendaAccess = () => {
+    if (isAuthenticated) {
+      // Authenticated users go directly to agenda
+      setLocation('/agenda');
+    } else {
+      // Non-authenticated, non-summit users must login
+      // Redirect to login with returnTo so they come back to agenda after
+      window.location.href = '/api/login?returnTo=/agenda';
+    }
   };
 
   const isAdmin = user && ['super_admin', 'admin'].includes(user.role);
@@ -57,14 +64,14 @@ export default function Home() {
           
           <div className="flex flex-col items-center gap-6 w-full max-w-md">
             <button 
-              onClick={handleGuestAccess}
+              onClick={handleAgendaAccess}
               className="group w-full"
             >
               <div className="liquid-glass-btn text-white font-semibold py-5 px-10 rounded-full cursor-pointer flex items-center justify-center gap-3" data-testid="button-launch-agenda">
                 <svg className="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                <span className="text-lg tracking-wide">Launch Agenda Planner</span>
+                <span className="text-lg tracking-wide">{isAuthenticated ? 'Launch Agenda Planner' : 'Login to View Agenda'}</span>
               </div>
             </button>
             

@@ -52,13 +52,13 @@ export function useAuth() {
   // Effective role logic:
   // 1. If authenticated, use user's actual role
   // 2. If from summit.tangoo.ai, treat as viewer (no login needed)
-  // 3. If guest mode active, treat as guest
-  // 4. Otherwise, null (needs to login)
+  // 3. Otherwise, null (needs to login)
+  // NOTE: Guest mode is DISABLED for non-summit visitors - they must login
   const effectiveRole = isAuthenticated 
     ? user?.role 
     : isSummitViewer 
       ? 'viewer' 
-      : (isGuest ? 'guest' : null);
+      : null;
 
   // Summit viewers have viewer-level access without authentication
   const hasSummitViewerAccess = isSummitViewer && !isAuthenticated;
@@ -67,16 +67,17 @@ export function useAuth() {
     user,
     isLoading,
     isAuthenticated,
-    isGuest: isGuest && !isAuthenticated, // Only guest if not authenticated
+    // Guest mode is only available for summit viewers (kept for backward compatibility)
+    isGuest: false, // Guest mode disabled for all - only summit viewers get auto-access
     isSummitViewer: hasSummitViewerAccess, // True if accessing from summit.tangoo.ai without login
-    setGuestMode,
+    setGuestMode: () => {}, // No-op: guest mode is disabled
     effectiveRole,
     canManageUsers: user && ['super_admin', 'admin'].includes(user.role),
     canApproveProposals: user && ['super_admin', 'admin', 'approver'].includes(user.role),
     canMakeProposals: user && ['super_admin', 'admin', 'approver', 'contributor'].includes(user.role),
     canMakeSuggestions: user && user.role === 'contributor',
-    // Summit viewers get view access like guests/viewers
-    canViewContent: hasSummitViewerAccess || (isGuest && !isAuthenticated) || (user && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes(user.role)),
+    // Only summit viewers or authenticated users can view content - NO guest mode
+    canViewContent: hasSummitViewerAccess || (user && ['super_admin', 'admin', 'approver', 'contributor', 'viewer'].includes(user.role)),
     canEditContent: isAuthenticated && user && ['super_admin', 'admin', 'approver'].includes(user.role),
     isSuperAdmin: user && user.role === 'super_admin',
     isAdmin: user && ['super_admin', 'admin'].includes(user.role),
