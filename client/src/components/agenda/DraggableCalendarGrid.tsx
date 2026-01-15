@@ -546,9 +546,9 @@ export default function DraggableCalendarGrid({
             >
               {Array.from({ length: TOTAL_HOURS }, (_, i) => (
                 <DroppableTimeSlot
-                  key={`${dayInfo.dayId}-${i}`}
+                  key={`${dayInfo.dayId}-${8 + i}`}
                   dayId={dayInfo.dayId}
-                  hour={i}
+                  hour={8 + i}
                   isOver={dragPreviewDay === dayInfo.dayId}
                   previewTime={dragPreviewDay === dayInfo.dayId ? dragPreviewTime || undefined : undefined}
                 />
