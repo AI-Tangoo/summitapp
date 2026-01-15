@@ -312,7 +312,7 @@ export default function Agenda() {
           // Change version - React Query will automatically refetch with new key
           setSelectedVersionId(newVersionId);
         }}
-        externalVersions={availableVersions}
+        externalVersions={availableVersions || []}
         isPublicViewer={isPublicViewer}
       />
 
