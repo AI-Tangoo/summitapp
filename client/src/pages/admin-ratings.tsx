@@ -114,7 +114,7 @@ function SessionGroup({ sessionName, ratings }: { sessionName: string; ratings: 
                     {rating.feedback ? (
                       <p className="text-sm text-gray-700 italic max-w-md">"{rating.feedback}"</p>
                     ) : (
-                      <span className="text-gray-400 text-sm">No feedback provided</span>
+                      <span className="text-gray-400 text-sm">No feedforward provided</span>
                     )}
                   </td>
                   <td className="py-3 px-4">
@@ -212,9 +212,9 @@ export default function AdminRatingsPage() {
             <div>
               <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
                 <BarChart3 className="w-8 h-8 text-violet-600" />
-                Session Feedback Dashboard
+                Session Feedforward Dashboard
               </h1>
-              <p className="text-gray-500 mt-1">View and analyze attendee feedback grouped by session</p>
+              <p className="text-gray-500 mt-1">View and analyze attendee feedforward grouped by session</p>
             </div>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function AdminRatingsPage() {
                 <div className="text-center py-12">
                   <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                   <p className="text-gray-500 text-lg">No ratings submitted yet</p>
-                  <p className="text-gray-400 text-sm mt-2">Ratings will appear here once attendees start providing feedback</p>
+                  <p className="text-gray-400 text-sm mt-2">Ratings will appear here once attendees start providing feedforward</p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -275,7 +275,7 @@ export default function AdminRatingsPage() {
                 <div className="text-center py-12">
                   <TrendingUp className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                   <p className="text-gray-500 text-lg">No ratings submitted yet</p>
-                  <p className="text-gray-400 text-sm mt-2">Ratings will appear here once attendees start providing feedback</p>
+                  <p className="text-gray-400 text-sm mt-2">Ratings will appear here once attendees start providing feedforward</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">

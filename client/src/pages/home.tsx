@@ -4,7 +4,6 @@ import { useEffect } from "react";
 
 const SUMMIT_CONFIG = {
   eventName: "LevelUp Summit 2026",
-  tagline: "For the Executive Leadership and Project Teams of Tangoo. Streamlining decision-making for a faster, more effective planning process.",
   eventDates: "January 19-23, 2025",
   coreSummitDates: "January 20-22, 2025",
   location: "Prishtina, Kosovo",
@@ -19,103 +18,114 @@ const SUMMIT_CONFIG = {
 };
 
 export default function Home() {
-  const { user } = useAuth();
+  const { user, isAuthenticated, setGuestMode } = useAuth();
   const [, setLocation] = useLocation();
 
-  // Auto-redirect to Agenda if sessionId is in URL (for QR code deep links)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get('sessionId');
     
     if (sessionId) {
-      // Redirect to agenda with sessionId preserved
       setLocation(`/agenda?sessionId=${sessionId}`);
     }
   }, [setLocation]);
 
+  const handleGuestAccess = () => {
+    setGuestMode(true);
+    setLocation('/agenda');
+  };
+
+  const isAdmin = user && ['super_admin', 'admin'].includes(user.role);
+
   return (
     <div>
-      {/* Hero Section */}
       <div className="hero-bg flex items-center justify-center min-h-screen w-full">
-        <div className="hero-content text-center text-white p-8 max-w-4xl mx-auto">
-          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-4 gradient-title">
+        <div className="hero-content text-center text-white p-8 max-w-4xl mx-auto flex flex-col items-center">
+          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-12 gradient-title">
             {SUMMIT_CONFIG.eventName}
           </h1>
-          <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-12 font-light">
-            {SUMMIT_CONFIG.tagline}
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <Link href={SUMMIT_CONFIG.internalLinks.agenda}>
-              <div className="group w-full sm:w-auto">
-                <div className="liquid-glass-btn text-white font-semibold py-5 px-10 rounded-full cursor-pointer flex items-center gap-3" data-testid="button-launch-agenda">
-                  <svg className="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span className="text-lg tracking-wide">Launch Agenda Planner</span>
-                </div>
+          
+          <div className="flex flex-col items-center gap-6 w-full max-w-md">
+            <button 
+              onClick={handleGuestAccess}
+              className="group w-full"
+            >
+              <div className="liquid-glass-btn text-white font-semibold py-5 px-10 rounded-full cursor-pointer flex items-center justify-center gap-3" data-testid="button-launch-agenda">
+                <svg className="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span className="text-lg tracking-wide">Launch Agenda Planner</span>
               </div>
-            </Link>
-            {user?.role !== 'viewer' && (
-              <Link href={SUMMIT_CONFIG.internalLinks.speakers}>
-                <div className="group w-full sm:w-auto">
-                  <div className="liquid-glass-btn text-white font-semibold py-5 px-10 rounded-full cursor-pointer flex items-center gap-3" data-testid="button-view-speakers">
-                    <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
-                    <span className="text-lg tracking-wide">View Keynote Speakers</span>
+            </button>
+            
+            {isAuthenticated && isAdmin && (
+              <>
+                <Link href={SUMMIT_CONFIG.internalLinks.speakers}>
+                  <div className="group w-full">
+                    <div className="liquid-glass-btn text-white font-semibold py-5 px-10 rounded-full cursor-pointer flex items-center gap-3" data-testid="button-view-speakers">
+                      <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                      </svg>
+                      <span className="text-lg tracking-wide">View Keynote Speakers</span>
+                    </div>
                   </div>
+                </Link>
+                
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap mt-4">
+                  <a
+                    href={SUMMIT_CONFIG.externalLinks.miro}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="liquid-glass-btn text-white rounded-full px-8 py-4 font-semibold flex items-center gap-2"
+                    data-testid="button-launch-miro"
+                  >
+                    <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+                    </svg>
+                    Launch Miro Canvas
+                  </a>
+                  <a
+                    href={SUMMIT_CONFIG.externalLinks.clickup}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="liquid-glass-btn text-white rounded-full px-8 py-4 font-semibold flex items-center gap-2"
+                    data-testid="button-open-clickup"
+                  >
+                    <svg className="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    Open ClickUp
+                  </a>
+                  <a
+                    href="https://docs.google.com/spreadsheets/d/1-BSWQvxOJVo-AAptF1jBJruXy7TihILCNn4cHGeuADo/edit?usp=sharing"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="liquid-glass-btn text-white rounded-full px-8 py-4 font-semibold flex items-center gap-2"
+                    data-testid="button-summit-budget"
+                  >
+                    <svg className="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Summit - Budget
+                  </a>
                 </div>
-              </Link>
+              </>
             )}
           </div>
           
-          {/* Static External Links - Only show for non-viewer roles */}
-          {user?.role !== 'viewer' && (
-            <div className="mt-10">
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">
-                <a
-                  href={SUMMIT_CONFIG.externalLinks.miro}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn text-white rounded-full px-8 py-4 font-semibold flex items-center gap-2"
-                  data-testid="button-launch-miro"
-                >
-                  <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
-                  </svg>
-                  Launch Miro Canvas
-                </a>
-                <a
-                  href={SUMMIT_CONFIG.externalLinks.clickup}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn text-white rounded-full px-8 py-4 font-semibold flex items-center gap-2"
-                  data-testid="button-open-clickup"
-                >
-                  <svg className="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                  </svg>
-                  Open ClickUp
-                </a>
-                <a
-                  href="https://docs.google.com/spreadsheets/d/1-BSWQvxOJVo-AAptF1jBJruXy7TihILCNn4cHGeuADo/edit?usp=sharing"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="liquid-glass-btn text-white rounded-full px-8 py-4 font-semibold flex items-center gap-2"
-                  data-testid="button-summit-budget"
-                >
-                  <svg className="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  Summit - Budget
-                </a>
-              </div>
+          {!isAuthenticated && (
+            <div className="mt-16">
+              <a
+                href="/api/login"
+                className="text-slate-500 hover:text-slate-300 text-sm font-medium transition-colors duration-200 underline underline-offset-4"
+              >
+                Admin
+              </a>
             </div>
           )}
         </div>
       </div>
 
-      {/* Summit Topics Overview Section */}
       <section className="py-16 relative">
         <div className="container mx-auto px-6 text-center">
           <h2 className="text-4xl font-bold gradient-title mb-6">Summit Topics Overview</h2>
@@ -125,7 +135,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Quick Access Features */}
       <section className="py-16 relative">
         <div className="container mx-auto px-6">
           <h3 className="text-3xl font-bold text-center text-slate-200 mb-12">Dashboard Features</h3>
