@@ -1095,9 +1095,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   };
 
   // Fetch session colors from API
-  const { data: sessionColors = [] } = useQuery<SessionColor[]>({
+  // CRITICAL: Handle null response (401 errors) - use empty array as fallback
+  const { data: rawSessionColors } = useQuery<SessionColor[] | null>({
     queryKey: ['/api/session-colors/active']
   });
+  const sessionColors = Array.isArray(rawSessionColors) ? rawSessionColors : [];
 
   const getItemColorClass = (color: string = 'blue') => {
     const sessionColor = sessionColors.find(c => c.id === color);

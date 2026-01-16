@@ -47,9 +47,11 @@ export default function SessionModal({ isOpen, onClose, selectedDay, startTime, 
   const { toast } = useToast();
 
   // Fetch session colors from API
-  const { data: sessionColors = [] } = useQuery<SessionColor[]>({
+  // CRITICAL: Handle null response (401 errors) - use empty array as fallback
+  const { data: rawSessionColors } = useQuery<SessionColor[] | null>({
     queryKey: ['/api/session-colors/active']
   });
+  const sessionColors = Array.isArray(rawSessionColors) ? rawSessionColors : [];
 
   const createAgendaItemMutation = useMutation({
     mutationFn: async (newItem: any) => {
