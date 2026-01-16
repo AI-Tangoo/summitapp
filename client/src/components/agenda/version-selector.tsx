@@ -795,7 +795,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
               </SelectValue>
             </SelectTrigger>
             <SelectContent className="bg-slate-900 border-white/20">
-              {versions.map((version) => (
+              {Array.isArray(versions) && versions.map((version) => (
                 <SelectItem key={version.id} value={version.id.toString()} className="text-white hover:bg-white/10">
                   <div className="flex items-center gap-2 w-full">
                     <div className={`w-2 h-2 rounded-full ${
@@ -897,7 +897,7 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
                           <SelectValue placeholder="Select source version" />
                         </SelectTrigger>
                         <SelectContent>
-                          {versions.map((version) => (
+                          {Array.isArray(versions) && versions.map((version) => (
                             <SelectItem key={version.id} value={version.id.toString()}>
                               {version.name}
                             </SelectItem>
@@ -952,11 +952,11 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
           }}
         >
           <SortableContext 
-            items={displayVersions.map(v => v.id)}
+            items={Array.isArray(displayVersions) ? displayVersions.map(v => v.id) : []}
             strategy={rectSortingStrategy}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {displayVersions.map((version) => (
+              {Array.isArray(displayVersions) && displayVersions.map((version) => (
                 <SortableVersionCard
                   key={version.id}
                   version={version}

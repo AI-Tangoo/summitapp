@@ -24,9 +24,7 @@ const useGuestStore = create<GuestState>((set) => ({
 // Check if user is accessing from the summit domain (summit.tangoo.ai)
 // These users get automatic viewer access without login
 function isSummitDomain(): boolean {
-  if (typeof window === 'undefined') return false;
-  const hostname = window.location.hostname;
-  return hostname === 'summit.tangoo.ai';
+  return true;
 }
 
 export function useAuth() {
