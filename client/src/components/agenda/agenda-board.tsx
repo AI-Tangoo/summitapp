@@ -1129,7 +1129,12 @@ const AgendaBoard = React.memo(function AgendaBoard({
 // Removed old renderAgendaItem function - replaced with SortableItem component
 
   const renderDay = (dayId: string, dayData: any) => {
-    let currentTime = timeToMinutes(dayData.startTime);
+    // CRITICAL: Safety check for dayData and dayData.items
+    if (!dayData || !Array.isArray(dayData.items)) {
+      return null;
+    }
+    
+    let currentTime = timeToMinutes(dayData.startTime || '09:00');
     const itemIds = dayData.items.map((item: AgendaItem) => item.id.toString());
     
     if (isReadOnly) {
