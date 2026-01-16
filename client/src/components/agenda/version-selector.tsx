@@ -742,12 +742,21 @@ export function VersionSelector({ selectedVersionId, onVersionChange, externalVe
     }
   };
 
-  if (!canViewVersions || versions.length === 0) {
+  // CRITICAL: Early return if versions is not a valid array or is empty
+  // For public viewers, we show versions from externalVersions (passed from parent)
+  // For authenticated users, we check canViewVersions permission
+  if (!Array.isArray(versions) || versions.length === 0) {
+    // No versions available to display
+    return null;
+  }
+  
+  // Skip permission check for public viewers - they use externalVersions
+  if (!isPublicViewer && !canViewVersions) {
     return null;
   }
 
   // Check if all versions are finalized
-  const allVersionsFinalized = versions.every(v => v.status === 'finalized');
+  const allVersionsFinalized = Array.isArray(versions) && versions.every(v => v.status === 'finalized');
   
   // Hide version selector for non-admin users when all versions are finalized
   const shouldHideVersionSelector = allVersionsFinalized && (user?.role === 'contributor' || user?.role === 'viewer');
