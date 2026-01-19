@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Shield, LogOut, Home, Calendar, Users, Bell, Settings, Star } from "lucide-react";
+import logoSvg from "@assets/logo.svg";
 
 export default function Header() {
   const [location] = useLocation();
@@ -77,7 +78,7 @@ export default function Header() {
           <Link href="/">
             <div className="flex items-center cursor-pointer">
               <img 
-                src="/attached_assets/logo.svg" 
+                src={logoSvg} 
                 alt="LevelUp Summit" 
                 className={`${isMobile ? 'h-8' : 'h-10'} w-auto`}
               />

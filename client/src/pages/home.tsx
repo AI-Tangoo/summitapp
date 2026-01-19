@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
+import logoImage from "@assets/image_1768814725963.png";
 
 const SUMMIT_CONFIG = {
   eventName: "LevelUp Summit 2026",
@@ -54,7 +55,7 @@ export default function Home() {
         <div className="hero-content text-center text-white p-8 max-w-4xl mx-auto flex flex-col items-center">
           <div className="mb-12">
             <img 
-              src="/attached_assets/image_1768814725963.png" 
+              src={logoImage} 
               alt="LevelUp Summit 2026" 
               className="h-16 md:h-24 w-auto mx-auto"
             />
