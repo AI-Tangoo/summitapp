@@ -52,9 +52,13 @@ export default function Home() {
     <div>
       <div className="hero-bg flex items-center justify-center min-h-screen w-full">
         <div className="hero-content text-center text-white p-8 max-w-4xl mx-auto flex flex-col items-center">
-          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-12 gradient-title">
-            {SUMMIT_CONFIG.eventName}
-          </h1>
+          <div className="mb-12">
+            <img 
+              src="/attached_assets/image_1768814725963.png" 
+              alt="LevelUp Summit 2026" 
+              className="h-16 md:h-24 w-auto mx-auto"
+            />
+          </div>
           
           <div className="flex flex-col items-center gap-6 w-full max-w-md">
             <button 
