@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
-import logoImage from "@assets/logo.svg";
+import logoImage from "@assets/level_1768815278849.png";
 
 const SUMMIT_CONFIG = {
   eventName: "LevelUp Summit 2026",
