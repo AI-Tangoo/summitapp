@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Users, MessageCircle, Shield, Star, Clock } from "lucide-react";
-import levelUpLogo from "@/assets/levelup-logo.jpg";
 
 export default function Landing() {
   // This is the landing page for non-authenticated, non-summit users
@@ -12,13 +11,10 @@ export default function Landing() {
       <div className="relative overflow-hidden">
         <div className="container mx-auto px-4 py-20">
           <div className="text-center max-w-4xl mx-auto">
-            <div className="mb-6 flex justify-center">
-              <img 
-                src={levelUpLogo} 
-                alt="LevelUp Summit 2026" 
-                className="h-20 md:h-28 w-auto object-contain"
-              />
-            </div>
+            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
+              LevelUp Summit
+              <span className="block bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">2025</span>
+            </h1>
             <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
               A collaborative platform for managing event agendas, speaker coordination, and team workflows. 
               Join us to streamline your summit experience.

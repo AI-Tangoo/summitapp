@@ -75,14 +75,14 @@ export default function Header() {
       <div className={`container mx-auto ${isMobile ? 'px-4 py-3' : 'px-6 py-4'}`}>
         <div className="flex justify-between items-center">
           <Link href="/">
-            <div className="flex items-center space-x-2 cursor-pointer">
-              <img 
-                src="/levelup-logo.jpg" 
-                alt="LevelUp" 
-                className={`${isMobile ? 'h-6' : 'h-8'} w-auto object-contain`}
-              />
+            <div className="flex items-center space-x-3 cursor-pointer">
+              <div className={`${isMobile ? 'h-7 w-7' : 'h-8 w-8'} bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center`}>
+                <svg className={`${isMobile ? 'h-4 w-4' : 'h-5 w-5'} text-white`} viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                </svg>
+              </div>
               <h1 className={`${isMobile ? 'text-lg' : 'text-xl'} font-bold text-gray-900 dark:text-white`}>
-                {isMobile ? 'Summit' : 'Summit 2026'}
+                {isMobile ? 'Tangoo Summit' : 'LevelUp Summit 2026'}
               </h1>
             </div>
           </Link>
