@@ -370,11 +370,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
-    'day-1': 'Day 1: Jan 19',
-    'day-2': 'Day 2: Jan 20', 
-    'day-3': 'Day 3: Jan 21',
-    'day-4': 'Day 4: Jan 22',
-    'day-5': 'Day 5: Jan 23'
+    'day-1': 'Day 1 (Sunday): Jan 19',
+    'day-2': 'Day 2 (Monday): Jan 20', 
+    'day-3': 'Day 3 (Tuesday): Jan 21',
+    'day-4': 'Day 4 (Wednesday): Jan 22',
+    'day-5': 'Day 5 (Thursday): Jan 23'
   };
 
 
@@ -766,11 +766,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
     const dayTitles = {
-      'day-1': 'Day 1: Jan 19',
-      'day-2': 'Day 2: Jan 20', 
-      'day-3': 'Day 3: Jan 21',
-      'day-4': 'Day 4: Jan 22',
-      'day-5': 'Day 5: Jan 23'
+      'day-1': 'Day 1 (Sunday): Jan 19',
+      'day-2': 'Day 2 (Monday): Jan 20', 
+      'day-3': 'Day 3 (Tuesday): Jan 21',
+      'day-4': 'Day 4 (Wednesday): Jan 22',
+      'day-5': 'Day 5 (Thursday): Jan 23'
     };
     
     const dayStartTimes = {
@@ -1250,11 +1250,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Create stable day structure that persists during transitions
   const stableDayStructure = useMemo(() => {
     const dayTitles = {
-      'day-1': 'Day 1: Jan 19',
-      'day-2': 'Day 2: Jan 20', 
-      'day-3': 'Day 3: Jan 21',
-      'day-4': 'Day 4: Jan 22',
-      'day-5': 'Day 5: Jan 23'
+      'day-1': 'Day 1 (Sunday): Jan 19',
+      'day-2': 'Day 2 (Monday): Jan 20', 
+      'day-3': 'Day 3 (Tuesday): Jan 21',
+      'day-4': 'Day 4 (Wednesday): Jan 22',
+      'day-5': 'Day 5 (Thursday): Jan 23'
     };
     
     const allDays = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map(dayId => ({
@@ -1602,9 +1602,9 @@ const AgendaBoard = React.memo(function AgendaBoard({
       {/* Mobile full-screen session modal */}
       {mobileFullScreen && <MobileSessionModal sessionId={mobileFullScreen} />}
 
-      {/* Mobile Optimized Day Navigation Header */}
+      {/* Mobile Optimized Day Navigation Header - Deep Purple Theme to match events */}
       {isMobile && (
-        <div className="sticky top-0 z-50 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-lg">
+        <div className="sticky top-0 z-50 text-white shadow-lg" style={{ background: 'linear-gradient(135deg, rgba(46, 16, 101, 0.95) 0%, rgba(88, 28, 135, 0.9) 100%)' }}>
           <div className="px-4 py-4">
             <div className="flex items-center justify-between">
               <button
@@ -1620,13 +1620,13 @@ const AgendaBoard = React.memo(function AgendaBoard({
                   {dayTitles[dayKeys[currentDayIndex] as keyof typeof dayTitles]}
                 </h2>
                 <div className="flex items-center justify-center space-x-4 mt-1">
-                  <p className="text-blue-100 text-sm font-medium">
+                  <p className="text-sm font-medium" style={{ color: 'rgba(233, 213, 255, 0.9)' }}>
                     {(() => {
                       const currentDay = agendaByDay[dayKeys[currentDayIndex]];
                       return currentDay?.items ? `${currentDay.items.length} sessions` : 'No sessions';
                     })()}
                   </p>
-                  <div className="text-blue-200 text-xs">
+                  <div className="text-xs" style={{ color: 'rgba(233, 213, 255, 0.7)' }}>
                     {currentDayIndex + 1} of {dayKeys.length}
                   </div>
                 </div>
@@ -2895,11 +2895,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     onChange={(e) => handleEditFormChange('dayId', e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="day-1">Day 1: Jan 19</option>
-                    <option value="day-2">Day 2: Jan 20</option>
-                    <option value="day-3">Day 3: Jan 21</option>
-                    <option value="day-4">Day 4: Jan 22</option>
-                    <option value="day-5">Day 5: Jan 23</option>
+                    <option value="day-1">Day 1 (Sunday): Jan 19</option>
+                    <option value="day-2">Day 2 (Monday): Jan 20</option>
+                    <option value="day-3">Day 3 (Tuesday): Jan 21</option>
+                    <option value="day-4">Day 4 (Wednesday): Jan 22</option>
+                    <option value="day-5">Day 5 (Thursday): Jan 23</option>
                   </select>
                 </div>
                 
