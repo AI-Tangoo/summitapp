@@ -57,7 +57,8 @@ export default function Home() {
             <img 
               src={logoImage} 
               alt="LevelUp Summit 2026" 
-              className="h-16 md:h-24 w-auto mx-auto"
+              className="h-16 md:h-24 w-auto mx-auto mix-blend-multiply"
+              style={{ filter: 'brightness(1.1)' }}
             />
           </div>
 
