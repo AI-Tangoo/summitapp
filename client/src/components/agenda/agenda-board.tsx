@@ -370,11 +370,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   
   const dayKeys = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'];
   const dayTitles = {
-    'day-1': 'Day 1 (Sunday): Jan 19',
-    'day-2': 'Day 2 (Monday): Jan 20', 
-    'day-3': 'Day 3 (Tuesday): Jan 21',
-    'day-4': 'Day 4 (Wednesday): Jan 22',
-    'day-5': 'Day 5 (Thursday): Jan 23'
+    'day-1': 'Day 1 (Monday): Jan 19',
+    'day-2': 'Day 2 (Tuesday): Jan 20', 
+    'day-3': 'Day 3 (Wednesday): Jan 21',
+    'day-4': 'Day 4 (Thursday): Jan 22',
+    'day-5': 'Day 5 (Friday): Jan 23'
   };
 
 
@@ -766,11 +766,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
     const grouped: { [key: string]: { title: string; startTime: string; items: AgendaItem[] } } = {};
     
     const dayTitles = {
-      'day-1': 'Day 1 (Sunday): Jan 19',
-      'day-2': 'Day 2 (Monday): Jan 20', 
-      'day-3': 'Day 3 (Tuesday): Jan 21',
-      'day-4': 'Day 4 (Wednesday): Jan 22',
-      'day-5': 'Day 5 (Thursday): Jan 23'
+      'day-1': 'Day 1 (Monday): Jan 19',
+      'day-2': 'Day 2 (Tuesday): Jan 20', 
+      'day-3': 'Day 3 (Wednesday): Jan 21',
+      'day-4': 'Day 4 (Thursday): Jan 22',
+      'day-5': 'Day 5 (Friday): Jan 23'
     };
     
     const dayStartTimes = {
@@ -1250,11 +1250,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
   // Create stable day structure that persists during transitions
   const stableDayStructure = useMemo(() => {
     const dayTitles = {
-      'day-1': 'Day 1 (Sunday): Jan 19',
-      'day-2': 'Day 2 (Monday): Jan 20', 
-      'day-3': 'Day 3 (Tuesday): Jan 21',
-      'day-4': 'Day 4 (Wednesday): Jan 22',
-      'day-5': 'Day 5 (Thursday): Jan 23'
+      'day-1': 'Day 1 (Monday): Jan 19',
+      'day-2': 'Day 2 (Tuesday): Jan 20', 
+      'day-3': 'Day 3 (Wednesday): Jan 21',
+      'day-4': 'Day 4 (Thursday): Jan 22',
+      'day-5': 'Day 5 (Friday): Jan 23'
     };
     
     const allDays = ['day-1', 'day-2', 'day-3', 'day-4', 'day-5'].map(dayId => ({
@@ -1738,25 +1738,25 @@ const AgendaBoard = React.memo(function AgendaBoard({
         </div>
         </div>
         
-        {/* Day Headers Row - Desktop only */}
+        {/* Day Headers Row - Desktop only - Deep Purple Theme */}
         {!isMobile && (
-          <div className="bg-transparent border-b border-violet-200/50">
+          <div className="border-b border-violet-300/50" style={{ background: 'linear-gradient(135deg, rgba(46, 16, 101, 0.95) 0%, rgba(88, 28, 135, 0.9) 100%)' }}>
             <div className="grid" style={{ 
               gridTemplateColumns: `64px ${Array(filteredDays.length).fill('1fr').join(' ')}`
             }}>
               {/* Time Column Header */}
-              <div className="h-16 border-r border-violet-200/50 bg-transparent flex items-center justify-center">
-                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Time</div>
+              <div className="h-16 border-r border-white/20 flex items-center justify-center">
+                <div className="text-xs font-semibold text-white/80 uppercase tracking-wider">Time</div>
               </div>
               
               {/* Day Headers */}
               {filteredDays.map((dayInfo) => (
-                <div key={dayInfo.dayId} className="h-16 border-r border-violet-200/50 bg-violet-50/50 backdrop-blur-sm px-4 py-3 flex items-center justify-between">
+                <div key={dayInfo.dayId} className="h-16 border-r border-white/20 px-4 py-3 flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-gradient-to-br from-violet-500 to-purple-600 rounded-full shadow-sm"></div>
+                    <div className="w-3 h-3 bg-white/80 rounded-full shadow-sm"></div>
                     <div>
-                      <div className="font-bold text-gray-800 text-sm">{dayInfo.title}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">
+                      <div className="font-bold text-white text-sm">{dayInfo.title}</div>
+                      <div className="text-xs mt-0.5" style={{ color: 'rgba(233, 213, 255, 0.8)' }}>
                         {dayInfo.items?.length || 0} sessions • {Math.round(dayInfo.totalMinutes / 60 * 10) / 10}h
                       </div>
                     </div>
@@ -2895,11 +2895,11 @@ const AgendaBoard = React.memo(function AgendaBoard({
                     onChange={(e) => handleEditFormChange('dayId', e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="day-1">Day 1 (Sunday): Jan 19</option>
-                    <option value="day-2">Day 2 (Monday): Jan 20</option>
-                    <option value="day-3">Day 3 (Tuesday): Jan 21</option>
-                    <option value="day-4">Day 4 (Wednesday): Jan 22</option>
-                    <option value="day-5">Day 5 (Thursday): Jan 23</option>
+                    <option value="day-1">Day 1 (Monday): Jan 19</option>
+                    <option value="day-2">Day 2 (Tuesday): Jan 20</option>
+                    <option value="day-3">Day 3 (Wednesday): Jan 21</option>
+                    <option value="day-4">Day 4 (Thursday): Jan 22</option>
+                    <option value="day-5">Day 5 (Friday): Jan 23</option>
                   </select>
                 </div>
                 
