@@ -320,22 +320,24 @@ export default function Agenda() {
         </p>
       </section>
 
-      {/* Version Selector */}
-      <VersionSelector 
-        selectedVersionId={selectedVersionId}
-        onVersionChange={(newVersionId) => {
-          // Preserve current scroll position and start transition
-          const currentScrollY = window.scrollY;
-          console.log('🔄 Starting smooth version transition:', newVersionId, 'from scroll position:', currentScrollY);
-          setPreservedScrollY(currentScrollY);
-          setIsTransitioning(true);
-          
-          // Change version - React Query will automatically refetch with new key
-          setSelectedVersionId(newVersionId);
-        }}
-        externalVersions={availableVersions || []}
-        isPublicViewer={isPublicViewer}
-      />
+      {/* Version Selector - Only visible to super_admin users */}
+      {user?.role === 'super_admin' && (
+        <VersionSelector 
+          selectedVersionId={selectedVersionId}
+          onVersionChange={(newVersionId) => {
+            // Preserve current scroll position and start transition
+            const currentScrollY = window.scrollY;
+            console.log('🔄 Starting smooth version transition:', newVersionId, 'from scroll position:', currentScrollY);
+            setPreservedScrollY(currentScrollY);
+            setIsTransitioning(true);
+            
+            // Change version - React Query will automatically refetch with new key
+            setSelectedVersionId(newVersionId);
+          }}
+          externalVersions={availableVersions || []}
+          isPublicViewer={isPublicViewer}
+        />
+      )}
 
       {/* Mobile Overall Suggestion Button for Contributors */}
       <div className="block md:hidden mb-6 mx-4">
